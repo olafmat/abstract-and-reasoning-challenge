@@ -192,7 +192,7 @@ template<typename R> R* orMask(R* res, const R* a, const R* b, int height) {
 
 template<typename R> R* notMask(R* res, const R* a, int width, int height) {
 	const R mask = (R)((((uint64_t) 1) << width) - 1);
-	for(int i = 0; i < width; i ++) {
+	for(int i = 0; i < height; i ++) {
 		res[i] = a[i] ^ mask;
 	}
 	return res;
@@ -370,7 +370,7 @@ template<typename R> struct Bitmap: public Value {
 				cout << (bitmap[y] & (1 << x) ? 'X' : '.');
 			}
 			if ((bitmap[y] >> this->width) != 0) {
-				cout << "ERROR too high" << endl;
+				cout << "ERROR too broad " << (int)this->width << ' ' << bitmap[y] << ' ' << y << endl;
 			}
 			cout << endl;
 		}
@@ -1874,7 +1874,7 @@ template<class T, typename R>bool test(std::string descr, T* (*create)(TestData<
 
     TestData<R> d;
 
-    for (int i = 0; i < 100; i++) {
+    for (int i = 0; i < 10000; i++) {
         Image<R>* limg1 = randomImage<R>(width, height);
         d.img1 = new ImageSource<R>(limg1);
         Image<R>* limg2 = randomImage<R>(width, height);
@@ -1901,8 +1901,9 @@ template<class T, typename R>bool test(std::string descr, T* (*create)(TestData<
             cout << "ERROR";
             //oper->r.print();
             limg1->printBitmaps();
-            cout << "aaa";
-            limg2->printBitmaps();
+            //cout << "aaa";
+            //limg2->printBitmaps();
+            //lmono1->print();
             oper->r.print();
             return false;
         }
