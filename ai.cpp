@@ -350,7 +350,7 @@ template<typename R> struct Bitmap: public Value {
 	}
 
 	inline R bitmask() const {
-		return (R)((((uint64_t) 1) << width) - 1);
+		return width < 64 ? (R)((((uint64_t) 1) << width) - 1) : ((R)0) - 1;
 	}
 
 	long hashR(const R* bitmap) const {
@@ -369,8 +369,8 @@ template<typename R> struct Bitmap: public Value {
 			for (int x = 0; x < this->width; x++) {
 				cout << (bitmap[y] & (1 << x) ? 'X' : '.');
 			}
-			if ((bitmap[y] >> this->width) != 0) {
-				cout << "ERROR too broad " << (int)this->width << ' ' << bitmap[y] << ' ' << y << endl;
+			if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
+				cout << endl << "ERROR too broad " << (int)this->width << ' ' << bitmap[y] << ' ' << y << endl;
 			}
 			cout << endl;
 		}
@@ -381,8 +381,9 @@ template<typename R> struct Bitmap: public Value {
 	        return true;
 	    }
 		for (int y = 0; y < this->height; y++) {
-			if ((bitmap[y] >> this->width) != 0) {
+			if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
 			    cout << "ver1 " << endl;
+			    printBitmap(bitmap);
 				return false;
 			}
 		}
@@ -562,12 +563,18 @@ template<typename R> struct Image: public Bitmap<R> {
 				int found = 0;
 				for (int c = 0; c < COLORS; c++) {
 					if (this->bitmaps[c] &&
-						(this->bitmaps[c][y] & (1 << x))) {
+						(this->bitmaps[c][y] & (((R)1) << x)) != ((R)0)) {
 						found++;
 					}
 				}
 				if (found != 1) {
-    			    cout << "ver4 " << found << endl;
+    			    cout << "ver4 " << found << " " << (int)x << " " << (int)y << endl;
+                    /*for (int c = 0; c < COLORS; c++) {
+                        cout << c << (this->bitmaps[c] != NULL) <<
+                            (this->bitmaps[c] &&
+                            (this->bitmaps[c][y] & (((R)1) << x)) != ((R)0)) << endl;
+                    }*/
+                    printBitmaps();
 				    return false;
 				}
 			}
@@ -1801,10 +1808,15 @@ Transform *left(Transform *src) {
 	return left;
 }
 
+uint64_t rand15() {
+    return rand() & 32767;
+}
+
 template<typename R> R* randomBitmap(int width, int height) {
     R* bitmap = new R[height];
     for (int y = 0; y < height; y++) {
-        bitmap[y] = rand() % (1 << width);
+        uint64_t r = (((((((rand15() << 15) | rand15()) << 15) | rand15()) << 15) | rand15()) << 15) | rand15();
+        bitmap[y] = r % (((uint64_t)1) << width);
     }
     return bitmap;
 }
@@ -1828,6 +1840,12 @@ template<typename R> Image<R>* randomImage(int width, int height) {
 	img->prepare(width, height);
 	memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
     img->createBackground();
+
+    if (!img->verify()) {
+        cout << "error in random image" << endl;
+        return NULL;
+    }
+
 	return img;
 }
 
@@ -1845,6 +1863,11 @@ template<typename R> Mono<R>* randomMono(int width, int height) {
         delete bitmap;
     } else {
         mono->prepareEmpty(width, height, col);
+    }
+
+    if (!mono->verify()) {
+        cout << "error in random mono" << endl;
+        return NULL;
     }
     return mono;
 }
@@ -1932,6 +1955,7 @@ template<class T, typename R>bool test(std::string descr, T* (*create)(TestData<
 #define TEST(Oper) test<Oper<R>, R>(#Oper, Oper<R>::create, width, height);
 
 template<typename R> void testAll(int width, int height) {
+    cout << endl << endl << "Tests for " << width << "x" << height << " size " << (sizeof(R) << 3) << endl;
     TEST(OverlayImage)
     TEST(CopyRectImage)
     TEST(ColorChannel)
@@ -2094,6 +2118,17 @@ void test2() {
 }
 
 int main() {
-    testAll<test_t>(10, 11);
+    testAll<uint8_t>(5, 11);
+    testAll<uint8_t>(6, 10);
+    testAll<uint8_t>(8, 8);
+    testAll<uint16_t>(10, 11);
+    testAll<uint16_t>(11, 10);
+    testAll<uint16_t>(16, 16);
+    testAll<uint32_t>(25, 11);
+    testAll<uint32_t>(11, 25);
+    testAll<uint32_t>(32, 3);
+    testAll<uint64_t>(40, 11);
+    testAll<uint64_t>(11, 40);
+    testAll<uint64_t>(64, 3);
 	return 0;
 }
