@@ -1968,6 +1968,14 @@ template<typename R> void testAll(int width, int height) {
     TEST(CompleteSquare2x2)
     TEST(TrimBlack)
     TEST(ConstImage)
+	(new Square3x3<test_t>())->r.verify();
+	(new EmptySquare3x3<test_t>())->r.verify();
+	(new Diamond3x3<test_t>())->r.verify();
+	(new Cross3x3<test_t>())->r.verify();
+	(new Skew3x3<test_t>())->r.verify();
+	(new Corners3x3<test_t>())->r.verify();
+	(new Horizontal3x3<test_t>())->r.verify();
+	(new Vertical3x3<test_t>())->r.verify();
 }
 
 void test2() {
