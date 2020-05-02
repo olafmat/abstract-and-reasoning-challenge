@@ -4,11 +4,13 @@
 #include <iostream>
 #include <cstring>
 #include <ctime>
+#include <fstream>
+#include <streambuf>
 
 using namespace std;
 
 #define COLORS 10
-#define MAX_SIZE 30
+#define MAX_SIZE 64 /*30*/
 #define CLEANUP
 
 typedef int8_t col_t;
@@ -1841,10 +1843,6 @@ public:
 	virtual ~ConstImage() {};
 };
 
-
-
-
-
 template<int WORLDS, typename R> class ImageSource: public Source<WORLDS, Image<R> > {
 public:
 	ImageSource(Image<R> *img): Source<WORLDS, Image<R> >(img) {
@@ -1852,6 +1850,9 @@ public:
 
 	virtual ~ImageSource() {};
 };
+
+
+
 
 template<typename R> Image<R>* text2image(int width, int height, const std::string arr[]) {
 	R* bitmaps[COLORS] = {NULL};
@@ -2030,7 +2031,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
             oper->Transform::recalcWithAncestors(world);
             if (!oper->r[world].verify()) {
                 cout << "ERROR " << world << endl;
-                //oper->r.print();
+                //oper->r[world].print();
                 limg1->printBitmaps();
                 //cout << "aaa";
                 //limg2->printBitmaps();
@@ -2199,7 +2200,7 @@ void test2() {
 	}
     //cout << "a2" << endl;
 	repl->print(0);
-	//repl->r.printBitmaps();
+	//repl->r[0].printBitmaps();
 
 
 	//ColorChannel<test_t> * pick = new ColorChannel<test_t>();
@@ -2234,10 +2235,75 @@ void test2() {
 	(new Vertical3x3<1, test_t>())->print(0);
 }
 
+
+class Task {
+public:
+    int worlds;
+    //ImageSource input;
+};
+
+struct JsonNode {
+    virtual void print(std::string indent = "")=0;
+};
+
+struct JsonArray: public JsonNode {
+    std::vector<JsonNode*> children;
+
+    virtual void print(std::string indent = "") {
+        cout << endl << indent << '[';
+        std::string indent2 = indent + '.';
+        cout << indent2;
+        for (int i = 0; i < children.size(); i++) {
+            children[i]->print(indent2);
+        }
+        cout << ']';
+    }
+};
+
+struct JsonValue: public JsonNode {
+    col_t pixel;
+
+    virtual void print(std::string indent = "") {
+        cout << (int)pixel << ' ';
+    }
+};
+
+JsonArray* readArray(std::string &json, int &pos) {
+    JsonArray* node = new JsonArray();
+    std::vector<JsonNode*> &arr = node->children;
+    while (pos < json.length()) {
+        char c = json[pos];
+        pos++;
+        if (c == '[' || c == '{') {
+            arr.push_back(readArray(json, pos));
+        } else if (c == ']' || c == '}') {
+            break;
+        } else if (c >= '0' && c <= '9') {
+            JsonValue *pix = new JsonValue();
+            pix->pixel = c - '0';
+            arr.push_back(pix);
+        }
+    }
+    return node;
+}
+
+JsonArray* readJson(std::string path) {
+    std::ifstream t(path);
+    std::string json((std::istreambuf_iterator<char>(t)),
+                     std::istreambuf_iterator<char>());
+    int pos = 0;
+    return readArray(json, pos);
+}
+
+
+
 int main() {
     clock_t begin = clock();
+    JsonArray* json = readJson("../ARC/data/training/2bee17df.json");
+    json->print();
+    delete json;
     //test2();
-    testAll<2, uint8_t>(5, 11);
+    /*testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
     testAll<3, uint8_t>(8, 8);
     testAll<3, uint16_t>(10, 11);
@@ -2245,7 +2311,8 @@ int main() {
     testAll<3, uint16_t>(16, 16);
     testAll<3, uint32_t>(25, 11);
     testAll<3, uint32_t>(11, 25);
-    testAll<3, uint32_t>(32, 3);
+    testAll<3, uint32_t>(32, 3);*/
+
     /*testAll<3, uint32_t>(30, 30);
     testAll<3, uint64_t>(40, 11);
     testAll<3, uint64_t>(11, 40);
