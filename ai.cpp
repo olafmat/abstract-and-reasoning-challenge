@@ -2071,11 +2071,14 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 }
 
 #define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
-#define TEST_FIG(Oper) \
-    cout << #Oper << endl; \
-    for (int world = 0; world < WORLDS; world++) { \
-        (new Oper<WORLDS, test_t>())->r[world].verify(); \
-    };
+#define TEST_FIG(Oper) {\
+        cout << #Oper << endl; \
+        Oper<WORLDS, R> *oper = new Oper<WORLDS, R>(); \
+        for (int world = 0; world < WORLDS; world++) { \
+            oper->r[world].verify(); \
+        }; \
+        delete oper; \
+    }
 
 template<int WORLDS, typename R> void testAll(int width, int height) {
     cout << endl << endl << "Tests for " << width << "x" << height << " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
@@ -2313,6 +2316,10 @@ public:
     virtual void print() const {
     }
 
+    virtual std::string getOutputString(std::string id) const {
+        return "";
+    }
+
     virtual ~Task() {
     }
 };
@@ -2322,7 +2329,8 @@ public:
     ImageSource<WORLDS, R>* input;
     ImageSource<WORLDS, R>* output;
     int testSize;
-    Image<R>** test;
+    Image<R>** testInput;
+    Image<R>** testOutput;
 
     Image<R>* readImage(std::vector<JsonNode*> &json) const {
         R* bitmaps[COLORS] = {NULL};
@@ -2363,11 +2371,19 @@ public:
         return source;
     }
 
-    TaskParameterized<WORLDS, R>(JsonArray* json) {
+    TaskParameterized<WORLDS, R>(JsonArray* json, bool loadSolutions) {
         input = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0));
         output = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1));
         testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
-        test = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
+        testInput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
+        if (loadSolutions) {
+            testOutput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 1);
+        } else {
+            testOutput = NULL;
+        }
+    }
+
+    virtual void solve() {
     }
 
     virtual void print() const {
@@ -2382,12 +2398,43 @@ public:
         }
         for (int i = 0; i < testSize; i++) {
             cout << "Test input " << i << endl;
-            test[i]->print();
+            testInput[i]->print();
             cout << endl;
+            if (testOutput) {
+                cout << "Test output " << i << endl;
+                testOutput[i]->print();
+                cout << endl;
+            }
         }
     }
 
-    virtual void solve() {
+    virtual std::string getOutputString(std::string id) const {
+        std::string res = "";
+        for (int i = 0; i < testSize; i++) {
+            res += id + "_";
+            res += (char)('0' + i);
+            res += ",|";
+            if (testOutput) {
+                const Image<R>& img = *testOutput[i];
+                for (int y = 0; y < img.height; y++) {
+                    for (int x = 0; x < img.width; x++) {
+                        const R mask = ((R)1) << x;
+                        for (int c = 0; c < COLORS; c++) {
+                            const R* bitmap = img.bitmaps[c];
+                            if (bitmap && (bitmap[y] & mask) != (R)0) {
+                                res += (char)('0' + c);
+                                break;
+                            }
+                        }
+                    }
+                    res += "|";
+                }
+            } else {
+                res += "0|";
+            }
+            res += "\n";
+        }
+        return res;
     }
 
     virtual ~TaskParameterized() {
@@ -2395,9 +2442,15 @@ public:
             delete input;
             delete output;
             for (int i = 0; i < testSize; i++) {
-                delete test[i];
+                delete testInput[i];
             }
-            delete[] test;
+            delete[] testInput;
+            if (testOutput) {
+                for (int i = 0; i < testSize; i++) {
+                    delete testOutput[i];
+                }
+                delete[] testOutput;
+            }
             //TODO delete image data
         #endif
     }
@@ -2430,7 +2483,7 @@ JsonArray* readJson(std::string path) {
     return readArray(json, pos);
 }
 
-Task* readTask(std::string path) {
+Task* readTask(std::string path, bool loadSolutions) {
     JsonArray* json = readJson(path);
     int maxSize = json->getMaxSize();
     cout << "max size " << maxSize << endl;
@@ -2443,90 +2496,90 @@ Task* readTask(std::string path) {
             break;
         case 1:
             if (maxSize <= 7) {
-                task = new TaskParameterized<1, uint8_t>(json);
+                task = new TaskParameterized<1, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<1, uint16_t>(json);
+                task = new TaskParameterized<1, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<1, uint32_t>(json);
+                task = new TaskParameterized<1, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<1, uint64_t>(json);
+                task = new TaskParameterized<1, uint64_t>(json, loadSolutions);
             }
             break;
         case 2:
             if (maxSize <= 7) {
-                task = new TaskParameterized<2, uint8_t>(json);
+                task = new TaskParameterized<2, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<2, uint16_t>(json);
+                task = new TaskParameterized<2, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<2, uint32_t>(json);
+                task = new TaskParameterized<2, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<2, uint64_t>(json);
+                task = new TaskParameterized<2, uint64_t>(json, loadSolutions);
             }
             break;
         case 3:
             if (maxSize <= 7) {
-                task = new TaskParameterized<3, uint8_t>(json);
+                task = new TaskParameterized<3, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<3, uint16_t>(json);
+                task = new TaskParameterized<3, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<3, uint32_t>(json);
+                task = new TaskParameterized<3, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<3, uint64_t>(json);
+                task = new TaskParameterized<3, uint64_t>(json, loadSolutions);
             }
             break;
         case 4:
             if (maxSize <= 7) {
-                task = new TaskParameterized<4, uint8_t>(json);
+                task = new TaskParameterized<4, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<4, uint16_t>(json);
+                task = new TaskParameterized<4, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<4, uint32_t>(json);
+                task = new TaskParameterized<4, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<4, uint64_t>(json);
+                task = new TaskParameterized<4, uint64_t>(json, loadSolutions);
             }
             break;
         case 5:
             if (maxSize <= 7) {
-                task = new TaskParameterized<5, uint8_t>(json);
+                task = new TaskParameterized<5, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<5, uint16_t>(json);
+                task = new TaskParameterized<5, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<5, uint32_t>(json);
+                task = new TaskParameterized<5, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<5, uint64_t>(json);
+                task = new TaskParameterized<5, uint64_t>(json, loadSolutions);
             }
             break;
         case 6:
             if (maxSize <= 7) {
-                task = new TaskParameterized<6, uint8_t>(json);
+                task = new TaskParameterized<6, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<6, uint16_t>(json);
+                task = new TaskParameterized<6, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<6, uint32_t>(json);
+                task = new TaskParameterized<6, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<6, uint64_t>(json);
+                task = new TaskParameterized<6, uint64_t>(json, loadSolutions);
             }
             break;
         case 7:
             if (maxSize <= 7) {
-                task = new TaskParameterized<7, uint8_t>(json);
+                task = new TaskParameterized<7, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<7, uint16_t>(json);
+                task = new TaskParameterized<7, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<7, uint32_t>(json);
+                task = new TaskParameterized<7, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<7, uint64_t>(json);
+                task = new TaskParameterized<7, uint64_t>(json, loadSolutions);
             }
             break;
         default:
             if (maxSize <= 7) {
-                task = new TaskParameterized<8, uint8_t>(json);
+                task = new TaskParameterized<8, uint8_t>(json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<8, uint16_t>(json);
+                task = new TaskParameterized<8, uint16_t>(json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<8, uint32_t>(json);
+                task = new TaskParameterized<8, uint32_t>(json, loadSolutions);
             } else {
-                task = new TaskParameterized<8, uint64_t>(json);
+                task = new TaskParameterized<8, uint64_t>(json, loadSolutions);
             }
             break;
     }
@@ -2534,15 +2587,18 @@ Task* readTask(std::string path) {
     return task;
 }
 
-
-
-int main() {
-    clock_t begin = clock();
-    Task *task = readTask("../ARC/data/training/3ac3eb23.json");
+void testTask() {
+    Task *task1 = readTask("../ARC/data/training/3ac3eb23.json", false);
+    Task *task = readTask("../ARC/data/training/3ac3eb23.json", true);
     task->print();
+    cout << task1->getOutputString("3ac3eb23");
+    cout << task->getOutputString("3ac3eb23");
+    delete task1;
     delete task;
-    //test2();
-    /*testAll<2, uint8_t>(5, 11);
+}
+
+void testOperations() {
+    testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
     testAll<3, uint8_t>(8, 8);
     testAll<3, uint16_t>(10, 11);
@@ -2550,12 +2606,21 @@ int main() {
     testAll<3, uint16_t>(16, 16);
     testAll<3, uint32_t>(25, 11);
     testAll<3, uint32_t>(11, 25);
-    testAll<3, uint32_t>(32, 3);*/
+    testAll<3, uint32_t>(32, 3);
 
     /*testAll<3, uint32_t>(30, 30);
     testAll<3, uint64_t>(40, 11);
     testAll<3, uint64_t>(11, 40);
     testAll<3, uint64_t>(64, 3);*/
+}
+
+int main() {
+    clock_t begin = clock();
+
+    testTask();
+    //test2();
+    //testOperations();
+
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
     cout << "Time " << elapsed << endl;
