@@ -8,6 +8,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 30
+#define CLEANUP
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -266,7 +267,9 @@ template<typename R> const R* zeroMask() {
 template<typename R> R* nullifyIfEmpty(R* map, int height) {
 	static const R zeros[MAX_SIZE] = {0};
 	if (memcmp(map, zeros, height * sizeof(R)) == 0) {
-	    delete map;
+	    #ifdef CLEANUP
+	        delete map;
+	    #endif
 		return NULL;	
 	}
 	return map;
@@ -366,7 +369,7 @@ template<typename R> struct Bitmap: public Value {
 
 	void printBitmap(const R* bitmap) const {
 		for (int y = 0; y < this->height; y++) {
-			for (int x = 0; x < this->width; x++) {
+			for (num_t x = 0; x < this->width; x++) {
 				cout << (bitmap[y] & (1 << x) ? 'X' : '.');
 			}
 			if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
@@ -410,7 +413,9 @@ template<typename R> struct Mono: public Bitmap<R> {
 	void prepareEmpty(num_t width, num_t height, col_t color) {
 		if (bitmap) {
 			//cout <<"del3" << endl;
-			delete[] bitmap;
+    	    #ifdef CLEANUP
+    			delete[] bitmap;
+	        #endif
 			bitmap = NULL;
 		}
 		this->width = width;
@@ -422,7 +427,9 @@ template<typename R> struct Mono: public Bitmap<R> {
 		if (bitmap) {
 			if (height != this->height) {
 				//cout <<"del4" << endl;
-				delete[] bitmap;
+                #ifdef CLEANUP
+                    delete[] bitmap;
+                #endif
 				bitmap = new R[height];
 				this->height = height;
 			}
@@ -471,15 +478,17 @@ template<typename R> struct Mono: public Bitmap<R> {
 	}
 
 	void deleteBitmap() {
-		if (bitmap) {
-			//cout <<"del1" << endl;
-			delete[] bitmap;
-		}
+        #ifdef CLEANUP
+    		if (bitmap) {
+	    		//cout <<"del1" << endl;
+		    	delete[] bitmap;
+		    }
+        #endif
 	}
 };
 
 template<typename R> struct Image: public Bitmap<R> {
-	const R* bitmaps[COLORS];
+	R* bitmaps[COLORS];
 
 	Image() {
 		memset(bitmaps, 0, sizeof(bitmaps));
@@ -507,12 +516,14 @@ template<typename R> struct Image: public Bitmap<R> {
 	}
 
 	void deleteBitmaps() {
-		for (int c = 0; c < COLORS; c++) {
-			if (bitmaps[c]) {
-				//cout <<"del2" << endl;
-				delete[] bitmaps[c];
-			}
-		}
+	    #ifdef CLEANUP
+            for (int c = 0; c < COLORS; c++) {
+                if (bitmaps[c]) {
+                    //cout <<"del2" << endl;
+                    delete[] bitmaps[c];
+                }
+            }
+        #endif
 	}
 
 	void prepare(num_t width, num_t height) {
@@ -608,135 +619,153 @@ template<typename R> struct Image: public Bitmap<R> {
 	}
 };
 
-template<typename R> struct TestData;
+template<int WORLDS, typename R> struct TestData;
 
 class Transform {
 public:
-	virtual void recalc()=0;
+	virtual void recalc(int world)=0;
 
-	virtual void recalcAll(std::set<Transform*> &calculated)=0;
+	virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated)=0;
 
-	virtual void recalcAll() {
+	void recalcWithAncestors(int world) {
 	    std::set<Transform*> *calculated = new std::set<Transform*>();
-        recalcAll(*calculated);
-        delete calculated;
+        recalcWithAncestors(world, *calculated);
+        #ifdef CLEANUP
+            delete calculated;
+        #endif
 	}
 
 	virtual long hash() const=0;
 
-	virtual void print() const=0;
+	virtual void print(int world) const=0;
 
 	virtual ~Transform() {};
 };
 
-template <class V> class TransformTempl: public Transform {
+template <int WORLDS, class V> class TransformTempl: public Transform {
 public:
-	V r;
+	V r[WORLDS];
 
-	inline operator const V() const {
-		return r;
+	void recalcAll() {
+	    for (int w = 0; w < WORLDS; w++) {
+	        this->recalc(w);
+	    }
 	}
 
 	virtual long hash() const {
-		return r.hash();
+	    long h = 0;
+	    for (int w = 0; w < WORLDS; w++) {
+		    h += (h * 7321) ^ r[w].hash();
+		}
+		return h;
 	}
 
-	virtual void print() const {
-		r.print();
+	virtual void print(int world) const {
+        r[world].print();
 	}
 
 	virtual ~TransformTempl() {};
 };
 
-template<class V> class Source: public TransformTempl<V> {
+template<int WORLDS, class V> class Source: public TransformTempl<WORLDS, V> {
 public:
 	Source(const V& r) {
-		this->r = r;
+	    for (int w = 0; w < WORLDS; w++) {
+    		this->r[w] = r;
+    	}
 	}
 
-	virtual void recalc() {
+	Source(const V* r) {
+	    for (int w = 0; w < WORLDS; w++) {
+    		this->r[w] = r[w];
+    	}
+	}
+
+	virtual void recalc(int world) {
 	} 
 
-	virtual void recalcAll(std::set<Transform*> &calculated) {
+	virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
 		calculated.insert(this);
 	}
 
 	virtual ~Source() {};
 };
 
-template<class V, class S1> class Transform1: public TransformTempl<V> {
+template<int WORLDS, class V, class S1> class Transform1: public TransformTempl<WORLDS, V> {
 public:
-	TransformTempl<S1> *s1;
+	TransformTempl<WORLDS, S1> *s1;
 
 	void setData(Transform *source) {
-		this->s1 = (TransformTempl<S1>*)(source);
+		this->s1 = (TransformTempl<WORLDS, S1>*)(source);
 	}
 
-	virtual void recalcAll(std::set<Transform*> &calculated) {
+	virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
 		if (!calculated.count(this)) {
 			calculated.insert(this);
-			s1->recalcAll(calculated);
-			this->recalc();
+			s1->recalcWithAncestors(world, calculated);
+			this->recalc(world);
 		}
 	}
 
 	virtual ~Transform1() {};
 };
 
-template<class V, class S1, class S2> class Transform2: public TransformTempl<V> {
+template<int WORLDS, class V, class S1, class S2> class Transform2: public TransformTempl<WORLDS, V> {
 public:
-	TransformTempl<S1> *s1;
-	TransformTempl<S2> *s2;
+	TransformTempl<WORLDS, S1> *s1;
+	TransformTempl<WORLDS, S2> *s2;
 
 	void setData(Transform *s1, Transform *s2) {
-		this->s1 = (TransformTempl<S1>*)(s1);
-		this->s2 = (TransformTempl<S2>*)(s2);
+		this->s1 = (TransformTempl<WORLDS, S1>*)(s1);
+		this->s2 = (TransformTempl<WORLDS, S2>*)(s2);
 	}
 
-	virtual void recalcAll(std::set<Transform*> &calculated) {
+	virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
 		if (!calculated.count(this)) {
 			calculated.insert(this);
-			s1->recalcAll(calculated);
-			s2->recalcAll(calculated);
-			this->recalc();
+			s1->recalcWithAncestors(world, calculated);
+			s2->recalcWithAncestors(world, calculated);
+			this->recalc(world);
 		}
 	}
 
 	virtual ~Transform2() {};
 };
 
-template<class V, class S1, class S2, class S3> class Transform3: public TransformTempl<V> {
+template<int WORLDS, class V, class S1, class S2, class S3> class Transform3: public TransformTempl<WORLDS, V> {
 public:
-	TransformTempl<S1> *s1;
-	TransformTempl<S2> *s2;
-	TransformTempl<S3> *s3;
+	TransformTempl<WORLDS, S1> *s1;
+	TransformTempl<WORLDS, S2> *s2;
+	TransformTempl<WORLDS, S3> *s3;
 
 	void setData(Transform *s1, Transform *s2, Transform *s3) {
-		this->s1 = (TransformTempl<S1>*)(s1);
-		this->s2 = (TransformTempl<S2>*)(s2);
-		this->s3 = (TransformTempl<S3>*)(s3);
+		this->s1 = (TransformTempl<WORLDS, S1>*)(s1);
+		this->s2 = (TransformTempl<WORLDS, S2>*)(s2);
+		this->s3 = (TransformTempl<WORLDS, S3>*)(s3);
 	}
 
-	virtual void recalcAll(std::set<Transform*> &calculated) {
+	virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
 		if (!calculated.count(this)) {
 			calculated.insert(this);
-			s1->recalcAll(calculated);
-			s2->recalcAll(calculated);
-			s3->recalcAll(calculated);
-			this->recalc();
+			s1->recalcWithAncestors(world, calculated);
+			s2->recalcWithAncestors(world, calculated);
+			s3->recalcWithAncestors(world, calculated);
+			this->recalc(world);
 		}
 	}
 
 	virtual ~Transform3() {};
 };
 
-template<typename R> class OverlayImage: public Transform2<Image<R>, Image<R>, Image<R> > {
+template<int WORLDS, typename R> class OverlayImage: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
 public:
-	virtual void recalc() {
-		const Image<R> c1 = *this->s1;
-		const Image<R> c2 = *this->s2;
-		this->r.prepare(c1.width, c1.height);
-		const num_t height = c1.height;
+	virtual void recalc(int world) {
+		const Image<R> &c1 = this->s1->r[world];
+		const Image<R> &c2 = this->s2->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		Image<R> &res = this->r[world];
+		res.prepare(width, height);
 		const R* background = c2.getBackground();
 		for (int c = 1; c < COLORS; c++) {
 			const R* m1 = c1.bitmaps[c];
@@ -758,13 +787,13 @@ public:
 					b = nullifyIfEmpty<R>(overlayMask<R>(b, m1, background, m2, height), height);
 				}
 			}
-			this->r.bitmaps[c] = b;
+			res.bitmaps[c] = b;
 		}
-		this->r.createBackground();
+		res.createBackground();
 	} 
 
-    static OverlayImage<R>* create(TestData<R> &data) {
-        OverlayImage<R> *obj = new OverlayImage<R>();
+    static OverlayImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        OverlayImage<WORLDS, R> *obj = new OverlayImage<WORLDS, R>();
         obj->setData(data.img1, data.img2);
         return obj;
     }
@@ -772,20 +801,25 @@ public:
 	virtual ~OverlayImage() {};
 };
 
-template<typename R> class CopyRectImage: public Transform3<Image<R>, Image<R>, Image<R>, Rect> {
+template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
 public:
-	virtual void recalc() {
-		const Image<R> c1 = *this->s1;
-		const Image<R> c2 = *this->s2;
-		const Rect c3 = intersection(*this->s3, c2.getRect());
-		this->r.prepare(c1.width, c1.height);
+	virtual void recalc(int world) {
+		const Image<R>& c1 = this->s1->r[world];
+		const R* const *c1Bitmaps = c1.bitmaps;
+		const int height = c1.height;
+		const Image<R>& c2 = this->s2->r[world];
+		const R* const *c2Bitmaps = c2.bitmaps;
+		const Rect c3 = intersection(this->s3->r[world], c2.getRect());
+		Image<R> res = this->r[world];
+		res.prepare(c1.width, height);
+		R** bitmaps = res.bitmaps;
 		for (int c = 0; c < COLORS; c++) {
-			this->r.bitmaps[c] = copyRect<R>(c1.bitmaps[c], c2.bitmaps[c], c3, c1.height);
+			bitmaps[c] = copyRect<R>(c1Bitmaps[c], c2Bitmaps[c], c3, height);
 		}
 	}
 
-    static CopyRectImage* create(TestData<R> &data) {
-        CopyRectImage *obj = new CopyRectImage();
+    static CopyRectImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CopyRectImage<WORLDS, R> *obj = new CopyRectImage<WORLDS, R>();
         obj->setData(data.img1, data.img2, data.r1);
         return obj;
     }
@@ -793,22 +827,24 @@ public:
 	virtual ~CopyRectImage() {};
 };
 
-template<typename R> class ColorChannel: public Transform2<Mono<R>, Image<R>, Col> {
+template<int WORLDS, typename R> class ColorChannel: public Transform2<WORLDS, Mono<R>, Image<R>, Col> {
 public:
-	virtual void recalc() {
-		const Image<R> c1 = *this->s1;
-		const col_t c2 = (Col)*this->s2;
+	virtual void recalc(int world) {
+		const Image<R>& c1 = this->s1->r[world];
+		const col_t c2 = this->s2->r[world];
 		const R* b = c1.bitmaps[c2];
+		const int height = c1.height;
+		Mono<R> &res = this->r[world];
 		if (b == NULL) {
-		    this->r.prepareEmpty(c1.width, c1.height, c2);
+		    res.prepareEmpty(c1.width, height, c2);
 		} else {
-    		this->r.prepare(c1.width, c1.height, c2);
-    		memcpy(this->r.bitmap, b, c1.height * sizeof(R));
+    		res.prepare(c1.width, height, c2);
+    		memcpy(res.bitmap, b, height * sizeof(R));
     	}
 	}
 
-    static ColorChannel<R>* create(TestData<R> &data) {
-        ColorChannel<R> *obj = new ColorChannel<R>();
+    static ColorChannel<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ColorChannel<WORLDS, R> *obj = new ColorChannel<WORLDS, R>();
         obj->setData(data.img1, data.c1);
         return obj;
     }
@@ -816,32 +852,36 @@ public:
 	virtual ~ColorChannel() {};
 };
 
-template<typename R> class ReplaceColor: public Transform3<Image<R>, Image<R>, Col, Col> {
+template<int WORLDS, typename R> class ReplaceColor: public Transform3<WORLDS, Image<R>, Image<R>, Col, Col> {
 public:
-	virtual void recalc() {
-		const Image<R> c1 = *this->s1;
-		const col_t c2 = (Col)*this->s2;
-		const col_t c3 = (Col)*this->s3;
-		this->r.prepare(c1.width, c1.height);
+	virtual void recalc(int world) {
+		const Image<R>& c1 = this->s1->r[world];
+		const col_t c2 = this->s2->r[world];
+		const col_t c3 = this->s3->r[world];
+		Image<R> &res = this->r[world];
+		const int height = c1.height;
+		const R* const *c1Bitmaps = c1.bitmaps;
+		res.prepare(c1.width, height);
+		R** bitmaps = res.bitmaps;
 		for (int c = 0; c < COLORS; c++) {
-			if (c == c3 && c1.bitmaps[c2] != NULL) {
-			    if (c1.bitmaps[c3] != NULL) {
-			        R* b = new R[c1.height];
-				    orMask<R>(b, c1.bitmaps[c2], c1.bitmaps[c3], c1.height);
-				    this->r.bitmaps[c] = b;
+			if (c == c3 && c1Bitmaps[c2] != NULL) {
+			    if (c1Bitmaps[c3] != NULL) {
+			        R* b = new R[height];
+				    orMask<R>(b, c1Bitmaps[c2], c1Bitmaps[c3], height);
+				    bitmaps[c] = b;
 			    } else {
-                	this->r.bitmaps[c] = cloneMask<R>(c1.bitmaps[c2], c1.height);
+                	bitmaps[c] = cloneMask<R>(c1Bitmaps[c2], height);
                 }
 			} else if (c == c2) {
-                this->r.bitmaps[c] = NULL;
+                bitmaps[c] = NULL;
             } else {
-				this->r.bitmaps[c] = cloneMask<R>(c1.bitmaps[c], c1.height);
+				bitmaps[c] = cloneMask<R>(c1Bitmaps[c], height);
 			}
 		}
 	}
 
-    static ReplaceColor<R>* create(TestData<R> &data) {
-        ReplaceColor<R> *obj = new ReplaceColor<R>();
+    static ReplaceColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ReplaceColor<WORLDS, R> *obj = new ReplaceColor<WORLDS, R>();
         obj->setData(data.img1, data.c1, data.c2);
         return obj;
     }
@@ -849,17 +889,19 @@ public:
 	virtual ~ReplaceColor() {};
 };
 
-template<typename R> class NotBackground: public Transform1<Mono<R>, Image<R> > {
+template<int WORLDS, typename R> class NotBackground: public Transform1<WORLDS, Mono<R>, Image<R> > {
 public:
-	virtual void recalc() {
-		const Image<R> c1 = *this->s1;
-		R* res = this->r.prepare(c1.width, c1.height, c1.guessColor());
+	virtual void recalc(int world) {
+		const Image<R>& c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		R* res = this->r[world].prepare(width, height, c1.guessColor());
 		const R* background = c1.bitmaps[0];
-    	notMask<R>(res, background ? background : zeroMask<R>(), c1.width, c1.height);
+    	notMask<R>(res, background ? background : zeroMask<R>(), width, height);
 	}
 
-    static NotBackground<R>* create(TestData<R> &data) {
-        NotBackground<R> *obj = new NotBackground<R>();
+    static NotBackground<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        NotBackground<WORLDS, R> *obj = new NotBackground<WORLDS, R>();
         obj->setData(data.img1);
         return obj;
     }
@@ -867,84 +909,87 @@ public:
 	virtual ~NotBackground() {};
 };
 
-template<typename R> class Square3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Square3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Square3x3(): Source<Mono<R> >(Mono<R>(7, 7, 7)) {
+	Square3x3(): Source<WORLDS, Mono<R> >(Mono<R>(7, 7, 7)) {
 	}
 
 	virtual ~Square3x3() {};
 };
 
-template<typename R> class EmptySquare3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class EmptySquare3x3: public Source<WORLDS, Mono<R> > {
 public:
-	EmptySquare3x3(): Source<Mono<R> >(Mono<R>(7, 5, 7)) {
+	EmptySquare3x3(): Source<WORLDS, Mono<R> >(Mono<R>(7, 5, 7)) {
 	}
 
 	virtual ~EmptySquare3x3() {};
 };
 
-template<typename R> class Diamond3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Diamond3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Diamond3x3(): Source<Mono<R> >(Mono<R>(2, 5, 2)) {
+	Diamond3x3(): Source<WORLDS, Mono<R> >(Mono<R>(2, 5, 2)) {
 	}
 
 	virtual ~Diamond3x3() {};
 };
 
-template<typename R> class Cross3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Cross3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Cross3x3(): Source<Mono<R> >(Mono<R>(2, 7, 2)) {
+	Cross3x3(): Source<WORLDS, Mono<R> >(Mono<R>(2, 7, 2)) {
 	}
 
 	virtual ~Cross3x3() {};
 };
 
-template<typename R> class Skew3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Skew3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Skew3x3(): Source<Mono<R> >(Mono<R>(5, 2, 5)) {
+	Skew3x3(): Source<WORLDS, Mono<R> >(Mono<R>(5, 2, 5)) {
 	}
 
 	virtual ~Skew3x3() {};
 };
 
-template<typename R> class Corners3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Corners3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Corners3x3(): Source<Mono<R> >(Mono<R>(5, 0, 5)) {
+	Corners3x3(): Source<WORLDS, Mono<R> >(Mono<R>(5, 0, 5)) {
 	}
 
 	virtual ~Corners3x3() {};
 };
 
-template<typename R> class Horizontal3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Horizontal3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Horizontal3x3(): Source<Mono<R> >(Mono<R>(0, 7, 0)) {
+	Horizontal3x3(): Source<WORLDS, Mono<R> >(Mono<R>(0, 7, 0)) {
 	}
 
 	virtual ~Horizontal3x3() {};
 };
 
-template<typename R> class Vertical3x3: public Source<Mono<R> > {
+template<int WORLDS, typename R> class Vertical3x3: public Source<WORLDS, Mono<R> > {
 public:
-	Vertical3x3(): Source<Mono<R> >(Mono<R>(2, 2, 2)) {
+	Vertical3x3(): Source<WORLDS, Mono<R> >(Mono<R>(2, 2, 2)) {
 	}
 
 	virtual ~Vertical3x3() {};
 };
 
-template<typename R> class Negative: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class Negative: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-		    this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R>& c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+		    this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-    	   	R* res = this->r.prepare(c1.width, c1.height, c1.color);
-		    notMask<R>(res, c1.bitmap, c1.width, c1.height);
+    	   	R* res = this->r[world].prepare(width, height, c1.color);
+		    notMask<R>(res, c1Bitmap, width, height);
 		}
 	}
 
-    static Negative<R>* create(TestData<R> &data) {
-        Negative<R> *obj = new Negative<R>();
+    static Negative<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Negative<WORLDS, R> *obj = new Negative<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -952,18 +997,18 @@ public:
 	virtual ~Negative() {};
 };
 
-template<typename R> class Dilation: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class Dilation: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		return (prev | (cur << 1) | (cur >> 1) | next) &~ cur;
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter(this->s1->r[world], kernel);
 	}
 
-    static Dilation<R>* create(TestData<R> &data) {
-        Dilation<R> *obj = new Dilation<R>();
+    static Dilation<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Dilation<WORLDS, R> *obj = new Dilation<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -971,19 +1016,19 @@ public:
 	virtual ~Dilation() {};
 };
 
-template<typename R> class Dilation2: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class Dilation2: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		register R v = prev | cur | next;
 		return ((v << 1) | v | (v >> 1)) &~ cur;
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter(this->s1->r[world], kernel);
 	}
 
-    static Dilation2<R>* create(TestData<R> &data) {
-        Dilation2<R> *obj = new Dilation2<R>();
+    static Dilation2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Dilation2<WORLDS, R> *obj = new Dilation2<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -991,18 +1036,18 @@ public:
 	virtual ~Dilation2() {};
 };
 
-template<typename R> class Erosion: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class Erosion: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		return prev & (cur >> 1) & (cur << 1) & next;
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static Erosion<R>* create(TestData<R> &data) {
-        Erosion<R> *obj = new Erosion<R>();
+    static Erosion<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Erosion<WORLDS, R> *obj = new Erosion<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1030,22 +1075,25 @@ template<typename R> R reverseBits(R x, int width) {
 	}
 };
 
-template<typename R> class HorizontalFlip: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class HorizontalFlip: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			for (int y = 0; y < c1.height; y++) {
-				res[y] = reverseBits<R>(c1.bitmap[y], c1.width);
+			R *res = this->r[world].prepare(width, height, c1.color);
+			for (int y = 0; y < height; y++) {
+				res[y] = reverseBits<R>(c1Bitmap[y], width);
 			}
 		}
 	}
 
-    static HorizontalFlip<R>* create(TestData<R> &data) {
-        HorizontalFlip<R> *obj = new HorizontalFlip<R>();
+    static HorizontalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        HorizontalFlip<WORLDS, R> *obj = new HorizontalFlip<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1053,23 +1101,26 @@ public:
 	virtual ~HorizontalFlip() {};
 };
 
-template<typename R> class VerticalFlip: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class VerticalFlip: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			int height1 = c1.height - 1;
+			R *res = this->r[world].prepare(width, height, c1.color);
+			int height1 = height - 1;
 			for (int y = 0; y <= height1; y++) {
-				res[y] = c1.bitmap[height1 - y];
+				res[y] = c1Bitmap[height1 - y];
 			}
 		}
 	}
 
-    static VerticalFlip<R>* create(TestData<R> &data) {
-        VerticalFlip<R> *obj = new VerticalFlip<R>();
+    static VerticalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        VerticalFlip<WORLDS, R> *obj = new VerticalFlip<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1077,20 +1128,23 @@ public:
 	virtual ~VerticalFlip() {};
 };
 
-template<typename R> class RotateLeft: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class RotateLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.height, c1.width, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(height, width, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.height, c1.width, c1.color);
-			memset(res, 0, c1.width * sizeof(R));
-			R mask = ((R) 1) << (c1.width - 1);
-			R mask2 = ((R) 1) << (c1.height - 1);
-			for (int y = 0; y < c1.height; y++) {
-				R w = c1.bitmap[y];
-				for (int x = 0; x < c1.width; x++) {
+			R *res = this->r[world].prepare(height, width, c1.color);
+			memset(res, 0, width * sizeof(R));
+			const R mask = ((R) 1) << (width - 1);
+			const R mask2 = ((R) 1) << (height - 1);
+			for (int y = 0; y < height; y++) {
+				R w = c1Bitmap[y];
+				for (int x = 0; x < width; x++) {
 					res[x] >>= 1;
 					if (w & mask) {
 						res[x] += mask2;
@@ -1101,8 +1155,8 @@ public:
 		}
 	}
 
-    static RotateLeft<R>* create(TestData<R> &data) {
-        RotateLeft<R> *obj = new RotateLeft<R>();
+    static RotateLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RotateLeft<WORLDS, R> *obj = new RotateLeft<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1110,18 +1164,21 @@ public:
 	virtual ~RotateLeft() {};
 };
 
-template<typename R> class RotateRight: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class RotateRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.height, c1.width, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(height, width, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.height, c1.width, c1.color);
-			memset(res, 0, c1.width * sizeof(R));
-			for (int y = 0; y < c1.height; y++) {
-				R w = c1.bitmap[y];
-				for (int x = 0; x < c1.width; x++) {
+			R *res = this->r[world].prepare(height, width, c1.color);
+			memset(res, 0, width * sizeof(R));
+			for (int y = 0; y < height; y++) {
+				R w = c1Bitmap[y];
+				for (int x = 0; x < width; x++) {
 					res[x] = (res[x] << 1) | (w & 1);
 					w >>= 1;
 				}
@@ -1129,8 +1186,8 @@ public:
 		}
 	}
 
-    static RotateRight<R>* create(TestData<R> &data) {
-        RotateRight<R> *obj = new RotateRight<R>();
+    static RotateRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RotateRight<WORLDS, R> *obj = new RotateRight<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1138,23 +1195,26 @@ public:
 	virtual ~RotateRight() {};
 };
 
-template<typename R> class Rotate180: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class Rotate180: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			int height1 = c1.height - 1;
-			for (int y = 0; y <= height1; y++) {
-				res[y] = reverseBits<R>(c1.bitmap[height1 - y], c1.width);
+			R *res = this->r[world].prepare(width, height, c1.color);
+			int height1 = height - 1;
+			for (int y = 0; y < height; y++) {
+				res[y] = reverseBits<R>(c1Bitmap[height1 - y], width);
 			}
 		}
 	}
 
-    static Rotate180<R>* create(TestData<R> &data) {
-        Rotate180<R> *obj = new Rotate180<R>();
+    static Rotate180<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Rotate180<WORLDS, R> *obj = new Rotate180<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1162,21 +1222,24 @@ public:
 	virtual ~Rotate180() {};
 };
 
-template<typename R> class CycleDown: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class CycleDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			res[0] = c1.bitmap[c1.height - 1];
-			memcpy(res + 1, c1.bitmap, (c1.height - 1) * sizeof(R));
+			R *res = this->r[world].prepare(width, height, c1.color);
+			res[0] = c1Bitmap[height - 1];
+			memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
 		}
 	}
 
-    static CycleDown<R>* create(TestData<R> &data) {
-        CycleDown<R> *obj = new CycleDown<R>();
+    static CycleDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CycleDown<WORLDS, R> *obj = new CycleDown<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1184,21 +1247,24 @@ public:
 	virtual ~CycleDown() {};
 };
 
-template<typename R> class CycleUp: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class CycleUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			res[c1.height - 1] = c1.bitmap[0];
-			memcpy(res, c1.bitmap + 1, (c1.height - 1) * sizeof(R));
+			R *res = this->r[world].prepare(width, height, c1.color);
+			res[height - 1] = c1Bitmap[0];
+			memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
 		}
 	}
 
-    static CycleUp<R>* create(TestData<R> &data) {
-        CycleUp<R> *obj = new CycleUp<R>();
+    static CycleUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CycleUp<WORLDS, R> *obj = new CycleUp<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1206,24 +1272,27 @@ public:
 	virtual ~CycleUp() {};
 };
 
-template<typename R> class CycleLeft: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class CycleLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			int width1 = c1.width - 1;
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			for (int y = 0; y < c1.height; y++) {
-				R val = c1.bitmap[y];
+			R *res = this->r[world].prepare(width, height, c1.color);
+			num_t width1 = width - 1;
+			for (int y = 0; y < height; y++) {
+				R val = c1Bitmap[y];
 				res[y] = (val >> 1) | ((val & 1) << width1);
 			}
 		}
 	}
 
-    static CycleLeft<R>* create(TestData<R> &data) {
-        CycleLeft<R> *obj = new CycleLeft<R>();
+    static CycleLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CycleLeft<WORLDS, R> *obj = new CycleLeft<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1231,25 +1300,28 @@ public:
 	virtual ~CycleLeft() {};
 };
 
-template<typename R> class CycleRight: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class CycleRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			int width1 = c1.width - 1;
-			R mask = (R)((((uint64_t)1) << c1.width) - 1);
-			for (int y = 0; y < c1.height; y++) {
-				R val = c1.bitmap[y];
+			R *res = this->r[world].prepare(width, height, c1.color);
+			const num_t width1 = width - 1;
+			const R mask = (R)((((uint64_t)1) << width) - 1);
+			for (int y = 0; y < height; y++) {
+				R val = c1Bitmap[y];
 				res[y] = ((val << 1) & mask) | (val >> width1);
 			}
 		}
 	}
 
-    static CycleRight<R>* create(TestData<R> &data) {
-        CycleRight<R> *obj = new CycleRight<R>();
+    static CycleRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CycleRight<WORLDS, R> *obj = new CycleRight<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1257,21 +1329,23 @@ public:
 	virtual ~CycleRight() {};
 };
 
-template<typename R> class MoveDown: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class MoveDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(c1.width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
+			R *res = this->r[world].prepare(c1.width, height, c1.color);
 			res[0] = 0;
-			memcpy(res + 1, c1.bitmap, (c1.height - 1) * sizeof(R));
+			memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
 		}
 	}
 
-    static MoveDown<R>* create(TestData<R> &data) {
-        MoveDown<R> *obj = new MoveDown<R>();
+    static MoveDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MoveDown<WORLDS, R> *obj = new MoveDown<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1279,21 +1353,23 @@ public:
 	virtual ~MoveDown() {};
 };
 
-template<typename R> class MoveUp: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class MoveUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(c1.width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			res[c1.height - 1] = 0;
-			memcpy(res, c1.bitmap + 1, (c1.height - 1) * sizeof(R));
+			R *res = this->r[world].prepare(c1.width, height, c1.color);
+			res[height - 1] = 0;
+			memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
 		}
 	}
 
-    static MoveUp<R>* create(TestData<R> &data) {
-        MoveUp<R> *obj = new MoveUp<R>();
+    static MoveUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MoveUp<WORLDS, R> *obj = new MoveUp<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1301,22 +1377,24 @@ public:
 	virtual ~MoveUp() {};
 };
 
-template<typename R> class MoveLeft: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class MoveLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R>& c1 = this->s1->r[world];
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(c1.width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			for (int y = 0; y < c1.height; y++) {
-				res[y] = (c1.bitmap[y] >> 1);
+			R *res = this->r[world].prepare(c1.width, height, c1.color);
+			for (int y = 0; y < height; y++) {
+				res[y] = (c1Bitmap[y] >> 1);
 			}
 		}
 	}
 
-    static MoveLeft<R>* create(TestData<R> &data) {
-        MoveLeft<R> *obj = new MoveLeft<R>();
+    static MoveLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MoveLeft<WORLDS, R> *obj = new MoveLeft<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1324,23 +1402,26 @@ public:
 	virtual ~MoveLeft() {};
 };
 
-template<typename R> class MoveRight: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class MoveRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R>& c1 = this->s1->r[world];
+		const int width = c1.height;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			R mask = (R)((((uint64_t)1) << c1.width) - 1);
-			for (int y = 0; y < c1.height; y++) {
-				res[y] = (c1.bitmap[y] << 1) & mask;
+			R *res = this->r[world].prepare(width, height, c1.color);
+			const R mask = (R)((((uint64_t)1) << width) - 1);
+			for (int y = 0; y < height; y++) {
+				res[y] = (c1Bitmap[y] << 1) & mask;
 			}
 		}
 	}
 
-    static MoveRight<R>* create(TestData<R> &data) {
-        MoveRight<R> *obj = new MoveRight<R>();
+    static MoveRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MoveRight<WORLDS, R> *obj = new MoveRight<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1348,21 +1429,23 @@ public:
 	virtual ~MoveRight() {};
 };
 
-template<typename R> class MoveDownEnlarge: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class MoveDownEnlarge: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height + 1, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(c1.width, height + 1, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height + 1, c1.color);
+			R *res = this->r[world].prepare(c1.width, height + 1, c1.color);
 			res[0] = 0;
-			memcpy(res + 1, c1.bitmap, c1.height * sizeof(R));
+			memcpy(res + 1, c1Bitmap, height * sizeof(R));
 		}
 	}
 
-    static MoveDownEnlarge<R>* create(TestData<R> &data) {
-        MoveDownEnlarge<R> *obj = new MoveDownEnlarge<R>();
+    static MoveDownEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MoveDownEnlarge<WORLDS, R> *obj = new MoveDownEnlarge<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1370,22 +1453,24 @@ public:
 	virtual ~MoveDownEnlarge() {};
 };
 
-template<typename R> class MoveRightEnlarge: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class MoveRightEnlarge: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width + 1, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R>& c1 = this->s1->r[world];
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(c1.width + 1, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width + 1, c1.height, c1.color);
-			for (int y = 0; y < c1.height; y++) {
-				res[y] = (c1.bitmap[y] << 1);
+			R *res = this->r[world].prepare(c1.width + 1, height, c1.color);
+			for (int y = 0; y < height; y++) {
+				res[y] = (c1Bitmap[y] << 1);
 			}
 		}
 	}
 
-    static MoveRightEnlarge<R>* create(TestData<R> &data) {
-        MoveRightEnlarge<R> *obj = new MoveRightEnlarge<R>();
+    static MoveRightEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MoveRightEnlarge<WORLDS, R> *obj = new MoveRightEnlarge<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1393,23 +1478,25 @@ public:
 	virtual ~MoveRightEnlarge() {};
 };
 
-template<typename R> class LineDown: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class LineDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(c1.width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
+			R *res = this->r[world].prepare(c1.width, height, c1.color);
 			R cur = 0;
-			for (int y = 0; y < c1.height; y++) {
-				res[y] = cur |= c1.bitmap[y];
+			for (int y = 0; y < height; y++) {
+				res[y] = cur |= c1Bitmap[y];
 			}
 		}
 	}
 
-    static LineDown<R>* create(TestData<R> &data) {
-        LineDown<R> *obj = new LineDown<R>();
+    static LineDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        LineDown<WORLDS, R> *obj = new LineDown<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1417,27 +1504,29 @@ public:
 	virtual ~LineDown() {};
 };
 
-template<typename R> class LineRightDown: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class LineRightDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const num_t width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
+			R *res = this->r[world].prepare(width, height, c1.color);
 			R cur = 0;
-			const R mask = (R)((((uint64_t)1) << c1.width) - 1);
-			for (int y = 0; y < c1.height; y++) {
-				cur |= c1.bitmap[y];
+			const R mask = (R)((((uint64_t)1) << width) - 1);
+			for (int y = 0; y < height; y++) {
+				cur |= c1Bitmap[y];
 				res[y] = cur;
 				cur = ((cur << 1) & mask);
-				
 			}
 		}
 	}
 
-    static LineRightDown<R>* create(TestData<R> &data) {
-        LineRightDown<R> *obj = new LineRightDown<R>();
+    static LineRightDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        LineRightDown<WORLDS, R> *obj = new LineRightDown<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1445,18 +1534,18 @@ public:
 	virtual ~LineRightDown() {};
 };
 
-template<typename R> class IsolatedHV: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class IsolatedHV: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		return cur & ~(prev | next | (cur >> 1) | (cur << 1)); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static IsolatedHV<R>* create(TestData<R> &data) {
-        IsolatedHV<R> *obj = new IsolatedHV<R>();
+    static IsolatedHV<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        IsolatedHV<WORLDS, R> *obj = new IsolatedHV<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1464,19 +1553,19 @@ public:
 	virtual ~IsolatedHV() {};
 };
 
-template<typename R> class Isolated: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class Isolated: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		const R vert = cur | prev | next;
 		return cur & ~(prev | next | (vert >> 1) | (vert << 1)); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static Isolated<R>* create(TestData<R> &data) {
-        Isolated<R> *obj = new Isolated<R>();
+    static Isolated<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Isolated<WORLDS, R> *obj = new Isolated<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1484,28 +1573,31 @@ public:
 	virtual ~Isolated() {};
 };
 
-template<typename R> class BaloonsDown: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class BaloonsDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const int width = c1.width;
+		const int height = c1.height;
 		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
 			uint8_t histogram[MAX_SIZE];
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
+			const R *c1Bitmap = c1.bitmap;
+			R *res = this->r[world].prepare(width, height, c1.color);
 			memset(histogram, 0, sizeof(histogram));
-			for (int y = 0; y < c1.height; y++) {
-				R cur = c1.bitmap[y];
-				for (int x = 0; x < c1.width; x++) {
+			for (int y = 0; y < height; y++) {
+				R cur = c1Bitmap[y];
+				for (int x = 0; x < width; x++) {
 					if (cur & 1) {
 						histogram[x]++;
 					}
 					cur >>= 1;
 				}
 			}
-			for (int y = 0; y < c1.height; y++) {
+			for (int y = 0; y < height; y++) {
 				R cur = 0;
-				for (int x = c1.width - 1; x >= 0; x--) {
+				for (int x = width - 1; x >= 0; x--) {
 					cur <<= 1;
 					if (histogram[x] > y) {
 						cur++;
@@ -1516,8 +1608,8 @@ public:
 		}
 	}
 
-    static BaloonsDown<R>* create(TestData<R> &data) {
-        BaloonsDown<R> *obj = new BaloonsDown<R>();
+    static BaloonsDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        BaloonsDown<WORLDS, R> *obj = new BaloonsDown<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1525,19 +1617,19 @@ public:
 	virtual ~BaloonsDown() {};
 };
 
-template<typename R> class FindSquare3x3: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class FindSquare3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		const R vert = cur & prev & next;
 		return vert & (vert >> 1) & (vert << 1); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static FindSquare3x3<R>* create(TestData<R> &data) {
-        FindSquare3x3<R> *obj = new FindSquare3x3<R>();
+    static FindSquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindSquare3x3<WORLDS, R> *obj = new FindSquare3x3<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1545,19 +1637,19 @@ public:
 	virtual ~FindSquare3x3() {};
 };
 
-template<typename R> class FindEmptySquare3x3: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class FindEmptySquare3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		const R vert = prev & cur & next;
 		return prev & ~cur & next & (vert >> 1) & (vert << 1); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static FindEmptySquare3x3<R>* create(TestData<R> &data) {
-        FindEmptySquare3x3<R> *obj = new FindEmptySquare3x3<R>();
+    static FindEmptySquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindEmptySquare3x3<WORLDS, R> *obj = new FindEmptySquare3x3<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1565,18 +1657,18 @@ public:
 	virtual ~FindEmptySquare3x3() {};
 };
 
-template<typename R> class FindDiamond3x3: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class FindDiamond3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		return prev & ~cur & next & (cur >> 1) & (cur << 1); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static FindDiamond3x3<R>* create(TestData<R> &data) {
-        FindDiamond3x3<R> *obj = new FindDiamond3x3<R>();
+    static FindDiamond3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindDiamond3x3<WORLDS, R> *obj = new FindDiamond3x3<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1584,18 +1676,18 @@ public:
 	virtual ~FindDiamond3x3() {};
 };
 
-template<typename R> class FindCross3x3: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class FindCross3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		return prev & cur & next & (cur >> 1) & (cur << 1); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static FindCross3x3<R>* create(TestData<R> &data) {
-        FindCross3x3<R> *obj = new FindCross3x3<R>();
+    static FindCross3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindCross3x3<WORLDS, R> *obj = new FindCross3x3<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1603,19 +1695,19 @@ public:
 	virtual ~FindCross3x3() {};
 };
 
-template<typename R> class FindSkew3x3: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class FindSkew3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 	static R kernel(R prev, R cur, R next) {
 		const R vert = prev & ~cur & next;
 		return ~prev & cur & ~next & (vert >> 1) & (vert << 1); 
 	}
 
 public:
-	virtual void recalc() {
-		this->r.localFilter2(*this->s1, kernel);
+	virtual void recalc(int world) {
+		this->r[world].localFilter2(this->s1->r[world], kernel);
 	}
 
-    static FindSkew3x3<R>* create(TestData<R> &data) {
-        FindSkew3x3<R> *obj = new FindSkew3x3<R>();
+    static FindSkew3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindSkew3x3<WORLDS, R> *obj = new FindSkew3x3<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1623,20 +1715,23 @@ public:
 	virtual ~FindSkew3x3() {};
 };
 
-template<typename R> class CompleteSquare2x2: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class CompleteSquare2x2: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		const Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(c1.width, c1.height, c1.color);
+	virtual void recalc(int world) {
+		const Mono<R> &c1 = this->s1->r[world];
+		const int width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(width, height, c1.color);
 		} else {
-			R *res = this->r.prepare(c1.width, c1.height, c1.color);
-			R cur = c1.bitmap[0];
+			R *res = this->r[world].prepare(width, height, c1.color);
+			R cur = c1Bitmap[0];
 			R prev;
 			res[0] = 0;
-			for (int y = 1; y < c1.height; y++) {
+			for (int y = 1; y < height; y++) {
 				prev = cur;
-				cur = c1.bitmap[y];
+				cur = c1Bitmap[y];
 				const R o = prev | cur;
 				const R a = prev & cur;
 				const R add1 = o & (a >> 1);
@@ -1648,8 +1743,8 @@ public:
 		}
 	}
 
-    static CompleteSquare2x2<R>* create(TestData<R> &data) {
-        CompleteSquare2x2<R> *obj = new CompleteSquare2x2<R>();
+    static CompleteSquare2x2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CompleteSquare2x2<WORLDS, R> *obj = new CompleteSquare2x2<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1657,29 +1752,32 @@ public:
 	virtual ~CompleteSquare2x2() {};
 };
 
-template<typename R> class TrimBlack: public Transform1<Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class TrimBlack: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-	virtual void recalc() {
-		Mono<R> c1 = *this->s1;
-		if (!c1.bitmap) {
-			this->r.prepareEmpty(0, 0, c1.color);
+	virtual void recalc(int world) {
+		Mono<R> &c1 = this->s1->r[world];
+		const int width = c1.width;
+		const int height = c1.height;
+		const R* c1Bitmap = c1.bitmap;
+		if (!c1Bitmap) {
+			this->r[world].prepareEmpty(0, 0, c1.color);
 		} else {
 			int y = 0;
 			int y1 = -1;
 			int y2;
-			for (; y < c1.height; y++) {
-				if (c1.bitmap[y]) {
+			for (; y < height; y++) {
+				if (c1Bitmap[y]) {
 					y1 = y;
 					break;
 				}
 			}
 			if (y1 < 0) {
-				this->r.prepareEmpty(0, 0, c1.color);
+				this->r[world].prepareEmpty(0, 0, c1.color);
 				return;
 			}
 			R o = 0;
-			for (; y < c1.height; y++) {
-				R cur = c1.bitmap[y];
+			for (; y < height; y++) {
+				R cur = c1Bitmap[y];
 				o |= cur;
 				if (cur)
 					y2 = y;
@@ -1693,19 +1791,19 @@ public:
 			}
 			int height = y2 - y1 + 1;
 			
-			R* res = this->r.prepare(width, height, c1.color);
+			R* res = this->r[world].prepare(width, height, c1.color);
 			if (x1) {
 				for (y = 0; y < height; y++) {
-					res[y] = c1.bitmap[y + y1] >> x1;
+					res[y] = c1Bitmap[y + y1] >> x1;
 				}
 			} else {
-				memcpy(res, c1.bitmap + y1, height * sizeof(R));
+				memcpy(res, c1Bitmap + y1, height * sizeof(R));
 			}
 		}
 	}
 
-    static TrimBlack<R>* create(TestData<R> &data) {
-        TrimBlack<R> *obj = new TrimBlack<R>();
+    static TrimBlack<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        TrimBlack<WORLDS, R> *obj = new TrimBlack<WORLDS, R>();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1713,14 +1811,15 @@ public:
 	virtual ~TrimBlack() {};
 };
 
-template<typename R> class ConstImage: public Transform2<Image<R>, Rect, Col> {
+template<int WORLDS, typename R> class ConstImage: public Transform2<WORLDS, Image<R>, Rect, Col> {
 public:
-	virtual void recalc() {
-		const Rect c1 = *this->s1;
-		col_t c2 = (Col)*this->s2;
+	virtual void recalc(int world) {
+		const Rect c1 = this->s1->r[world];
+		col_t c2 = this->s2->r[world];
 		const int width = c1.width();
 		const int height = c1.height();
-		this->r.prepare(width, height);
+		Image<R> &img = this->r[world];
+		img.prepare(width, height);
 
 		const R mask = (((uint64_t)1) << width) - 1;
 		R* res = new R[height];
@@ -1728,12 +1827,12 @@ public:
 			res[y] = mask;
 		}
 
-	    memset(this->r.bitmaps, 0, sizeof(this->r.bitmaps));
-        this->r.bitmaps[c2] = res;
+	    memset(img.bitmaps, 0, sizeof(this->r[world].bitmaps));
+        img.bitmaps[c2] = res;
 	}
 
-    static ConstImage<R>* create(TestData<R> &data) {
-        ConstImage<R> *obj = new ConstImage<R>();
+    static ConstImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ConstImage<WORLDS, R> *obj = new ConstImage<WORLDS, R>();
         obj->setData(data.r1, data.c1);
         return obj;
     }
@@ -1745,9 +1844,9 @@ public:
 
 
 
-template<typename R> class ImageSource: public Source<Image<R> > {
+template<int WORLDS, typename R> class ImageSource: public Source<WORLDS, Image<R> > {
 public:
-	ImageSource(Image<R> *img): Source<Image<R> >(*img) {
+	ImageSource(Image<R> *img): Source<WORLDS, Image<R> >(img) {
 	}
 
 	virtual ~ImageSource() {};
@@ -1785,27 +1884,20 @@ Transform * text2source(int height, const std::string* arr) {
 
 	if (width <= 8) {
 		cout << "width " << width << endl;
-		return new ImageSource<uint8_t> 
+		return new ImageSource<1, uint8_t>
 			(text2image<uint8_t> (width, height, arr));
 	} else if (width <= 16) {
-		return new ImageSource<test_t> 
+		return new ImageSource<1, test_t>
 			(text2image<test_t> (width, height, arr));
 	} else if (width <= 32) {
-		return new ImageSource<uint32_t> 
+		return new ImageSource<1, uint32_t>
 			(text2image<uint32_t> (width, height, arr));
 	} else if (width <= 64) {
-		return new ImageSource<uint64_t> 
+		return new ImageSource<1, uint64_t>
 			(text2image<uint64_t> (width, height, arr));
 	} else {
 		return NULL;
 	}
-}
-
-Transform *left(Transform *src) {
-	RotateLeft<test_t> *left = new RotateLeft<test_t>();
-	left->setData(src);
-	left->recalc();
-	return left;
 }
 
 uint64_t rand15() {
@@ -1821,141 +1913,164 @@ template<typename R> R* randomBitmap(int width, int height) {
     return bitmap;
 }
 
-template<typename R> Image<R>* randomImage(int width, int height) {
-    int col1 = 1 + rand() % (COLORS - 1);
-    int col2, col3;
-    do {
-        col2 = 1 + rand() % (COLORS - 1);
-    } while(col2 != col1);
-    do {
-        col3 = 1 + rand() % (COLORS - 1);
-    } while(col3 != col1);
+template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
+	Image<R> *img = new Image<R>[WORLDS];
 
-	R* bitmaps[COLORS] = {NULL};
-	bitmaps[col1] = randomBitmap<R>(width, height);
-	bitmaps[col2] = randomBitmap<R>(width, height);
-	bitmaps[col3] = randomBitmap<R>(width, height);
+    for (int world = 0; world < WORLDS; world++) {
+        int col1 = 1 + rand() % (COLORS - 1);
+        int col2, col3;
+        do {
+            col2 = 1 + rand() % (COLORS - 1);
+        } while(col2 != col1);
+        do {
+            col3 = 1 + rand() % (COLORS - 1);
+        } while(col3 != col1);
 
-	Image<R> *img = new Image<R>();
-	img->prepare(width, height);
-	memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
-    img->createBackground();
+        R* bitmaps[COLORS] = {NULL};
+        bitmaps[col1] = randomBitmap<R>(width, height);
+        bitmaps[col2] = randomBitmap<R>(width, height);
+        bitmaps[col3] = randomBitmap<R>(width, height);
 
-    if (!img->verify()) {
-        cout << "error in random image" << endl;
-        return NULL;
+        new (img + world) Image<R>();
+        img[world].prepare(width, height);
+        memcpy(img[world].bitmaps, bitmaps, sizeof(bitmaps));
+        img[world].createBackground();
+
+        if (!img[world].verify()) {
+            cout << "error in random image, world " << world << endl;
+            return NULL;
+        }
     }
-
 	return img;
 }
 
-col_t randomColor() {
-    return rand() % COLORS;
+template<int WORLDS> Col* randomColor() {
+    Col * col = new Col[WORLDS];
+    for (int world = 0; world < WORLDS; world++) {
+        col[world].v = rand() % COLORS;
+    }
+    return col;
 }
 
-template<typename R> Mono<R>* randomMono(int width, int height) {
-    Mono<R> * mono = new Mono<R>();
-    col_t col = rand() % (COLORS + 1) - 1;
-    if (rand() % 10 != 0) {
-        mono->prepare(width, height, col);
-        R* bitmap = randomBitmap<R>(width, height);
-        memcpy(mono->bitmap, bitmap, height * sizeof(R));
-        delete bitmap;
-    } else {
-        mono->prepareEmpty(width, height, col);
-    }
+template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
+    Mono<R> * mono = new Mono<R>[WORLDS];
+    for (int world = 0; world < WORLDS; world++) {
+        col_t col = rand() % (COLORS + 1) - 1;
+        new (mono + world) Mono<R>();
+        if (rand() % 10 != 0) {
+            mono[world].prepare(width, height, col);
+            R* bitmap = randomBitmap<R>(width, height);
+            memcpy(mono[world].bitmap, bitmap, height * sizeof(R));
+            #ifdef CLEANUP
+                delete bitmap;
+            #endif
+        } else {
+            mono[world].prepareEmpty(width, height, col);
+        }
 
-    if (!mono->verify()) {
-        cout << "error in random mono" << endl;
-        return NULL;
+        if (!mono[world].verify()) {
+            cout << "error in random mono " << world << endl;
+            return NULL;
+        }
     }
     return mono;
 }
 
-Rect randomRect(int width, int height) {
-    Rect r;
-    r.x1 = rand() % width;
-    r.x2 = r.x1 + rand() % (width - r.x1);
-    r.y1 = rand() % height;
-    r.y2 = r.y1 + rand() % (height - r.y1);
+template<int WORLDS> Rect* randomRect(int width, int height) {
+    Rect *r = new Rect[WORLDS];
+    for (int world = 0; world < WORLDS; world++) {
+        r[world].x1 = rand() % width;
+        r[world].x2 = r[world].x1 + rand() % (width - r[world].x1);
+        r[world].y1 = rand() % height;
+        r[world].y2 = r[world].y1 + rand() % (height - r[world].y1);
+    }
     return r;
 }
 
-template<typename R> struct TestData {
-    ImageSource<R>* img1;
-    ImageSource<R>* img2;
-    Source<Mono<R> >* mono1;
-    Source<Mono<R> >* mono2;
-    Source<Col>* c1;
-    Source<Col>* c2;
-    Source<Rect>* r1;
-    Source<Rect>* r2;
+template<int WORLDS, typename R> struct TestData {
+    ImageSource<WORLDS, R>* img1;
+    ImageSource<WORLDS, R>* img2;
+    Source<WORLDS, Mono<R> >* mono1;
+    Source<WORLDS, Mono<R> >* mono2;
+    Source<WORLDS, Col>* c1;
+    Source<WORLDS, Col>* c2;
+    Source<WORLDS, Rect>* r1;
+    Source<WORLDS, Rect>* r2;
 };
 
-template<class T, typename R>bool test(std::string descr, T* (*create)(TestData<R> &data), int width, int height) {
+template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<WORLDS, R> &data), int width, int height) {
     cout << descr << endl;
 
-    TestData<R> d;
+    TestData<WORLDS, R> d;
 
     for (int i = 0; i < 10000; i++) {
-        Image<R>* limg1 = randomImage<R>(width, height);
-        d.img1 = new ImageSource<R>(limg1);
-        Image<R>* limg2 = randomImage<R>(width, height);
-        d.img2 = new ImageSource<R>(limg2);
-        Mono<R>* lmono1 = randomMono<R>(width, height);
-        d.mono1 = new Source<Mono<R> >(*lmono1);
-        Mono<R>* lmono2 = randomMono<R>(width, height);
-        d.mono2 = new Source<Mono<R> >(*lmono2);
+        Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
+        d.img1 = new ImageSource<WORLDS, R>(limg1);
+        Image<R>* limg2 = randomImage<WORLDS, R>(width, height);
+        d.img2 = new ImageSource<WORLDS, R>(limg2);
+        Mono<R>* lmono1 = randomMono<WORLDS, R>(width, height);
+        d.mono1 = new Source<WORLDS, Mono<R> >(lmono1);
+        Mono<R>* lmono2 = randomMono<WORLDS, R>(width, height);
+        d.mono2 = new Source<WORLDS, Mono<R> >(lmono2);
 
         Col *lcol1 = new Col();
-        lcol1->v = randomColor();
-        d.c1 = new Source<Col>(*lcol1);
+        lcol1 = randomColor<WORLDS>();
+        d.c1 = new Source<WORLDS, Col>(*lcol1);
         Col *lcol2 = new Col();
-        lcol2->v = randomColor();
-        d.c2 = new Source<Col>(*lcol2);
-        Rect lr1 = randomRect(width, height);
-        d.r1 = new Source<Rect>(lr1);
-        Rect lr2 = randomRect(width, height);
-        d.r2 = new Source<Rect>(lr2);
+        lcol2 = randomColor<WORLDS>();
+        d.c2 = new Source<WORLDS, Col>(*lcol2);
+        Rect* lr1 = randomRect<WORLDS>(width, height);
+        d.r1 = new Source<WORLDS, Rect>(lr1);
+        Rect* lr2 = randomRect<WORLDS>(width, height);
+        d.r2 = new Source<WORLDS, Rect>(lr2);
 
         T* oper = create(d);
-        oper->Transform::recalcAll();
-        if (!oper->r.verify()) {
-            cout << "ERROR";
-            //oper->r.print();
-            limg1->printBitmaps();
-            //cout << "aaa";
-            //limg2->printBitmaps();
-            //lmono1->print();
-            oper->r.print();
-            return false;
+        for (int world = 0; world < WORLDS; world++) {
+            oper->Transform::recalcWithAncestors(world);
+            if (!oper->r[world].verify()) {
+                cout << "ERROR " << world << endl;
+                //oper->r.print();
+                limg1->printBitmaps();
+                //cout << "aaa";
+                //limg2->printBitmaps();
+                //lmono1->print();
+                oper->r[world].print();
+                return false;
+            }
         }
 
         limg1->deleteBitmaps();
         limg2->deleteBitmaps();
         lmono1->deleteBitmap();
         lmono2->deleteBitmap();
-        delete limg1;
-        delete limg2;
-        delete lmono1;
-        delete lmono2;
+        #ifdef CLEANUP
+            delete limg1;
+            delete limg2;
+            delete lmono1;
+            delete lmono2;
 
-        delete d.img1;
-        delete d.img2;
-        delete d.mono1;
-        delete d.mono2;
-        delete d.c1;
-        delete d.c2;
-        delete d.r1;
-        delete d.r2;
+            delete d.img1;
+            delete d.img2;
+            delete d.mono1;
+            delete d.mono2;
+            delete d.c1;
+            delete d.c2;
+            delete d.r1;
+            delete d.r2;
+        #endif
     }
     return true;
 }
 
-#define TEST(Oper) test<Oper<R>, R>(#Oper, Oper<R>::create, width, height);
+#define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
+#define TEST_FIG(Oper) \
+    cout << #Oper << endl; \
+    for (int world = 0; world < WORLDS; world++) { \
+        (new Oper<WORLDS, test_t>())->r[world].verify(); \
+    };
 
-template<typename R> void testAll(int width, int height) {
-    cout << endl << endl << "Tests for " << width << "x" << height << " size " << (sizeof(R) << 3) << endl;
+template<int WORLDS, typename R> void testAll(int width, int height) {
+    cout << endl << endl << "Tests for " << width << "x" << height << " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
     TEST(OverlayImage)
     TEST(CopyRectImage)
     TEST(ColorChannel)
@@ -1979,6 +2094,7 @@ template<typename R> void testAll(int width, int height) {
     TEST(MoveLeft)
     TEST(MoveRight)
     TEST(MoveDownEnlarge)
+    TEST(MoveRightEnlarge)
     TEST(LineDown)
     TEST(LineRightDown)
     TEST(IsolatedHV)
@@ -1992,14 +2108,14 @@ template<typename R> void testAll(int width, int height) {
     TEST(CompleteSquare2x2)
     TEST(TrimBlack)
     TEST(ConstImage)
-	(new Square3x3<test_t>())->r.verify();
-	(new EmptySquare3x3<test_t>())->r.verify();
-	(new Diamond3x3<test_t>())->r.verify();
-	(new Cross3x3<test_t>())->r.verify();
-	(new Skew3x3<test_t>())->r.verify();
-	(new Corners3x3<test_t>())->r.verify();
-	(new Horizontal3x3<test_t>())->r.verify();
-	(new Vertical3x3<test_t>())->r.verify();
+	TEST_FIG(Square3x3)
+	TEST_FIG(EmptySquare3x3)
+	TEST_FIG(Diamond3x3)
+	TEST_FIG(Cross3x3)
+	TEST_FIG(Skew3x3)
+	TEST_FIG(Corners3x3)
+	TEST_FIG(Horizontal3x3)
+	TEST_FIG(Vertical3x3)
 }
 
 void test2() {
@@ -2021,7 +2137,7 @@ void test2() {
 		"0000000000001"
 	};
 	Transform * a = text2source(10, dataA);
-	a->print();
+	a->print(0);
 	std::string dataB[] = {
 		"0100101000001", 
 		"0101112111101", 
@@ -2037,98 +2153,100 @@ void test2() {
 	Transform * b = text2source(10, dataB);
 	Col *col1 = new Col();
 	col1->v = 4;
-	Source<Col> * sc1 = new Source<Col>(*col1);
+	Source<1, Col> * sc1 = new Source<1, Col>(col1);
 	Col *col2 = new Col();
 	col2->v = 2;
-	Source<Col> * sc2 = new Source<Col>(*col2);
+	Source<1, Col> * sc2 = new Source<1, Col>(col2);
 	Rect *r = new Rect();
 	r -> x1 = 2;
 	r -> x2 = 5;
 	r -> y1 = 3;
 	r -> y2 = 8;
-	Source<Rect> * sr = new Source<Rect>(*r);
+	Source<1, Rect> * sr = new Source<1, Rect>(r);
 	Rect *r2 = new Rect();
 	r2 -> x1 = 1;
 	r2 -> x2 = 10;
 	r2 -> y1 = 6;
 	r2 -> y2 = 15;
-	Source<Rect> * sr2 = new Source<Rect>(*r2);
+	Source<1, Rect> * sr2 = new Source<1, Rect>(r2);
 
-	b->print();
+	b->print(0);
 
-	ConstImage<test_t> *con = new ConstImage<test_t>();
+	ConstImage<1, test_t> *con = new ConstImage<1, test_t>();
 	con->setData(sr2, sc1);
-	con->recalc();
-	con->print();
-	CopyRectImage<test_t> *copy = new CopyRectImage<test_t>();
+	con->recalc(0);
+	con->print(0);
+	CopyRectImage<1, test_t> *copy = new CopyRectImage<1, test_t>();
 	copy->setData(a, con, sr); 
-	copy->Transform::recalcAll();
-	copy->print();
+	copy->Transform::recalcWithAncestors(0);
+	copy->print(0);
 
-	OverlayImage<test_t> *over = new OverlayImage<test_t>();
-	b->print();
+	OverlayImage<1, test_t> *over = new OverlayImage<1, test_t>();
+	b->print(0);
 	over->setData(a, b);
 	for (int n = 0; n < 100000000; n++) {
-		over->recalc();
+		over->recalc(0);
 	}
-	over->print();
-	over->r.printBitmaps();
+	over->print(0);
+	//over->r[0].printBitmaps();
 
-    cout << "a1" << endl;
-	ReplaceColor<test_t> *repl = new ReplaceColor<test_t>();
+    //cout << "a1" << endl;
+	ReplaceColor<1, test_t> *repl = new ReplaceColor<1, test_t>();
 	repl->setData(a, sc1, sc2);
 	for (int n = 0; n < 100000000; n++) {
-		repl->recalc();
+		repl->recalc(0);
 	}
-    cout << "a2" << endl;
-	repl->print();
+    //cout << "a2" << endl;
+	repl->print(0);
 	//repl->r.printBitmaps();
 
 
 	//ColorChannel<test_t> * pick = new ColorChannel<test_t>();
 	//pick->setData(a, sc1);
-	NotBackground<test_t> * pick = new NotBackground<test_t>();
+	NotBackground<1, test_t> * pick = new NotBackground<1, test_t>();
 	pick->setData(a);
-	IsolatedHV<test_t> * erosion = new IsolatedHV<test_t>();
+	IsolatedHV<1, test_t> * erosion = new IsolatedHV<1, test_t>();
 	erosion->setData(pick);
-	erosion->Transform::recalcAll();
-	erosion->print();
+	erosion->Transform::recalcWithAncestors(0);
+	erosion->print(0);
 	for (int n = 0; n < 100000000; n++) {
-		erosion->recalc();
+		erosion->recalc(0);
 	}
 
-	typedef TrimBlack<test_t> InTest;
+	typedef TrimBlack<1, test_t> InTest;
 	InTest * neg = new InTest();
 	neg->setData(erosion);
-	neg->Transform::recalcAll();
+	neg->Transform::recalcWithAncestors(0);
 	for (int n = 0; n < 100000000; n++) {
-		neg->recalc();
+		neg->recalc(0);
 	}
-	pick->print();
-	neg->print();
+	pick->print(0);
+	neg->print(0);
 
-	(new Square3x3<test_t>())->print();	
-	(new EmptySquare3x3<test_t>())->print();	
-	(new Diamond3x3<test_t>())->print();	
-	(new Cross3x3<test_t>())->print();	
-	(new Skew3x3<test_t>())->print();	
-	(new Corners3x3<test_t>())->print();	
-	(new Horizontal3x3<test_t>())->print();	
-	(new Vertical3x3<test_t>())->print();
+	(new Square3x3<1, test_t>())->print(0);
+	(new EmptySquare3x3<1, test_t>())->print(0);
+	(new Diamond3x3<1, test_t>())->print(0);
+	(new Cross3x3<1, test_t>())->print(0);
+	(new Skew3x3<1, test_t>())->print(0);
+	(new Corners3x3<1, test_t>())->print(0);
+	(new Horizontal3x3<1, test_t>())->print(0);
+	(new Vertical3x3<1, test_t>())->print(0);
 }
 
 int main() {
-    testAll<uint8_t>(5, 11);
-    testAll<uint8_t>(6, 10);
-    testAll<uint8_t>(8, 8);
-    testAll<uint16_t>(10, 11);
-    testAll<uint16_t>(11, 10);
-    testAll<uint16_t>(16, 16);
-    testAll<uint32_t>(25, 11);
-    testAll<uint32_t>(11, 25);
-    testAll<uint32_t>(32, 3);
-    testAll<uint64_t>(40, 11);
-    testAll<uint64_t>(11, 40);
-    testAll<uint64_t>(64, 3);
+    //test2();
+    testAll<2, uint8_t>(5, 11);
+    testAll<3, uint8_t>(6, 10);
+    testAll<3, uint8_t>(8, 8);
+    testAll<3, uint16_t>(10, 11);
+    testAll<3, uint16_t>(11, 10);
+    testAll<3, uint16_t>(16, 16);
+    testAll<3, uint32_t>(25, 11);
+    testAll<3, uint32_t>(11, 25);
+    testAll<3, uint32_t>(32, 3);
+    testAll<3, uint32_t>(30, 30);
+    testAll<3, uint64_t>(40, 11);
+    testAll<3, uint64_t>(11, 40);
+    testAll<3, uint64_t>(64, 3);
 	return 0;
 }
