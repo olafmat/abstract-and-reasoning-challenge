@@ -672,6 +672,9 @@ public:
 
 template<int WORLDS, class V> class Source: public TransformTempl<WORLDS, V> {
 public:
+    Source() {
+    }
+
 	Source(const V& r) {
 	    for (int w = 0; w < WORLDS; w++) {
     		this->r[w] = r;
@@ -1845,6 +1848,9 @@ public:
 
 template<int WORLDS, typename R> class ImageSource: public Source<WORLDS, Image<R> > {
 public:
+    ImageSource() {
+    }
+
 	ImageSource(Image<R> *img): Source<WORLDS, Image<R> >(img) {
 	}
 
@@ -2236,14 +2242,15 @@ void test2() {
 }
 
 
-class Task {
-public:
-    int worlds;
-    //ImageSource input;
-};
-
 struct JsonNode {
     virtual void print(std::string indent = "")=0;
+
+    virtual int getMaxSize()=0;
+
+    virtual std::vector<JsonNode*> &getChildren()=0;
+
+    virtual ~JsonNode() {
+    }
 };
 
 struct JsonArray: public JsonNode {
@@ -2258,6 +2265,27 @@ struct JsonArray: public JsonNode {
         }
         cout << ']';
     }
+
+    virtual int getMaxSize() {
+        int maxSize = children.size();
+        for (int i = 0; i < children.size(); i++) {
+            int size = children[i]->getMaxSize();
+            if (size > maxSize) {
+                maxSize = size;
+            }
+        }
+        return maxSize;
+    }
+
+    virtual std::vector<JsonNode*> &getChildren() {
+        return children;
+    }
+
+    virtual ~JsonArray() {
+        for (int i = 0; i < children.size(); i++) {
+            delete children[i];
+        }
+    }
 };
 
 struct JsonValue: public JsonNode {
@@ -2265,6 +2293,113 @@ struct JsonValue: public JsonNode {
 
     virtual void print(std::string indent = "") {
         cout << (int)pixel << ' ';
+    }
+
+    virtual std::vector<JsonNode*> &getChildren() {
+        static std::vector<JsonNode*> empty;
+        return empty;
+    }
+
+    virtual int getMaxSize() {
+        return 0;
+    }
+};
+
+class Task {
+public:
+    virtual void solve() {
+    }
+
+    virtual void print() const {
+    }
+
+    virtual ~Task() {
+    }
+};
+
+template<int WORLDS, typename R> class TaskParameterized: public Task {
+public:
+    ImageSource<WORLDS, R>* input;
+    ImageSource<WORLDS, R>* output;
+    int testSize;
+    Image<R>** test;
+
+    Image<R>* readImage(std::vector<JsonNode*> &json) const {
+        R* bitmaps[COLORS] = {NULL};
+        const int height = json.size();
+        const int width = height > 0 ? json[0]->getChildren().size() : 0;
+        for (int y = 0; y < height; y++) {
+            const std::vector<JsonNode*>& row = json[y]->getChildren();
+            for (int x = 0; x < width; x++) {
+                int c = ((JsonValue*)row[x])->pixel;
+                if (bitmaps[c] == NULL) {
+                    bitmaps[c] = new R[height];
+                    memset(bitmaps[c], 0, height * sizeof(R));
+                }
+                bitmaps[c][y] |= (((R) 1) << x);
+            }
+        }
+
+        Image<R> *img = new Image<R>();
+        img->prepare(width, height);
+        memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
+        img->verify();
+        return img;
+    }
+
+    Image<R>** readImages(std::vector<JsonNode*> &json, int version) const {
+        Image<R>** images = new Image<R>*[json.size()];
+        for (int i = 0; i < json.size(); i++) {
+            images[i] = readImage(json[i]->getChildren()[version]->getChildren());
+        }
+        return images;
+    }
+
+    ImageSource<WORLDS, R>* makeSource(Image<R>** images) const {
+        ImageSource<WORLDS, R> *source = new ImageSource<WORLDS, R>();
+        for (int i = 0; i < WORLDS; i++) {
+            source->r[i] = *images[i];
+        }
+        return source;
+    }
+
+    TaskParameterized<WORLDS, R>(JsonArray* json) {
+        input = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0));
+        output = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1));
+        testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
+        test = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
+    }
+
+    virtual void print() const {
+        cout << "Task input_size=" << WORLDS << " test_size=" << testSize << " pixel_size=" << sizeof(R) << endl;
+        for (int i = 0; i < WORLDS; i++) {
+            cout << "Input " << i << endl;
+            input->r[i].print();
+            cout << endl;
+            cout << "Output " << i << endl;
+            output->r[i].print();
+            cout << endl;
+        }
+        for (int i = 0; i < testSize; i++) {
+            cout << "Test input " << i << endl;
+            test[i]->print();
+            cout << endl;
+        }
+    }
+
+    virtual void solve() {
+    }
+
+    virtual ~TaskParameterized() {
+        #ifdef CLEANUP
+            delete input;
+            delete output;
+            for (int i = 0; i < testSize; i++) {
+                delete test[i];
+            }
+            delete[] test;
+            //TODO delete image data
+        #endif
     }
 };
 
@@ -2295,13 +2430,117 @@ JsonArray* readJson(std::string path) {
     return readArray(json, pos);
 }
 
+Task* readTask(std::string path) {
+    JsonArray* json = readJson(path);
+    int maxSize = json->getMaxSize();
+    cout << "max size " << maxSize << endl;
+    int trainSize = json->getChildren()[0]->getChildren()[0]->getChildren().size();
+
+    Task *task = NULL;
+    switch(trainSize) {
+        case 0:
+            cout << "ERROR no train examples for path " << path;
+            break;
+        case 1:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<1, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<1, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<1, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<1, uint64_t>(json);
+            }
+            break;
+        case 2:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<2, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<2, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<2, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<2, uint64_t>(json);
+            }
+            break;
+        case 3:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<3, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<3, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<3, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<3, uint64_t>(json);
+            }
+            break;
+        case 4:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<4, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<4, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<4, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<4, uint64_t>(json);
+            }
+            break;
+        case 5:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<5, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<5, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<5, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<5, uint64_t>(json);
+            }
+            break;
+        case 6:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<6, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<6, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<6, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<6, uint64_t>(json);
+            }
+            break;
+        case 7:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<7, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<7, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<7, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<7, uint64_t>(json);
+            }
+            break;
+        default:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<8, uint8_t>(json);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<8, uint16_t>(json);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<8, uint32_t>(json);
+            } else {
+                task = new TaskParameterized<8, uint64_t>(json);
+            }
+            break;
+    }
+    delete json;
+    return task;
+}
+
 
 
 int main() {
     clock_t begin = clock();
-    JsonArray* json = readJson("../ARC/data/training/2bee17df.json");
-    json->print();
-    delete json;
+    Task *task = readTask("../ARC/data/training/3ac3eb23.json");
+    task->print();
+    delete task;
     //test2();
     /*testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
