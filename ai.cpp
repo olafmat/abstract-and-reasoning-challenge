@@ -3,6 +3,7 @@
 #include <string>
 #include <iostream>
 #include <cstring>
+#include <ctime>
 
 using namespace std;
 
@@ -2234,6 +2235,7 @@ void test2() {
 }
 
 int main() {
+    clock_t begin = clock();
     //test2();
     testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
@@ -2244,9 +2246,12 @@ int main() {
     testAll<3, uint32_t>(25, 11);
     testAll<3, uint32_t>(11, 25);
     testAll<3, uint32_t>(32, 3);
-    testAll<3, uint32_t>(30, 30);
+    /*testAll<3, uint32_t>(30, 30);
     testAll<3, uint64_t>(40, 11);
     testAll<3, uint64_t>(11, 40);
-    testAll<3, uint64_t>(64, 3);
-	return 0;
+    testAll<3, uint64_t>(64, 3);*/
+    clock_t end = clock();
+    double elapsed = double(end - begin) / CLOCKS_PER_SEC;
+    cout << "Time " << elapsed << endl;
+    return 0;
 }
