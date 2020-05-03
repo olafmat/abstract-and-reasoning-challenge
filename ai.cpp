@@ -691,9 +691,23 @@ public:
     virtual ~Transform() {};
 };
 
+template <int WORLDS, class V> bool isSameSize(const V* imgs, const V* target) {
+    for (int world = 0; world < WORLDS; world++) {
+        const V *c1 = imgs + world;
+        if (c1 -> width != target[world].width || c1 -> height != target[world].height) {
+            return false;
+        }
+    }
+    return true;
+}
+
 template <int WORLDS, class V> class TransformTempl: public Transform {
 public:
     V r[WORLDS];
+
+    virtual bool isPossible(const V* target) const {
+        return false;
+    }
 
     void recalcAll() {
         for (int w = 0; w < WORLDS; w++) {
@@ -811,6 +825,10 @@ public:
 
 template<int WORLDS, typename R> class OverlayImage: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
 public:
+    virtual bool isPossible(const Image<R>* target) const {
+        return isSameSize<WORLDS, Image<R> >(this->s1->r, target);
+    }
+
     virtual void recalc(int world) {
         const Image<R> &c1 = this->s1->r[world];
         const Image<R> &c2 = this->s2->r[world];
@@ -855,6 +873,10 @@ public:
 
 template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
 public:
+    virtual bool isPossible(const Image<R>* target) const {
+        return isSameSize<WORLDS, Image<R> >(this->s1->r, target);
+    }
+
     virtual bool isReasonable() const {
         for (int world = 0; world < WORLDS; world++) {
             const Image<R>& c2 = this->s2->r[world];
@@ -930,13 +952,28 @@ public:
 
 template<int WORLDS, typename R> class ReplaceColor: public Transform3<WORLDS, Image<R>, Image<R>, Col, Col> {
 public:
+    virtual bool isPossible(const Image<R>* target) const {
+        const Image<R>* imgs = this->s1->r;
+        if (!isSameSize<WORLDS, Image<R> >(imgs, target)) {
+            return false;
+        }
+        const Col *c3 = this->s3->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const col_t col3 = c3[world];
+            if (!imgs[world].bitmaps[col3]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     virtual bool isReasonable() const {
         const Image<R>* c1 = this->s1->r;
         const Col *c2 = this->s2->r;
         const Col *c3 = this->s3->r;
         for (int world = 0; world < WORLDS; world++) {
-            col_t col2 = c2[world];
-            col_t col3 = c3[world];
+            const col_t col2 = c2[world];
+            const col_t col3 = c3[world];
             if (col2 != col3 && c1[world].bitmaps[col2]) {
                 return true;
             }
