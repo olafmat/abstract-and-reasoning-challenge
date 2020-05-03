@@ -342,6 +342,18 @@ template<typename R> void localFilter2(R* res, const R* a, int width, int height
     }
 };
 
+static struct HashEmpty {
+    long hash[MAX_SIZE + 1];
+    HashEmpty() {
+        cout << "HASH" <<endl;
+        long res = 339385;
+        for (int i = 0; i <= MAX_SIZE; i++) {
+            hash[i] = res;
+            res = res * 144451;
+        }
+    }
+} hashEmpty;
+
 template<typename R> struct Bitmap: public Value {
     num_t width;
     num_t height;
@@ -369,7 +381,7 @@ template<typename R> struct Bitmap: public Value {
 
     long hashR(const R* bitmap) const {
         if (bitmap == NULL) {
-            return 997;
+            return hashEmpty.hash[height];
         }
         long res = 339385;
         for (int i = 0; i < height; i++) {
@@ -627,6 +639,28 @@ template<typename R> struct Image: public Bitmap<R> {
             res = res * 997 + this->hashR(bitmaps[c]);
         }
         return res;
+    }
+
+    bool operator == (const Image<R>& img) const {
+        if (this->width != img.width || this->height != img.height) {
+            return false;
+        }
+        for (int c = 0; c < COLORS; c++) {
+            R* b1 = bitmaps[c];
+            R* b2 = img.bitmaps[c];
+            if (b1 || b2) {
+                if (!b1) {
+                    b1 = zeroMask<R>();
+                }
+                if (!b2) {
+                    b2 = zeroMask<R>();
+                }
+                if (memcmp(b1, b2, this->height * sizeof(R))) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 };
 
@@ -1752,7 +1786,7 @@ public:
         if (!c1.bitmap) {
             this->r[world].prepareEmpty(width, height, c1.color);
         } else {
-            uint8_t histogram[MAX_SIZE];
+            uint8_t histogram[width];
             const R *c1Bitmap = c1.bitmap;
             R *res = this->r[world].prepare(width, height, c1.color);
             memset(histogram, 0, sizeof(histogram));
@@ -2434,9 +2468,9 @@ void test2() {
 
 
 struct JsonNode {
-    virtual void print(std::string indent = "")=0;
+    virtual void print(std::string indent = "") const=0;
 
-    virtual int getMaxSize()=0;
+    virtual int getMaxSize() const=0;
 
     virtual std::vector<JsonNode*> &getChildren()=0;
 
@@ -2447,7 +2481,7 @@ struct JsonNode {
 struct JsonArray: public JsonNode {
     std::vector<JsonNode*> children;
 
-    virtual void print(std::string indent = "") {
+    virtual void print(std::string indent = "") const {
         cout << endl << indent << '[';
         std::string indent2 = indent + '.';
         cout << indent2;
@@ -2457,7 +2491,7 @@ struct JsonArray: public JsonNode {
         cout << ']';
     }
 
-    virtual int getMaxSize() {
+    virtual int getMaxSize() const {
         int maxSize = children.size();
         for (int i = 0; i < children.size(); i++) {
             int size = children[i]->getMaxSize();
@@ -2482,7 +2516,7 @@ struct JsonArray: public JsonNode {
 struct JsonValue: public JsonNode {
     col_t pixel;
 
-    virtual void print(std::string indent = "") {
+    virtual void print(std::string indent = "") const {
         cout << (int)pixel << ' ';
     }
 
@@ -2491,7 +2525,7 @@ struct JsonValue: public JsonNode {
         return empty;
     }
 
-    virtual int getMaxSize() {
+    virtual int getMaxSize() const {
         return 0;
     }
 };
@@ -2805,9 +2839,9 @@ void testOperations() {
 int main() {
     clock_t begin = clock();
 
-    testTask();
+    //testTask();
     //test2();
-    //testOperations();
+    testOperations();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
