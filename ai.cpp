@@ -11,10 +11,101 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define CLEANUP
+#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
+
+
+typedef uint64_t MemState;
+
+class MemPool {
+    uint8_t* pool;
+    size_t allocated;
+    MemState cur;
+    #ifdef DEBUG
+        uint64_t objects;
+        uint64_t blocks;
+    #endif
+
+public:
+    MemPool(size_t size) {
+        pool = new uint8_t[size];
+        allocated = size;
+        this->clear();
+    }
+
+    void* allocate(size_t size) {
+        void* res = pool + cur;
+        cur += size;
+        if (cur <= allocated) {
+            return res;
+        }
+        cout << "ERROR out of memory" << endl;
+        return NULL;
+    }
+
+    template<typename T> T* allocate(size_t size) {
+        #ifdef DEBUG
+            blocks++;
+        #endif
+        return (T*) allocate(size * sizeof(T));
+    }
+
+    template<typename T> T* allocate() {
+        #ifdef DEBUG
+            objects++;
+        #endif
+        T* obj = (T*) allocate(sizeof(T));
+        new (obj) T();
+        return obj;
+    }
+
+    void clear() {
+        cur = 0;
+        #ifdef DEBUG
+            objects = 0;
+            blocks = 0;
+        #endif
+    }
+
+    MemState save() const {
+        return cur;
+    }
+
+    void restore(const MemState state) {
+        cur = state;
+    }
+
+    size_t getFreeMem() const {
+        return allocated - cur;
+    }
+
+    #ifdef DEBUG
+        uint64_t getObjectsNum() const {
+            return objects;
+        }
+    #endif
+
+    void print() const {
+        cout << "All memory " << allocated << endl;
+        cout << "Used memory " << cur << " (" << (100.0 * cur / allocated) << " %)" << endl;
+        #ifdef DEBUG
+            cout << "Number of objects " << objects << endl;
+            cout << "Bytes per object " << (((double)cur) / objects) << endl;
+            cout << "Number of blocks " << blocks << endl;
+            cout << "Bytes per block " << (((double)cur) / blocks) << endl;
+        #endif
+    }
+
+    ~MemPool() {
+        delete pool;
+        allocated = 0;
+    }
+};
+
+MemPool memory(14L << 30);
+
 
 struct Value {
 };
@@ -43,7 +134,7 @@ struct Num: public Value {
     num_t v;
 
     void print() const {
-        cout << "Num " << v << endl;
+        cout << "Num " << (int)v << endl;
     }
 
     long hash() const {
@@ -63,7 +154,7 @@ struct Col: public Value {
     col_t v;
 
     void print() const {
-        cout << "Col " << v << endl;
+        cout << "Col " << (int)v << endl;
     }
 
     long hash() const {
@@ -83,7 +174,7 @@ struct Pos: public Value {
     num_t x, y;
 
     void print() const {
-        cout << "Pos " << x << "," << y << endl;
+        cout << "Pos " << (int)x << "," << (int)y << endl;
     }
 
     bool verify() const {
@@ -111,7 +202,7 @@ struct Rect: public Value {
     }
 
     void print() const {
-        cout << "Rect " << x1 << "," << y1 << " " << x2 << " " << y2 << endl;
+        cout << "Rect " << (int)x1 << "," << (int)y1 << " " << (int)x2 << "," << (int)y2 << endl;
     }
 
     long hash() const {
@@ -127,7 +218,7 @@ struct Rect: public Value {
     }
 };
 
-Rect intersection(const Rect &a, const Rect &b) {
+Rect intersection(const Rect a, const Rect b) {
     Rect r;
     r.x1 = max(a.x1, b.x1);
     r.y1 = max(a.y1, b.y1);
@@ -265,7 +356,7 @@ template<typename R> R* cloneMask(const R* src, int height) {
     if (!src) {
         return NULL;
     }
-    R* res = new R[height];
+    R* res = memory.allocate<R>(height);
     memcpy(res, src, height * sizeof(R));
     return res;    
 };
@@ -275,13 +366,11 @@ template<typename R> const R* zeroMask() {
     return zeros;
 };
 
-template<typename R> R* nullifyIfEmpty(R* map, int height) {
+template<typename R> R* nullifyIfEmpty(R* map, int height, MemState memState) {
     static const R zeros[MAX_SIZE] = {0};
     if (memcmp(map, zeros, height * sizeof(R)) == 0) {
-        #ifdef CLEANUP
-            delete map;
-        #endif
-        return NULL;    
+        memory.restore(memState);
+        return NULL;
     }
     return map;
 };
@@ -301,7 +390,7 @@ template<typename R> R* copyRect(const R* a, const R* b, const Rect where, int h
         b = zeroMask<R>();
     }
 
-    R* res = new R[height];
+    R* res = memory.allocate<R>(height);
     const R mask = rangeMask<R>(where.x1, where.x2);
     const R nmask = ~mask;
 
@@ -345,7 +434,6 @@ template<typename R> void localFilter2(R* res, const R* a, int width, int height
 static struct HashEmpty {
     long hash[MAX_SIZE + 1];
     HashEmpty() {
-        cout << "HASH" <<endl;
         long res = 339385;
         for (int i = 0; i <= MAX_SIZE; i++) {
             hash[i] = res;
@@ -357,14 +445,6 @@ static struct HashEmpty {
 template<typename R> struct Bitmap: public Value {
     num_t width;
     num_t height;
-
-    Bitmap() {
-    }
-
-    Bitmap(num_t width, num_t height):
-        width(width),
-        height(height) {
-    }
 
     inline Rect getRect() const {
         Rect r;
@@ -424,23 +504,18 @@ template<typename R> struct Mono: public Bitmap<R> {
     Mono(): bitmap(NULL) {
     }
 
-    Mono(R r0, R r1, R r2):
-        Bitmap<R>(3, 3),
-        bitmap(new R[3]),
-        color(0) {
-        bitmap[0] = r0;
-        bitmap[1] = r1;
-        bitmap[2] = r2;
+    void setData3x3(R r0, R r1, R r2) {
+        this->width = 3;
+        this->height = 3;
+        this->bitmap = memory.allocate<R>(3);
+        this->bitmap[0] = r0;
+        this->bitmap[1] = r1;
+        this->bitmap[2] = r2;
+        this->color = 0;
     }
 
     void prepareEmpty(num_t width, num_t height, col_t color) {
-        if (bitmap) {
-            //cout <<"del3" << endl;
-            #ifdef CLEANUP
-                delete[] bitmap;
-            #endif
-            bitmap = NULL;
-        }
+        this->bitmap = NULL;
         this->width = width;
         this->height = height;
         this->color = color;
@@ -448,16 +523,12 @@ template<typename R> struct Mono: public Bitmap<R> {
 
     R* prepare(num_t width, num_t height, col_t color) {
         if (bitmap) {
-            if (height != this->height) {
-                //cout <<"del4" << endl;
-                #ifdef CLEANUP
-                    delete[] bitmap;
-                #endif
-                bitmap = new R[height];
+            if (height > this->height) {
+                bitmap = memory.allocate<R>(height);
                 this->height = height;
             }
         } else {
-            bitmap = new R[height];
+            bitmap = memory.allocate<R>(height);
             this->height = height;
         }
         this->width = width;
@@ -499,15 +570,6 @@ template<typename R> struct Mono: public Bitmap<R> {
     long hash() const {
         return 74925956328L + (this->height << 16) + (this->width << 8) + this->hashR(bitmap) + 56385 * color;
     }
-
-    void deleteBitmap() {
-        #ifdef CLEANUP
-            if (bitmap) {
-                //cout <<"del1" << endl;
-                delete[] bitmap;
-            }
-        #endif
-    }
 };
 
 template<typename R> struct Image: public Bitmap<R> {
@@ -538,25 +600,13 @@ template<typename R> struct Image: public Bitmap<R> {
         return col;
     }
 
-    void deleteBitmaps() {
-        #ifdef CLEANUP
-            for (int c = 0; c < COLORS; c++) {
-                if (bitmaps[c]) {
-                    //cout <<"del2" << endl;
-                    delete[] bitmaps[c];
-                }
-            }
-        #endif
-    }
-
     void prepare(num_t width, num_t height) {
-        deleteBitmaps();
         this->width = width;
         this->height = height;
     }
 
     void createBackground() {
-        R* background = new R[this->height];
+        R* background = memory.allocate<R>(this->height);
         const R mask = this->bitmask();
         for (int y = 0; y < this->height; y++) {
             background[y] = mask;
@@ -679,9 +729,7 @@ public:
     void recalcWithAncestors(int world) {
         std::set<Transform*> *calculated = new std::set<Transform*>();
         recalcWithAncestors(world, *calculated);
-        #ifdef CLEANUP
-            delete calculated;
-        #endif
+        delete calculated;
     }
 
     virtual long hash() const=0;
@@ -735,13 +783,7 @@ public:
     Source() {
     }
 
-    Source(const V& r) {
-        for (int w = 0; w < WORLDS; w++) {
-            this->r[w] = r;
-        }
-    }
-
-    Source(const V* r) {
+    void setData(const V* r) {
         for (int w = 0; w < WORLDS; w++) {
             this->r[w] = r[w];
         }
@@ -845,16 +887,18 @@ public:
                 if (m2 == NULL) {
                     b = NULL;
                 } else {
-                    b = new R[height];
+                    b = memory.allocate<R>(height);
                     memcpy(b, m2, height * sizeof(R));
                 }
             } else {
                 if (m2 == NULL) {
-                    b = new R[height];
-                    b = nullifyIfEmpty<R>(andMask<R>(b, m1, background, height), height);
+                    b = memory.allocate<R>(height);
+                    MemState memState = memory.save();
+                    b = nullifyIfEmpty<R>(andMask<R>(b, m1, background, height), height, memState);
                 } else {
-                    b = new R[height];
-                    b = nullifyIfEmpty<R>(overlayMask<R>(b, m1, background, m2, height), height);
+                    b = memory.allocate<R>(height);
+                    MemState memState = memory.save();
+                    b = nullifyIfEmpty<R>(overlayMask<R>(b, m1, background, m2, height), height, memState);
                 }
             }
             res.bitmaps[c] = b;
@@ -863,7 +907,7 @@ public:
     } 
 
     static OverlayImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        OverlayImage<WORLDS, R> *obj = new OverlayImage<WORLDS, R>();
+        OverlayImage<WORLDS, R> *obj = memory.allocate<OverlayImage<WORLDS, R> >();
         obj->setData(data.img1, data.img2);
         return obj;
     }
@@ -896,7 +940,7 @@ public:
         const Image<R>& c2 = this->s2->r[world];
         const R* const *c2Bitmaps = c2.bitmaps;
         const Rect c3 = intersection(intersection(this->s3->r[world], c1.getRect()), c2.getRect());
-        Image<R> res = this->r[world];
+        Image<R> &res = this->r[world];
         res.prepare(c1.width, height);
         R** bitmaps = res.bitmaps;
         for (int c = 0; c < COLORS; c++) {
@@ -905,7 +949,7 @@ public:
     }
 
     static CopyRectImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CopyRectImage<WORLDS, R> *obj = new CopyRectImage<WORLDS, R>();
+        CopyRectImage<WORLDS, R> *obj = memory.allocate<CopyRectImage<WORLDS, R> >();
         obj->setData(data.img1, data.img2, data.r1);
         return obj;
     }
@@ -942,7 +986,7 @@ public:
     }
 
     static ColorChannel<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ColorChannel<WORLDS, R> *obj = new ColorChannel<WORLDS, R>();
+        ColorChannel<WORLDS, R> *obj = memory.allocate<ColorChannel<WORLDS, R> >();
         obj->setData(data.img1, data.c1);
         return obj;
     }
@@ -993,7 +1037,7 @@ public:
         for (int c = 0; c < COLORS; c++) {
             if (c == c3 && c1Bitmaps[c2] != NULL) {
                 if (c1Bitmaps[c3] != NULL) {
-                    R* b = new R[height];
+                    R* b = memory.allocate<R>(height);
                     orMask<R>(b, c1Bitmaps[c2], c1Bitmaps[c3], height);
                     bitmaps[c] = b;
                 } else {
@@ -1008,7 +1052,7 @@ public:
     }
 
     static ReplaceColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ReplaceColor<WORLDS, R> *obj = new ReplaceColor<WORLDS, R>();
+        ReplaceColor<WORLDS, R> *obj = memory.allocate<ReplaceColor<WORLDS, R> >();
         obj->setData(data.img1, data.c1, data.c2);
         return obj;
     }
@@ -1028,7 +1072,7 @@ public:
     }
 
     static NotBackground<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        NotBackground<WORLDS, R> *obj = new NotBackground<WORLDS, R>();
+        NotBackground<WORLDS, R> *obj = memory.allocate<NotBackground<WORLDS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -1038,7 +1082,10 @@ public:
 
 template<int WORLDS, typename R> class Square3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Square3x3(): Source<WORLDS, Mono<R> >(Mono<R>(7, 7, 7)) {
+    Square3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(7, 7, 7);
+        this->setData(mono);
     }
 
     virtual ~Square3x3() {};
@@ -1046,7 +1093,10 @@ public:
 
 template<int WORLDS, typename R> class EmptySquare3x3: public Source<WORLDS, Mono<R> > {
 public:
-    EmptySquare3x3(): Source<WORLDS, Mono<R> >(Mono<R>(7, 5, 7)) {
+    EmptySquare3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(7, 5, 7);
+        this->setData(mono);
     }
 
     virtual ~EmptySquare3x3() {};
@@ -1054,7 +1104,10 @@ public:
 
 template<int WORLDS, typename R> class Diamond3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Diamond3x3(): Source<WORLDS, Mono<R> >(Mono<R>(2, 5, 2)) {
+    Diamond3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(2, 5, 2);
+        this->setData(mono);
     }
 
     virtual ~Diamond3x3() {};
@@ -1062,7 +1115,10 @@ public:
 
 template<int WORLDS, typename R> class Cross3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Cross3x3(): Source<WORLDS, Mono<R> >(Mono<R>(2, 7, 2)) {
+    Cross3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(2, 7, 2);
+        this->setData(mono);
     }
 
     virtual ~Cross3x3() {};
@@ -1070,7 +1126,10 @@ public:
 
 template<int WORLDS, typename R> class Skew3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Skew3x3(): Source<WORLDS, Mono<R> >(Mono<R>(5, 2, 5)) {
+    Skew3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(5, 2, 5);
+        this->setData(mono);
     }
 
     virtual ~Skew3x3() {};
@@ -1078,7 +1137,10 @@ public:
 
 template<int WORLDS, typename R> class Corners3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Corners3x3(): Source<WORLDS, Mono<R> >(Mono<R>(5, 0, 5)) {
+    Corners3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(5, 0, 5);
+        this->setData(mono);
     }
 
     virtual ~Corners3x3() {};
@@ -1086,7 +1148,10 @@ public:
 
 template<int WORLDS, typename R> class Horizontal3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Horizontal3x3(): Source<WORLDS, Mono<R> >(Mono<R>(0, 7, 0)) {
+    Horizontal3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(0, 7, 0);
+        this->setData(mono);
     }
 
     virtual ~Horizontal3x3() {};
@@ -1094,7 +1159,10 @@ public:
 
 template<int WORLDS, typename R> class Vertical3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Vertical3x3(): Source<WORLDS, Mono<R> >(Mono<R>(2, 2, 2)) {
+    Vertical3x3(): Source<WORLDS, Mono<R> >() {
+        Mono<R>* mono = memory.allocate<Mono<R> >();
+        mono->setData3x3(2, 2, 2);
+        this->setData(mono);
     }
 
     virtual ~Vertical3x3() {};
@@ -1120,7 +1188,7 @@ public:
     }
 
     static Negative<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Negative<WORLDS, R> *obj = new Negative<WORLDS, R>();
+        Negative<WORLDS, R> *obj = memory.allocate<Negative<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1139,7 +1207,7 @@ public:
     }
 
     static Dilation<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Dilation<WORLDS, R> *obj = new Dilation<WORLDS, R>();
+        Dilation<WORLDS, R> *obj = memory.allocate<Dilation<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1159,7 +1227,7 @@ public:
     }
 
     static Dilation2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Dilation2<WORLDS, R> *obj = new Dilation2<WORLDS, R>();
+        Dilation2<WORLDS, R> *obj = memory.allocate<Dilation2<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1178,7 +1246,7 @@ public:
     }
 
     static Erosion<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Erosion<WORLDS, R> *obj = new Erosion<WORLDS, R>();
+        Erosion<WORLDS, R> *obj = memory.allocate<Erosion<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1238,7 +1306,7 @@ public:
     }
 
     static HorizontalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        HorizontalFlip<WORLDS, R> *obj = new HorizontalFlip<WORLDS, R>();
+        HorizontalFlip<WORLDS, R> *obj = memory.allocate<HorizontalFlip<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1274,7 +1342,7 @@ public:
     }
 
     static VerticalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        VerticalFlip<WORLDS, R> *obj = new VerticalFlip<WORLDS, R>();
+        VerticalFlip<WORLDS, R> *obj = memory.allocate<VerticalFlip<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1317,7 +1385,7 @@ public:
     }
 
     static RotateLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RotateLeft<WORLDS, R> *obj = new RotateLeft<WORLDS, R>();
+        RotateLeft<WORLDS, R> *obj = memory.allocate<RotateLeft<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1355,7 +1423,7 @@ public:
     }
 
     static RotateRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RotateRight<WORLDS, R> *obj = new RotateRight<WORLDS, R>();
+        RotateRight<WORLDS, R> *obj = memory.allocate<RotateRight<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1391,7 +1459,7 @@ public:
     }
 
     static Rotate180<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Rotate180<WORLDS, R> *obj = new Rotate180<WORLDS, R>();
+        Rotate180<WORLDS, R> *obj = memory.allocate<Rotate180<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1423,7 +1491,7 @@ public:
     }
 
     static CycleDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleDown<WORLDS, R> *obj = new CycleDown<WORLDS, R>();
+        CycleDown<WORLDS, R> *obj = memory.allocate<CycleDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1453,7 +1521,7 @@ public:
     }
 
     static CycleUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleUp<WORLDS, R> *obj = new CycleUp<WORLDS, R>();
+        CycleUp<WORLDS, R> *obj = memory.allocate<CycleUp<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1490,7 +1558,7 @@ public:
     }
 
     static CycleLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleLeft<WORLDS, R> *obj = new CycleLeft<WORLDS, R>();
+        CycleLeft<WORLDS, R> *obj = memory.allocate<CycleLeft<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1526,7 +1594,7 @@ public:
     }
 
     static CycleRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleRight<WORLDS, R> *obj = new CycleRight<WORLDS, R>();
+        CycleRight<WORLDS, R> *obj = memory.allocate<CycleRight<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1550,7 +1618,7 @@ public:
     }
 
     static MoveDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveDown<WORLDS, R> *obj = new MoveDown<WORLDS, R>();
+        MoveDown<WORLDS, R> *obj = memory.allocate<MoveDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1574,7 +1642,7 @@ public:
     }
 
     static MoveUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveUp<WORLDS, R> *obj = new MoveUp<WORLDS, R>();
+        MoveUp<WORLDS, R> *obj = memory.allocate<MoveUp<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1599,7 +1667,7 @@ public:
     }
 
     static MoveLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveLeft<WORLDS, R> *obj = new MoveLeft<WORLDS, R>();
+        MoveLeft<WORLDS, R> *obj = memory.allocate<MoveLeft<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1626,7 +1694,7 @@ public:
     }
 
     static MoveRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveRight<WORLDS, R> *obj = new MoveRight<WORLDS, R>();
+        MoveRight<WORLDS, R> *obj = memory.allocate<MoveRight<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1658,7 +1726,7 @@ public:
     }
 
     static MoveDownEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveDownEnlarge<WORLDS, R> *obj = new MoveDownEnlarge<WORLDS, R>();
+        MoveDownEnlarge<WORLDS, R> *obj = memory.allocate<MoveDownEnlarge<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1692,7 +1760,7 @@ public:
     }
 
     static MoveRightEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveRightEnlarge<WORLDS, R> *obj = new MoveRightEnlarge<WORLDS, R>();
+        MoveRightEnlarge<WORLDS, R> *obj = memory.allocate<MoveRightEnlarge<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1718,7 +1786,7 @@ public:
     }
 
     static LineDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        LineDown<WORLDS, R> *obj = new LineDown<WORLDS, R>();
+        LineDown<WORLDS, R> *obj = memory.allocate<LineDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1748,7 +1816,7 @@ public:
     }
 
     static LineRightDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        LineRightDown<WORLDS, R> *obj = new LineRightDown<WORLDS, R>();
+        LineRightDown<WORLDS, R> *obj = memory.allocate<LineRightDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1775,7 +1843,7 @@ public:
     }
 
     static IsolatedHV<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        IsolatedHV<WORLDS, R> *obj = new IsolatedHV<WORLDS, R>();
+        IsolatedHV<WORLDS, R> *obj = memory.allocate<IsolatedHV<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1801,7 +1869,7 @@ public:
     }
 
     static Isolated<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Isolated<WORLDS, R> *obj = new Isolated<WORLDS, R>();
+        Isolated<WORLDS, R> *obj = memory.allocate<Isolated<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1850,7 +1918,7 @@ public:
     }
 
     static BaloonsDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        BaloonsDown<WORLDS, R> *obj = new BaloonsDown<WORLDS, R>();
+        BaloonsDown<WORLDS, R> *obj = memory.allocate<BaloonsDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1879,7 +1947,7 @@ public:
     }
 
     static FindSquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindSquare3x3<WORLDS, R> *obj = new FindSquare3x3<WORLDS, R>();
+        FindSquare3x3<WORLDS, R> *obj = memory.allocate<FindSquare3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1899,7 +1967,7 @@ public:
     }
 
     static FindEmptySquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindEmptySquare3x3<WORLDS, R> *obj = new FindEmptySquare3x3<WORLDS, R>();
+        FindEmptySquare3x3<WORLDS, R> *obj = memory.allocate<FindEmptySquare3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1918,7 +1986,7 @@ public:
     }
 
     static FindDiamond3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindDiamond3x3<WORLDS, R> *obj = new FindDiamond3x3<WORLDS, R>();
+        FindDiamond3x3<WORLDS, R> *obj = memory.allocate<FindDiamond3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1937,7 +2005,7 @@ public:
     }
 
     static FindCross3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindCross3x3<WORLDS, R> *obj = new FindCross3x3<WORLDS, R>();
+        FindCross3x3<WORLDS, R> *obj = memory.allocate<FindCross3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1957,7 +2025,7 @@ public:
     }
 
     static FindSkew3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindSkew3x3<WORLDS, R> *obj = new FindSkew3x3<WORLDS, R>();
+        FindSkew3x3<WORLDS, R> *obj = memory.allocate<FindSkew3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -1994,7 +2062,7 @@ public:
     }
 
     static CompleteSquare2x2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CompleteSquare2x2<WORLDS, R> *obj = new CompleteSquare2x2<WORLDS, R>();
+        CompleteSquare2x2<WORLDS, R> *obj = memory.allocate<CompleteSquare2x2<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2021,7 +2089,7 @@ public:
             int y1 = -1;
             int y2;
             for (; y < height; y++) {
-                if (c1Bitmap[y]) {
+                if (c1Bitmap[y] != ((R) 0)) {
                     y1 = y;
                     break;
                 }
@@ -2058,7 +2126,7 @@ public:
     }
 
     static TrimBlack<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        TrimBlack<WORLDS, R> *obj = new TrimBlack<WORLDS, R>();
+        TrimBlack<WORLDS, R> *obj = memory.allocate<TrimBlack<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2087,7 +2155,7 @@ public:
         img.prepare(width, height);
 
         const R mask = (((uint64_t)1) << width) - 1;
-        R* res = new R[height];
+        R* res = memory.allocate<R>(height);
         for (int y = 0; y < height; y++) {
             res[y] = mask;
         }
@@ -2097,25 +2165,13 @@ public:
     }
 
     static ConstImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ConstImage<WORLDS, R> *obj = new ConstImage<WORLDS, R>();
+        ConstImage<WORLDS, R> *obj = memory.allocate<ConstImage<WORLDS, R> >();
         obj->setData(data.r1, data.c1);
         return obj;
     }
 
     virtual ~ConstImage() {};
 };
-
-template<int WORLDS, typename R> class ImageSource: public Source<WORLDS, Image<R> > {
-public:
-    ImageSource() {
-    }
-
-    ImageSource(Image<R> *img): Source<WORLDS, Image<R> >(img) {
-    }
-
-    virtual ~ImageSource() {};
-};
-
 
 
 
@@ -2126,14 +2182,14 @@ template<typename R> Image<R>* text2image(int width, int height, const std::stri
         for (int x = 0; x < width; x++) {
             const col_t c = row[x] - '0';
             if (bitmaps[c] == NULL) {
-                bitmaps[c] = new R[height];
+                bitmaps[c] = memory.allocate<R>(height);
                 memset(bitmaps[c], 0, height * sizeof(R));
             }
             bitmaps[c][y] |= (((R) 1) << x);
         }
     }
 
-    Image<R> *img = new Image<R>();
+    Image<R> *img = memory.allocate<Image<R> >();
     img->prepare(width, height);
     memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
     return img;
@@ -2151,17 +2207,21 @@ Transform * text2source(int height, const std::string* arr) {
 
     if (width <= 8) {
         cout << "width " << width << endl;
-        return new ImageSource<1, uint8_t>
-            (text2image<uint8_t> (width, height, arr));
+        Source<1, Image<uint8_t> > *res = memory.allocate<Source<1, Image<uint8_t> > >();
+        res->setData(text2image<uint8_t> (width, height, arr));
+        return res;
     } else if (width <= 16) {
-        return new ImageSource<1, test_t>
-            (text2image<test_t> (width, height, arr));
+        Source<1, Image<uint16_t> > *res = memory.allocate<Source<1, Image<uint16_t> > >();
+        res->setData(text2image<uint16_t> (width, height, arr));
+        return res;
     } else if (width <= 32) {
-        return new ImageSource<1, uint32_t>
-            (text2image<uint32_t> (width, height, arr));
+        Source<1, Image<uint32_t> > *res = memory.allocate<Source<1, Image<uint32_t> > >();
+        res->setData(text2image<uint32_t> (width, height, arr));
+        return res;
     } else if (width <= 64) {
-        return new ImageSource<1, uint64_t>
-            (text2image<uint64_t> (width, height, arr));
+        Source<1, Image<uint64_t> > *res = memory.allocate<Source<1, Image<uint64_t> > >();
+        res->setData(text2image<uint64_t> (width, height, arr));
+        return res;
     } else {
         return NULL;
     }
@@ -2172,7 +2232,7 @@ uint64_t rand15() {
 }
 
 template<typename R> R* randomBitmap(int width, int height) {
-    R* bitmap = new R[height];
+    R* bitmap = memory.allocate<R>(height);
     for (int y = 0; y < height; y++) {
         uint64_t r = (((((((rand15() << 15) | rand15()) << 15) | rand15()) << 15) | rand15()) << 15) | rand15();
         bitmap[y] = r % (((uint64_t)1) << width);
@@ -2181,7 +2241,7 @@ template<typename R> R* randomBitmap(int width, int height) {
 }
 
 template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
-    Image<R> *img = new Image<R>[WORLDS];
+    Image<R> *img = memory.allocate<Image<R> >(WORLDS);
 
     for (int world = 0; world < WORLDS; world++) {
         int col1 = 1 + rand() % (COLORS - 1);
@@ -2212,7 +2272,7 @@ template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
 }
 
 template<int WORLDS> Col* randomColor() {
-    Col * col = new Col[WORLDS];
+    Col * col = memory.allocate<Col>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         col[world].v = rand() % COLORS;
     }
@@ -2220,7 +2280,7 @@ template<int WORLDS> Col* randomColor() {
 }
 
 template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
-    Mono<R> * mono = new Mono<R>[WORLDS];
+    Mono<R> * mono = memory.allocate<Mono<R> >(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         col_t col = rand() % (COLORS + 1) - 1;
         new (mono + world) Mono<R>();
@@ -2228,9 +2288,6 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
             mono[world].prepare(width, height, col);
             R* bitmap = randomBitmap<R>(width, height);
             memcpy(mono[world].bitmap, bitmap, height * sizeof(R));
-            #ifdef CLEANUP
-                delete bitmap;
-            #endif
         } else {
             mono[world].prepareEmpty(width, height, col);
         }
@@ -2244,19 +2301,19 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
 }
 
 template<int WORLDS> Rect* randomRect(int width, int height) {
-    Rect *r = new Rect[WORLDS];
+    Rect *r = memory.allocate<Rect>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         r[world].x1 = rand() % width;
-        r[world].x2 = r[world].x1 + rand() % (width - r[world].x1);
+        r[world].x2 = r[world].x1 + rand() % (width - r[world].x1 + 1);
         r[world].y1 = rand() % height;
-        r[world].y2 = r[world].y1 + rand() % (height - r[world].y1);
+        r[world].y2 = r[world].y1 + rand() % (height - r[world].y1 + 1);
     }
     return r;
 }
 
 template<int WORLDS, typename R> struct TestData {
-    ImageSource<WORLDS, R>* img1;
-    ImageSource<WORLDS, R>* img2;
+    Source<WORLDS, Image<R> >* img1;
+    Source<WORLDS, Image<R> >* img2;
     Source<WORLDS, Mono<R> >* mono1;
     Source<WORLDS, Mono<R> >* mono2;
     Source<WORLDS, Col>* c1;
@@ -2272,28 +2329,46 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 
     for (int i = 0; i < 10000; i++) {
         Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
-        d.img1 = new ImageSource<WORLDS, R>(limg1);
+        d.img1 = memory.allocate<Source<WORLDS, Image<R> > >();
+        d.img1->setData(limg1);
         Image<R>* limg2 = randomImage<WORLDS, R>(width, height);
-        d.img2 = new ImageSource<WORLDS, R>(limg2);
+        d.img2 = memory.allocate<Source<WORLDS, Image<R> > >();
+        d.img2->setData(limg2);
         Mono<R>* lmono1 = randomMono<WORLDS, R>(width, height);
-        d.mono1 = new Source<WORLDS, Mono<R> >(lmono1);
+        d.mono1 = memory.allocate<Source<WORLDS, Mono<R> > >();
+        d.mono1->setData(lmono1);
         Mono<R>* lmono2 = randomMono<WORLDS, R>(width, height);
-        d.mono2 = new Source<WORLDS, Mono<R> >(lmono2);
+        d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
+        d.mono2->setData(lmono2);
 
-        Col *lcol1 = new Col();
+        Col *lcol1 = memory.allocate<Col>();
         lcol1 = randomColor<WORLDS>();
-        d.c1 = new Source<WORLDS, Col>(*lcol1);
-        Col *lcol2 = new Col();
+        d.c1 = memory.allocate<Source<WORLDS, Col> >();
+        d.c1->setData(lcol1);
+        Col *lcol2 = memory.allocate<Col>();
         lcol2 = randomColor<WORLDS>();
-        d.c2 = new Source<WORLDS, Col>(*lcol2);
+        d.c2 = memory.allocate<Source<WORLDS, Col> >();
+        d.c2->setData(lcol2);
         Rect* lr1 = randomRect<WORLDS>(width, height);
-        d.r1 = new Source<WORLDS, Rect>(lr1);
+        d.r1 = memory.allocate<Source<WORLDS, Rect> >();
+        d.r1->setData(lr1);
         Rect* lr2 = randomRect<WORLDS>(width, height);
-        d.r2 = new Source<WORLDS, Rect>(lr2);
+        d.r2 = memory.allocate<Source<WORLDS, Rect> >();
+        d.r2->setData(lr2);
 
         T* oper = create(d);
         for (int world = 0; world < WORLDS; world++) {
             oper->Transform::recalcWithAncestors(world);
+            if (dynamic_cast<Bitmap<R> *>(&(oper->r[world])) != NULL &&
+                dynamic_cast<TrimBlack<WORLDS, R>*>(oper) == NULL &&
+                dynamic_cast<ConstImage<WORLDS, R>*>(oper) == NULL) {
+                Rect rect = dynamic_cast<Bitmap<R> *>(&(oper->r[world]))->getRect();
+                if (rect.width() == 0 || rect.height() == 0) {
+                    rect.print();
+                    cout << "ERROR empty rect" << endl;
+                    return false;
+                }
+            }
             if (!oper->r[world].verify()) {
                 cout << "ERROR " << world << endl;
                 //oper->r[world].print();
@@ -2305,26 +2380,6 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
                 return false;
             }
         }
-
-        limg1->deleteBitmaps();
-        limg2->deleteBitmaps();
-        lmono1->deleteBitmap();
-        lmono2->deleteBitmap();
-        #ifdef CLEANUP
-            delete limg1;
-            delete limg2;
-            delete lmono1;
-            delete lmono2;
-
-            delete d.img1;
-            delete d.img2;
-            delete d.mono1;
-            delete d.mono2;
-            delete d.c1;
-            delete d.c2;
-            delete d.r1;
-            delete d.r2;
-        #endif
     }
     return true;
 }
@@ -2332,11 +2387,10 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 #define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
 #define TEST_FIG(Oper) {\
         cout << #Oper << endl; \
-        Oper<WORLDS, R> *oper = new Oper<WORLDS, R>(); \
+        Oper<WORLDS, R> *oper = memory.allocate<Oper<WORLDS, R> >(); \
         for (int world = 0; world < WORLDS; world++) { \
             oper->r[world].verify(); \
         }; \
-        delete oper; \
     }
 
 template<int WORLDS, typename R> void testAll(int width, int height) {
@@ -2421,37 +2475,42 @@ void test2() {
         "1020022022200"
     };
     Transform * b = text2source(10, dataB);
-    Col *col1 = new Col();
+    Col *col1 = memory.allocate<Col>();
     col1->v = 4;
-    Source<1, Col> * sc1 = new Source<1, Col>(col1);
-    Col *col2 = new Col();
+    Source<1, Col> * sc1 = memory.allocate<Source<1, Col> >();
+    sc1->setData(col1);
+    Col *col2 = memory.allocate<Col>();
     col2->v = 2;
-    Source<1, Col> * sc2 = new Source<1, Col>(col2);
-    Rect *r = new Rect();
+    Source<1, Col> * sc2 = memory.allocate<Source<1, Col> >();
+    sc2->setData(col2);
+    Rect *r = memory.allocate<Rect>();
     r -> x1 = 2;
     r -> x2 = 5;
     r -> y1 = 3;
     r -> y2 = 8;
-    Source<1, Rect> * sr = new Source<1, Rect>(r);
-    Rect *r2 = new Rect();
+    Source<1, Rect> * sr = memory.allocate<Source<1, Rect> >();
+    sr->setData(r);
+    Rect *r2 = memory.allocate<Rect>();
     r2 -> x1 = 1;
     r2 -> x2 = 10;
     r2 -> y1 = 6;
     r2 -> y2 = 15;
-    Source<1, Rect> * sr2 = new Source<1, Rect>(r2);
+    Source<1, Rect> * sr2 = memory.allocate<Source<1, Rect> >();
+    sr2->setData(r2);
 
     b->print(0);
 
-    ConstImage<1, test_t> *con = new ConstImage<1, test_t>();
+    ConstImage<1, test_t> *con = memory.allocate<ConstImage<1, test_t> >();
     con->setData(sr2, sc1);
     con->recalc(0);
     con->print(0);
-    CopyRectImage<1, test_t> *copy = new CopyRectImage<1, test_t>();
-    copy->setData(a, con, sr); 
+    CopyRectImage<1, test_t> *copy = memory.allocate<CopyRectImage<1, test_t> >();
+    copy->setData(a, con, sr);
     copy->Transform::recalcWithAncestors(0);
+    sr->r[0].print();
     copy->print(0);
 
-    OverlayImage<1, test_t> *over = new OverlayImage<1, test_t>();
+    OverlayImage<1, test_t> *over = memory.allocate<OverlayImage<1, test_t> >();
     b->print(0);
     over->setData(a, b);
     for (int n = 0; n < 100000000; n++) {
@@ -2461,7 +2520,7 @@ void test2() {
     //over->r[0].printBitmaps();
 
     //cout << "a1" << endl;
-    ReplaceColor<1, test_t> *repl = new ReplaceColor<1, test_t>();
+    ReplaceColor<1, test_t> *repl = memory.allocate<ReplaceColor<1, test_t> >();
     repl->setData(a, sc1, sc2);
     for (int n = 0; n < 100000000; n++) {
         repl->recalc(0);
@@ -2471,11 +2530,11 @@ void test2() {
     //repl->r[0].printBitmaps();
 
 
-    //ColorChannel<test_t> * pick = new ColorChannel<test_t>();
+    //ColorChannel<test_t> * pick = memory.allocte<ColorChannel<test_t> >();
     //pick->setData(a, sc1);
-    NotBackground<1, test_t> * pick = new NotBackground<1, test_t>();
+    NotBackground<1, test_t> * pick = memory.allocate<NotBackground<1, test_t> >();
     pick->setData(a);
-    IsolatedHV<1, test_t> * erosion = new IsolatedHV<1, test_t>();
+    IsolatedHV<1, test_t> * erosion = memory.allocate<IsolatedHV<1, test_t> >();
     erosion->setData(pick);
     erosion->Transform::recalcWithAncestors(0);
     erosion->print(0);
@@ -2484,7 +2543,7 @@ void test2() {
     }
 
     typedef TrimBlack<1, test_t> InTest;
-    InTest * neg = new InTest();
+    InTest * neg = memory.allocate<InTest>();
     neg->setData(erosion);
     neg->Transform::recalcWithAncestors(0);
     for (int n = 0; n < 100000000; n++) {
@@ -2493,14 +2552,14 @@ void test2() {
     pick->print(0);
     neg->print(0);
 
-    (new Square3x3<1, test_t>())->print(0);
-    (new EmptySquare3x3<1, test_t>())->print(0);
-    (new Diamond3x3<1, test_t>())->print(0);
-    (new Cross3x3<1, test_t>())->print(0);
-    (new Skew3x3<1, test_t>())->print(0);
-    (new Corners3x3<1, test_t>())->print(0);
-    (new Horizontal3x3<1, test_t>())->print(0);
-    (new Vertical3x3<1, test_t>())->print(0);
+    (memory.allocate<Square3x3<1, test_t> >())->print(0);
+    (memory.allocate<EmptySquare3x3<1, test_t> >())->print(0);
+    (memory.allocate<Diamond3x3<1, test_t> >())->print(0);
+    (memory.allocate<Cross3x3<1, test_t> >())->print(0);
+    (memory.allocate<Skew3x3<1, test_t> >())->print(0);
+    (memory.allocate<Corners3x3<1, test_t> >())->print(0);
+    (memory.allocate<Horizontal3x3<1, test_t> >())->print(0);
+    (memory.allocate<Vertical3x3<1, test_t> >())->print(0);
 }
 
 
@@ -2585,8 +2644,8 @@ public:
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
 public:
-    ImageSource<WORLDS, R>* input;
-    ImageSource<WORLDS, R>* output;
+    Source<WORLDS, Image<R> >* input;
+    Source<WORLDS, Image<R> >* output;
     int testSize;
     Image<R>** testInput;
     Image<R>** testOutput;
@@ -2600,14 +2659,14 @@ public:
             for (int x = 0; x < width; x++) {
                 int c = ((JsonValue*)row[x])->pixel;
                 if (bitmaps[c] == NULL) {
-                    bitmaps[c] = new R[height];
+                    bitmaps[c] = memory.allocate<R>(height);
                     memset(bitmaps[c], 0, height * sizeof(R));
                 }
                 bitmaps[c][y] |= (((R) 1) << x);
             }
         }
 
-        Image<R> *img = new Image<R>();
+        Image<R> *img = memory.allocate<Image<R> >();
         img->prepare(width, height);
         memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
         img->verify();
@@ -2615,15 +2674,15 @@ public:
     }
 
     Image<R>** readImages(std::vector<JsonNode*> &json, int version) const {
-        Image<R>** images = new Image<R>*[json.size()];
+        Image<R>** images = memory.allocate<Image<R>*>(json.size());
         for (int i = 0; i < json.size(); i++) {
             images[i] = readImage(json[i]->getChildren()[version]->getChildren());
         }
         return images;
     }
 
-    ImageSource<WORLDS, R>* makeSource(Image<R>** images) const {
-        ImageSource<WORLDS, R> *source = new ImageSource<WORLDS, R>();
+    Source<WORLDS, Image<R> >* makeSource(Image<R>** images) const {
+        Source<WORLDS, Image<R> > *source = memory.allocate<Source<WORLDS, Image<R> > >();
         for (int i = 0; i < WORLDS; i++) {
             source->r[i] = *images[i];
         }
@@ -2694,24 +2753,6 @@ public:
             res += "\n";
         }
         return res;
-    }
-
-    virtual ~TaskParameterized() {
-        #ifdef CLEANUP
-            delete input;
-            delete output;
-            for (int i = 0; i < testSize; i++) {
-                delete testInput[i];
-            }
-            delete[] testInput;
-            if (testOutput) {
-                for (int i = 0; i < testSize; i++) {
-                    delete testOutput[i];
-                }
-                delete[] testOutput;
-            }
-            //TODO delete image data
-        #endif
     }
 };
 
@@ -2879,9 +2920,13 @@ int main() {
     //testTask();
     //test2();
     testOperations();
+    memory.print();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
     cout << "Time " << elapsed << endl;
+    cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
+    cout << "sizeof(Mono<uint32_t>)=" << sizeof(Mono<uint32_t>) << endl;
+    cout << "sizeof(Image<uint32_t>)=" << sizeof(Image<uint32_t>) << endl;
     return 0;
 }
