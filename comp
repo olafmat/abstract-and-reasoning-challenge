@@ -1,0 +1,1 @@
+g++ -Ofast -march=native -flto -funroll-loops *.cpp

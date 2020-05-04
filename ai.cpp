@@ -15,7 +15,7 @@ using namespace std;
 
 typedef int8_t col_t;
 typedef int8_t num_t;
-
+#pragma pack(1)
 
 typedef uint64_t MemState;
 
@@ -31,14 +31,23 @@ class MemPool {
 public:
     MemPool(size_t size) {
         pool = new uint8_t[size];
+        #ifdef DEBUG
+            memset(pool, 0xCD, size);
+        #endif
         allocated = size;
         this->clear();
     }
 
     void* allocate(size_t size) {
-        void* res = pool + cur;
+        uint8_t* res = pool + cur;
         cur += size;
         if (cur <= allocated) {
+            #ifdef DEBUG
+                if (*res != 0xCD) {
+                    cout << "ERROR memory overwritten" << endl;
+                    return NULL;
+                }
+            #endif
             return res;
         }
         cout << "ERROR out of memory" << endl;
@@ -62,6 +71,9 @@ public:
     }
 
     void clear() {
+        #ifdef DEBUG
+            memset(pool, 0xCD, cur);
+        #endif
         cur = 0;
         #ifdef DEBUG
             objects = 0;
@@ -74,6 +86,9 @@ public:
     }
 
     void restore(const MemState state) {
+        #ifdef DEBUG
+            memset(pool + state, 0xCD, cur - state);
+        #endif
         cur = state;
     }
 
@@ -218,6 +233,10 @@ struct Rect: public Value {
     }
 };
 
+template<typename R> inline R bitmask(int width) {
+    return width < 64 ? (R)((((uint64_t) 1) << width) - 1) : ((R)0) - 1;
+}
+
 Rect intersection(const Rect a, const Rect b) {
     Rect r;
     r.x1 = max(a.x1, b.x1);
@@ -294,7 +313,7 @@ template<typename R> R* orMask(R* res, const R* a, const R* b, int height) {
 };
 
 template<typename R> R* notMask(R* res, const R* a, int width, int height) {
-    const R mask = (R)((((uint64_t) 1) << width) - 1);
+    const R mask = bitmask<R>(width);
     for(int i = 0; i < height; i ++) {
         res[i] = a[i] ^ mask;
     }
@@ -407,11 +426,11 @@ template<typename R> R* copyRect(const R* a, const R* b, const Rect where, int h
 };
 
 template<typename R> void localFilter(R* res, const R* a, int width, int height, R (* kernel)(R prev, R cur, R next)) {
-    const R mask = (R)((((uint64_t) 1) << width) - 1);
+    const R mask = bitmask<R>(width);
     R prev = 0;
     R next = a[0];
     int height1 = height - 1;
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         R cur = next;
         next = i < height1 ? a[i + 1] : (R)0;
         res[i] = kernel(prev, cur, next) & mask;
@@ -423,13 +442,15 @@ template<typename R> void localFilter2(R* res, const R* a, int width, int height
     R prev = 0;
     R next = a[0];
     int height1 = height - 1;
-    for(int i = 0; i < height; i ++) {
+    for (int i = 0; i < height; i ++) {
         R cur = next;
         next = i < height1 ? a[i + 1] : (R)0;
         res[i] = kernel(prev, cur, next);
         prev = cur;
     }
 };
+
+
 
 static struct HashEmpty {
     long hash[MAX_SIZE + 1];
@@ -455,12 +476,8 @@ template<typename R> struct Bitmap: public Value {
         return r;
     }
 
-    inline R bitmask() const {
-        return width < 64 ? (R)((((uint64_t) 1) << width) - 1) : ((R)0) - 1;
-    }
-
     long hashR(const R* bitmap) const {
-        if (bitmap == NULL) {
+        if (!bitmap) {
             return hashEmpty.hash[height];
         }
         long res = 339385;
@@ -471,9 +488,13 @@ template<typename R> struct Bitmap: public Value {
     }
 
     void printBitmap(const R* bitmap) const {
+        if (!bitmap) {
+            cout << "empty" << endl;
+            return;
+        }
         for (int y = 0; y < this->height; y++) {
             for (num_t x = 0; x < this->width; x++) {
-                cout << (bitmap[y] & (1 << x) ? 'X' : '.');
+                cout << (bitmap[y] & (1ll << x) ? 'X' : '.');
             }
             if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
                 cout << endl << "ERROR too broad " << (int)this->width << ' ' << bitmap[y] << ' ' << y << endl;
@@ -486,6 +507,7 @@ template<typename R> struct Bitmap: public Value {
         if (!bitmap) {
             return true;
         }
+
         for (int y = 0; y < this->height; y++) {
             if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
                 cout << "ver1 " << endl;
@@ -493,6 +515,7 @@ template<typename R> struct Bitmap: public Value {
                 return false;
             }
         }
+
         return true;
     }
 };
@@ -564,6 +587,7 @@ template<typename R> struct Mono: public Bitmap<R> {
             cout << "ver2 " << endl;
             return false;
         }
+
         return this->verifyBitmap(this->bitmap);
     }
 
@@ -572,49 +596,117 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 };
 
+static struct ColorTables {
+    int count[1 << COLORS];
+    col_t guess[1 << COLORS];
+    col_t first[1 << COLORS];
+
+    ColorTables() {
+        for (int colors = 0; colors < (1 << COLORS); colors++) {
+            int num = 0;
+            for (col_t c = 0; c < COLORS; c++) {
+                if ((colors >> c) & 1) {
+                    num++;
+                }
+            }
+            count[colors] = num;
+
+            col_t f = -1;
+            for (col_t c = 0; c < COLORS; c++) {
+                if ((colors >> c) & 1) {
+                    f = c;
+                    break;
+                }
+            }
+            first[colors] = f;
+
+            col_t col = 0;
+            for (col_t c = 1; c < COLORS; c++) {
+                if ((colors >> c) & 1) {
+                    if (col) {
+                        col = -1;
+                        break;
+                    }
+                    col = c;
+                }
+            }
+            guess[colors] = col;
+        }
+    }
+} colorTables;
+
 template<typename R> struct Image: public Bitmap<R> {
-    R* bitmaps[COLORS];
+    uint16_t colors;
+    R* bitmaps;
+
+    #define forColors(img) \
+        const R* bitmap = (img)->bitmaps; \
+        for (uint16_t cols = (img)->colors; \
+             cols; \
+             cols &= (cols - 1), \
+             bitmap += (img)->height)
+    #define currentColor colorTables.first[cols]
+
+    #define isBitmap1 ((cols1 >> col) & (R)1)
+    #define isBitmap2 ((cols2 >> col) & (R)1)
+    #define forColors2(img1, img2) \
+        const R* bitmap1 = (img1)->bitmaps; \
+        const R* bitmap2 = (img2)->bitmaps; \
+        const int height1 = (img1)->height; \
+        const int height2 = (img2)->height; \
+        const uint16_t cols1 = (img1)->colors; \
+        const uint16_t cols2 = (img2)->colors; \
+        uint16_t cols = cols1 | cols2; \
+        col_t col = colorTables.first[cols]; \
+        for (; \
+            cols; \
+            (isBitmap1 ? (bitmap1 += height1) : 0), \
+            (isBitmap2 ? (bitmap2 += height2) : 0), \
+            cols &= (cols - 1), \
+            col = colorTables.first[cols] \
+        )
 
     Image() {
-        memset(bitmaps, 0, sizeof(bitmaps));
+        bitmaps = NULL;
+        colors = 0;
+    }
+
+    inline bool isColor(const col_t color) const {
+        return (colors >> color) & 1;
     }
 
     const R* getBackground() const {
-        const R* background = bitmaps[0];
-        if (background == NULL) {
-            background = zeroMask<R>();
-        }
-        return background;
+        return (colors & 1) ? bitmaps : zeroMask<R>();
     }
 
     col_t guessColor() const {
-        col_t col = 0;
-        for (int c = 1; c < COLORS; c++) {
-            if (!bitmaps[c]) {
-                if (col) {
-                    return -1;
-                }
-                col = c;
-            }
-        }
-        return col;
+        return colorTables.guess[colors];
     }
 
     void prepare(num_t width, num_t height) {
         this->width = width;
         this->height = height;
+        bitmaps = memory.allocate<R>(0);
     }
 
     void createBackground() {
-        R* background = memory.allocate<R>(this->height);
-        const R mask = this->bitmask();
+        const R mask = bitmask<R>(this->width);
         for (int y = 0; y < this->height; y++) {
-            background[y] = mask;
+            bitmaps[y] = mask;
         }
-        for (int c = 1; c < COLORS; c++) {
-            resetInPlace<R>(background, this->bitmaps[c], this->height);
+        R* bitmaps = this->bitmaps;
+        const int height = this->height;
+        const int size = colorTables.count[colors] * height;
+        for (int offset = height; offset < size; offset += height) {
+            resetInPlace<R>(bitmaps, bitmaps + offset, height);
         }
-        this->bitmaps[0] = background;
+    }
+
+    void decomposeColors(const R** bitmaps) const {
+        memset(bitmaps, 0, sizeof(R*) * COLORS);
+        forColors(this) {
+            bitmaps[currentColor] = bitmap;
+        }
     }
 
     void print() const {
@@ -622,10 +714,9 @@ template<typename R> struct Image: public Bitmap<R> {
         for (num_t y = 0; y < this->height; y++) {
             for (num_t x = 0; x < this->width; x++) {
                 int found = 0;
-                for (int c = 0; c < COLORS; c++) {
-                    if (this->bitmaps[c] && 
-                        (this->bitmaps[c][y] & (1 << x))) {
-                        cout << (int)c;
+                forColors(this) {
+                    if (bitmap[y] & (1 << x)) {
+                        cout << (int) currentColor;
                         found++;
                     }
                 }
@@ -645,27 +736,22 @@ template<typename R> struct Image: public Bitmap<R> {
         for (num_t y = 0; y < this->height; y++) {
             for (num_t x = 0; x < this->width; x++) {
                 int found = 0;
-                for (int c = 0; c < COLORS; c++) {
-                    if (this->bitmaps[c] &&
-                        (this->bitmaps[c][y] & (((R)1) << x)) != ((R)0)) {
+                forColors(this) {
+                    if (bitmap[y] & (1ll << x)) {
                         found++;
                     }
                 }
                 if (found != 1) {
                     cout << "ver4 " << found << " " << (int)x << " " << (int)y << endl;
-                    /*for (int c = 0; c < COLORS; c++) {
-                        cout << c << (this->bitmaps[c] != NULL) <<
-                            (this->bitmaps[c] &&
-                            (this->bitmaps[c][y] & (((R)1) << x)) != ((R)0)) << endl;
-                    }*/
                     printBitmaps();
+                    cout << "end" << endl;
                     return false;
                 }
             }
         }
-        for (int c = 0; c < COLORS; c++) {
-            if (!this->verifyBitmap(this->bitmaps[c])) {
-                cout << "ver5 " << c << endl;
+        forColors(this) {
+            if (!this->verifyBitmap(bitmap)) {
+                cout << "ver5 " << (int)currentColor << endl;
                 return false;
             }
         }
@@ -673,20 +759,16 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     void printBitmaps() const {
-        for (int c = 0; c < COLORS; c++) {
-            cout << endl << "color " << (int)c << endl;
-            if (!this->bitmaps[c]) {
-                cout << "empty" << endl;
-            } else {
-                this->printBitmap(this->bitmaps[c]);
-            }
+        forColors(this) {
+            cout << endl << "color " << (int)currentColor << endl;
+            this->printBitmap(bitmap);
         }
     }
 
     long hash() const {
-        long res = 5892659853985L + (this->height << 16) + (this->width << 8);
-        for (int c = 0; c < COLORS; c++) {            
-            res = res * 997 + this->hashR(bitmaps[c]);
+        long res = 5892659853985L + (((int)this->height) << 12) + (((int)this->width) << 6) + (((int)colors) << 4);
+        forColors(this) {
+            res = res * 997 + this->hashR(bitmap);
         }
         return res;
     }
@@ -695,14 +777,16 @@ template<typename R> struct Image: public Bitmap<R> {
         if (this->width != img.width || this->height != img.height) {
             return false;
         }
-        for (int c = 0; c < COLORS; c++) {
-            R* b1 = bitmaps[c];
-            R* b2 = img.bitmaps[c];
-            if (b1 || b2) {
-                if (!b1) {
+        forColors2(this, img) {
+            const bool is1 = isBitmap1;
+            const bool is2 = isBitmap2;
+            if (is1 || is2) {
+                const R* b1 = bitmap1;
+                const R* b2 = bitmap2;
+                if (!is1) {
                     b1 = zeroMask<R>();
                 }
-                if (!b2) {
+                if (!is2) {
                     b2 = zeroMask<R>();
                 }
                 if (memcmp(b1, b2, this->height * sizeof(R))) {
@@ -783,9 +867,13 @@ public:
     Source() {
     }
 
-    void setData(const V* r) {
-        for (int w = 0; w < WORLDS; w++) {
-            this->r[w] = r[w];
+    void setData(int world, const V* r) {
+        this->r[world] = *r;
+    }
+
+    void setAllData(const V* r) {
+        for (int world = 0; world < WORLDS; world++) {
+            setData(world, r);
         }
     }
 
@@ -878,31 +966,35 @@ public:
         const int height = c1.height;
         Image<R> &res = this->r[world];
         res.prepare(width, height);
+        memory.allocate<R>(height);
         const R* background = c2.getBackground();
-        for (int c = 1; c < COLORS; c++) {
-            const R* m1 = c1.bitmaps[c];
-            const R* m2 = c2.bitmaps[c];
+        uint16_t colors = 1;
+        forColors2(&c1, &c2) {
+            if (!col) {
+                continue;
+            }
             R* b;
-            if (m1 == NULL) {
-                if (m2 == NULL) {
+            if (!isBitmap1) {
+                if (!isBitmap2) {
                     b = NULL;
                 } else {
                     b = memory.allocate<R>(height);
-                    memcpy(b, m2, height * sizeof(R));
+                    memcpy(b, bitmap2, height * sizeof(R));
                 }
             } else {
-                if (m2 == NULL) {
-                    b = memory.allocate<R>(height);
-                    MemState memState = memory.save();
-                    b = nullifyIfEmpty<R>(andMask<R>(b, m1, background, height), height, memState);
+                b = memory.allocate<R>(height);
+                MemState memState = memory.save();
+                if (!isBitmap2) {
+                    b = nullifyIfEmpty<R>(andMask<R>(b, bitmap1, background, height), height, memState);
                 } else {
-                    b = memory.allocate<R>(height);
-                    MemState memState = memory.save();
-                    b = nullifyIfEmpty<R>(overlayMask<R>(b, m1, background, m2, height), height, memState);
+                    b = nullifyIfEmpty<R>(overlayMask<R>(b, bitmap1, background, bitmap2, height), height, memState);
                 }
             }
-            res.bitmaps[c] = b;
+            if (b != NULL) {
+                colors |= (((R)1) << col);
+            }
         }
+        res.colors = colors;
         res.createBackground();
     } 
 
@@ -935,17 +1027,19 @@ public:
 
     virtual void recalc(int world) {
         const Image<R>& c1 = this->s1->r[world];
-        const R* const *c1Bitmaps = c1.bitmaps;
         const int height = c1.height;
         const Image<R>& c2 = this->s2->r[world];
-        const R* const *c2Bitmaps = c2.bitmaps;
         const Rect c3 = intersection(intersection(this->s3->r[world], c1.getRect()), c2.getRect());
         Image<R> &res = this->r[world];
         res.prepare(c1.width, height);
-        R** bitmaps = res.bitmaps;
-        for (int c = 0; c < COLORS; c++) {
-            bitmaps[c] = copyRect<R>(c1Bitmaps[c], c2Bitmaps[c], c3, height);
+        uint16_t colors = 0;
+        forColors2(&c1, &c2) {
+            R* b = copyRect<R>((isBitmap1 ? bitmap1 : NULL), (isBitmap2 ? bitmap2 : NULL), c3, height);
+            if (b != NULL) {
+                colors |= (((R)1) << col);
+            }
         }
+        res.colors = colors;
     }
 
     static CopyRectImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -964,7 +1058,7 @@ public:
         const Col *c2 = this->s2->r;
         for (int world = 0; world < WORLDS; world++) {
             const col_t col = c2[world];
-            if (c1[world].bitmaps[col]) {
+            if (c1[world].isColor(col)) {
                 return true;
             }
         }
@@ -974,14 +1068,18 @@ public:
     virtual void recalc(int world) {
         const Image<R>& c1 = this->s1->r[world];
         const col_t c2 = this->s2->r[world];
-        const R* b = c1.bitmaps[c2];
-        const int height = c1.height;
         Mono<R> &res = this->r[world];
-        if (b == NULL) {
+        const int height = c1.height;
+        if (!c1.isColor(c2)) {
             res.prepareEmpty(c1.width, height, c2);
         } else {
             res.prepare(c1.width, height, c2);
-            memcpy(res.bitmap, b, height * sizeof(R));
+            forColors(&c1) {
+                if (currentColor == c2) {
+                    memcpy(res.bitmap, bitmap, height * sizeof(R));
+                    break;
+                }
+            }
         }
     }
 
@@ -1004,7 +1102,7 @@ public:
         const Col *c3 = this->s3->r;
         for (int world = 0; world < WORLDS; world++) {
             const col_t col3 = c3[world];
-            if (!imgs[world].bitmaps[col3]) {
+            if (!imgs[world].isColor(col3)) {
                 return false;
             }
         }
@@ -1018,7 +1116,7 @@ public:
         for (int world = 0; world < WORLDS; world++) {
             const col_t col2 = c2[world];
             const col_t col3 = c3[world];
-            if (col2 != col3 && c1[world].bitmaps[col2]) {
+            if (col2 != col3 && c1[world].isColor(col2)) {
                 return true;
             }
         }
@@ -1031,24 +1129,29 @@ public:
         const col_t c3 = this->s3->r[world];
         Image<R> &res = this->r[world];
         const int height = c1.height;
-        const R* const *c1Bitmaps = c1.bitmaps;
         res.prepare(c1.width, height);
-        R** bitmaps = res.bitmaps;
+        const R* c1Bitmaps[COLORS];
+        c1.decomposeColors(c1Bitmaps);
+        uint16_t colors = 0;
+        uint16_t mask = 1;
         for (int c = 0; c < COLORS; c++) {
-            if (c == c3 && c1Bitmaps[c2] != NULL) {
-                if (c1Bitmaps[c3] != NULL) {
-                    R* b = memory.allocate<R>(height);
+            R* b = NULL;
+            if (c == c3 && c1Bitmaps[c2]) {
+                if (c1Bitmaps[c3]) {
+                    b = memory.allocate<R>(height);
                     orMask<R>(b, c1Bitmaps[c2], c1Bitmaps[c3], height);
-                    bitmaps[c] = b;
                 } else {
-                    bitmaps[c] = cloneMask<R>(c1Bitmaps[c2], height);
+                    b = cloneMask<R>(c1Bitmaps[c2], height);
                 }
-            } else if (c == c2) {
-                bitmaps[c] = NULL;
-            } else {
-                bitmaps[c] = cloneMask<R>(c1Bitmaps[c], height);
+            } else if (c != c2 && c1Bitmaps[c]) {
+                b = cloneMask<R>(c1Bitmaps[c], height);
             }
+            if (b) {
+                colors |= mask;
+            }
+            mask <<= 1;
         }
+        res.colors = colors;
     }
 
     static ReplaceColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -1067,8 +1170,7 @@ public:
         const num_t width = c1.width;
         const int height = c1.height;
         R* res = this->r[world].prepare(width, height, c1.guessColor());
-        const R* background = c1.bitmaps[0];
-        notMask<R>(res, background ? background : zeroMask<R>(), width, height);
+        notMask<R>(res, c1.getBackground(), width, height);
     }
 
     static NotBackground<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -1080,89 +1182,84 @@ public:
     virtual ~NotBackground() {};
 };
 
-template<int WORLDS, typename R> class Square3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Source3x3: public Source<WORLDS, Mono<R> > {
 public:
-    Square3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(7, 7, 7);
-        this->setData(mono);
+    Source3x3(const R r1, const R r2, const R r3): Source<WORLDS, Mono<R> >() {
+        for (int world = 0; world < WORLDS; world++) {
+            Mono<R>* mono = memory.allocate<Mono<R> >();
+            mono->setData3x3(r1, r2, r3);
+            this->setData(world, mono);
+        }
+    }
+};
+
+template<int WORLDS, typename R> class Square3x3: public Source3x3<WORLDS, R> {
+public:
+    Square3x3():
+        Source3x3<WORLDS, R>(7, 7, 7) {
     }
 
     virtual ~Square3x3() {};
 };
 
-template<int WORLDS, typename R> class EmptySquare3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class EmptySquare3x3: public Source3x3<WORLDS, R> {
 public:
-    EmptySquare3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(7, 5, 7);
-        this->setData(mono);
+    EmptySquare3x3():
+        Source3x3<WORLDS, R>(7, 5, 7) {
     }
 
     virtual ~EmptySquare3x3() {};
 };
 
-template<int WORLDS, typename R> class Diamond3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Diamond3x3: public Source3x3<WORLDS, R> {
 public:
-    Diamond3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(2, 5, 2);
-        this->setData(mono);
+    Diamond3x3():
+        Source3x3<WORLDS, R>(2, 5, 2) {
     }
 
     virtual ~Diamond3x3() {};
 };
 
-template<int WORLDS, typename R> class Cross3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Cross3x3: public Source3x3<WORLDS, R> {
 public:
-    Cross3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(2, 7, 2);
-        this->setData(mono);
+    Cross3x3():
+        Source3x3<WORLDS, R>(2, 7, 2) {
     }
 
     virtual ~Cross3x3() {};
 };
 
-template<int WORLDS, typename R> class Skew3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Skew3x3: public Source3x3<WORLDS, R> {
 public:
-    Skew3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(5, 2, 5);
-        this->setData(mono);
+    Skew3x3():
+        Source3x3<WORLDS, R>(5, 2, 5) {
     }
 
     virtual ~Skew3x3() {};
 };
 
-template<int WORLDS, typename R> class Corners3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Corners3x3: public Source3x3<WORLDS, R> {
 public:
-    Corners3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(5, 0, 5);
-        this->setData(mono);
+    Corners3x3():
+        Source3x3<WORLDS, R>(5, 0, 5) {
     }
 
     virtual ~Corners3x3() {};
 };
 
-template<int WORLDS, typename R> class Horizontal3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Horizontal3x3: public Source3x3<WORLDS, R> {
 public:
-    Horizontal3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(0, 7, 0);
-        this->setData(mono);
+    Horizontal3x3():
+        Source3x3<WORLDS, R>(0, 7, 0) {
     }
 
     virtual ~Horizontal3x3() {};
 };
 
-template<int WORLDS, typename R> class Vertical3x3: public Source<WORLDS, Mono<R> > {
+template<int WORLDS, typename R> class Vertical3x3: public Source3x3<WORLDS, R> {
 public:
-    Vertical3x3(): Source<WORLDS, Mono<R> >() {
-        Mono<R>* mono = memory.allocate<Mono<R> >();
-        mono->setData3x3(2, 2, 2);
-        this->setData(mono);
+    Vertical3x3():
+        Source3x3<WORLDS, R>(2, 2, 2) {
     }
 
     virtual ~Vertical3x3() {};
@@ -1585,7 +1682,7 @@ public:
         } else {
             R *res = this->r[world].prepare(width, height, c1.color);
             const num_t width1 = width - 1;
-            const R mask = (R)((((uint64_t)1) << width) - 1);
+            const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
                 R val = c1Bitmap[y];
                 res[y] = ((val << 1) & mask) | (val >> width1);
@@ -1679,14 +1776,14 @@ template<int WORLDS, typename R> class MoveRight: public Transform1<WORLDS, Mono
 public:
     virtual void recalc(int world) {
         const Mono<R>& c1 = this->s1->r[world];
-        const int width = c1.height;
+        const int width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
             this->r[world].prepareEmpty(width, height, c1.color);
         } else {
             R *res = this->r[world].prepare(width, height, c1.color);
-            const R mask = (R)((((uint64_t)1) << width) - 1);
+            const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] << 1) & mask;
             }
@@ -1806,7 +1903,7 @@ public:
         } else {
             R *res = this->r[world].prepare(width, height, c1.color);
             R cur = 0;
-            const R mask = (R)((((uint64_t)1) << width) - 1);
+            const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
                 cur |= c1Bitmap[y];
                 res[y] = cur;
@@ -2154,14 +2251,13 @@ public:
         Image<R> &img = this->r[world];
         img.prepare(width, height);
 
-        const R mask = (((uint64_t)1) << width) - 1;
+        const R mask = bitmask<R>(width);
         R* res = memory.allocate<R>(height);
         for (int y = 0; y < height; y++) {
             res[y] = mask;
         }
 
-        memset(img.bitmaps, 0, sizeof(this->r[world].bitmaps));
-        img.bitmaps[c2] = res;
+        img.colors = (((R)1) << c2);
     }
 
     static ConstImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -2176,22 +2272,39 @@ public:
 
 
 template<typename R> Image<R>* text2image(int width, int height, const std::string arr[]) {
-    R* bitmaps[COLORS] = {NULL};
+    bool present[COLORS] = {false};
     for (int y = 0; y < height; y++) {
-        std::string row = arr[y];
+        const std::string row = arr[y];
         for (int x = 0; x < width; x++) {
             const col_t c = row[x] - '0';
-            if (bitmaps[c] == NULL) {
-                bitmaps[c] = memory.allocate<R>(height);
-                memset(bitmaps[c], 0, height * sizeof(R));
-            }
-            bitmaps[c][y] |= (((R) 1) << x);
+            present[c] = true;
         }
     }
 
     Image<R> *img = memory.allocate<Image<R> >();
     img->prepare(width, height);
-    memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
+
+    R* bitmaps[COLORS];
+    uint16_t colors = 0;
+    uint16_t mask = 1;
+    for (int c = 0; c < COLORS; c++) {
+        if (present[c]) {
+            bitmaps[c] = memory.allocate<R>(height);
+            memset(bitmaps[c], 0, height * sizeof(R));
+            colors |= mask;
+        }
+        mask <<= 1;
+    }
+    img->colors = colors;
+
+    for (int y = 0; y < height; y++) {
+        const std::string row = arr[y];
+        for (int x = 0; x < width; x++) {
+            const col_t c = row[x] - '0';
+            bitmaps[c][y] |= (((R) 1) << x);
+        }
+    }
+
     return img;
 }
 
@@ -2208,19 +2321,19 @@ Transform * text2source(int height, const std::string* arr) {
     if (width <= 8) {
         cout << "width " << width << endl;
         Source<1, Image<uint8_t> > *res = memory.allocate<Source<1, Image<uint8_t> > >();
-        res->setData(text2image<uint8_t> (width, height, arr));
+        res->setData(0, text2image<uint8_t> (width, height, arr));
         return res;
     } else if (width <= 16) {
         Source<1, Image<uint16_t> > *res = memory.allocate<Source<1, Image<uint16_t> > >();
-        res->setData(text2image<uint16_t> (width, height, arr));
+        res->setData(0, text2image<uint16_t> (width, height, arr));
         return res;
     } else if (width <= 32) {
         Source<1, Image<uint32_t> > *res = memory.allocate<Source<1, Image<uint32_t> > >();
-        res->setData(text2image<uint32_t> (width, height, arr));
+        res->setData(0, text2image<uint32_t> (width, height, arr));
         return res;
     } else if (width <= 64) {
         Source<1, Image<uint64_t> > *res = memory.allocate<Source<1, Image<uint64_t> > >();
-        res->setData(text2image<uint64_t> (width, height, arr));
+        res->setData(0, text2image<uint64_t> (width, height, arr));
         return res;
     } else {
         return NULL;
@@ -2233,9 +2346,10 @@ uint64_t rand15() {
 
 template<typename R> R* randomBitmap(int width, int height) {
     R* bitmap = memory.allocate<R>(height);
+    const R mask = bitmask<R>(width);
     for (int y = 0; y < height; y++) {
         uint64_t r = (((((((rand15() << 15) | rand15()) << 15) | rand15()) << 15) | rand15()) << 15) | rand15();
-        bitmap[y] = r % (((uint64_t)1) << width);
+        bitmap[y] = r & mask;
     }
     return bitmap;
 }
@@ -2244,27 +2358,30 @@ template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
     Image<R> *img = memory.allocate<Image<R> >(WORLDS);
 
     for (int world = 0; world < WORLDS; world++) {
-        int col1 = 1 + rand() % (COLORS - 1);
-        int col2, col3;
-        do {
-            col2 = 1 + rand() % (COLORS - 1);
-        } while(col2 != col1);
-        do {
-            col3 = 1 + rand() % (COLORS - 1);
-        } while(col3 != col1);
-
-        R* bitmaps[COLORS] = {NULL};
-        bitmaps[col1] = randomBitmap<R>(width, height);
-        bitmaps[col2] = randomBitmap<R>(width, height);
-        bitmaps[col3] = randomBitmap<R>(width, height);
+        const int col1 = 1 + rand() % (COLORS - 3);
+        const int col2 = col1 + 1 + rand() % (COLORS - 2 - col1);
+        const int col3 = col2 + 1 + rand() % (COLORS - 1 - col2);
 
         new (img + world) Image<R>();
         img[world].prepare(width, height);
-        memcpy(img[world].bitmaps, bitmaps, sizeof(bitmaps));
+        img[world].colors = 1 | (1 << col1) | (1 << col2) | (1 << col3);
+
+        memory.allocate<R>(height);
+        R* bitmaps[3] = {
+            randomBitmap<R>(width, height),
+            randomBitmap<R>(width, height),
+            randomBitmap<R>(width, height)
+        };
+        for (int a = 0; a < 3; a++) {
+            for (int b = a + 1; b < 3; b++) {
+                resetInPlace<R>(bitmaps[b], bitmaps[a], height);
+            }
+        }
         img[world].createBackground();
 
         if (!img[world].verify()) {
             cout << "error in random image, world " << world << endl;
+            img[world].printBitmaps();
             return NULL;
         }
     }
@@ -2330,31 +2447,31 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
     for (int i = 0; i < 10000; i++) {
         Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
         d.img1 = memory.allocate<Source<WORLDS, Image<R> > >();
-        d.img1->setData(limg1);
+        d.img1->setAllData(limg1);
         Image<R>* limg2 = randomImage<WORLDS, R>(width, height);
         d.img2 = memory.allocate<Source<WORLDS, Image<R> > >();
-        d.img2->setData(limg2);
+        d.img2->setAllData(limg2);
         Mono<R>* lmono1 = randomMono<WORLDS, R>(width, height);
         d.mono1 = memory.allocate<Source<WORLDS, Mono<R> > >();
-        d.mono1->setData(lmono1);
+        d.mono1->setAllData(lmono1);
         Mono<R>* lmono2 = randomMono<WORLDS, R>(width, height);
         d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
-        d.mono2->setData(lmono2);
+        d.mono2->setAllData(lmono2);
 
         Col *lcol1 = memory.allocate<Col>();
         lcol1 = randomColor<WORLDS>();
         d.c1 = memory.allocate<Source<WORLDS, Col> >();
-        d.c1->setData(lcol1);
+        d.c1->setAllData(lcol1);
         Col *lcol2 = memory.allocate<Col>();
         lcol2 = randomColor<WORLDS>();
         d.c2 = memory.allocate<Source<WORLDS, Col> >();
-        d.c2->setData(lcol2);
+        d.c2->setAllData(lcol2);
         Rect* lr1 = randomRect<WORLDS>(width, height);
         d.r1 = memory.allocate<Source<WORLDS, Rect> >();
-        d.r1->setData(lr1);
+        d.r1->setAllData(lr1);
         Rect* lr2 = randomRect<WORLDS>(width, height);
         d.r2 = memory.allocate<Source<WORLDS, Rect> >();
-        d.r2->setData(lr2);
+        d.r2->setAllData(lr2);
 
         T* oper = create(d);
         for (int world = 0; world < WORLDS; world++) {
@@ -2380,6 +2497,11 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
                 return false;
             }
         }
+
+        /*if (i == 5000) {
+            d.mono1->r[WORLDS-1].print();
+            oper->r[WORLDS-1].print();
+        }*/
     }
     return true;
 }
@@ -2478,25 +2600,25 @@ void test2() {
     Col *col1 = memory.allocate<Col>();
     col1->v = 4;
     Source<1, Col> * sc1 = memory.allocate<Source<1, Col> >();
-    sc1->setData(col1);
+    sc1->setData(0, col1);
     Col *col2 = memory.allocate<Col>();
     col2->v = 2;
     Source<1, Col> * sc2 = memory.allocate<Source<1, Col> >();
-    sc2->setData(col2);
+    sc2->setData(0, col2);
     Rect *r = memory.allocate<Rect>();
     r -> x1 = 2;
     r -> x2 = 5;
     r -> y1 = 3;
     r -> y2 = 8;
     Source<1, Rect> * sr = memory.allocate<Source<1, Rect> >();
-    sr->setData(r);
+    sr->setData(0, r);
     Rect *r2 = memory.allocate<Rect>();
     r2 -> x1 = 1;
     r2 -> x2 = 10;
     r2 -> y1 = 6;
     r2 -> y2 = 15;
     Source<1, Rect> * sr2 = memory.allocate<Source<1, Rect> >();
-    sr2->setData(r2);
+    sr2->setData(0, r2);
 
     b->print(0);
 
@@ -2516,16 +2638,17 @@ void test2() {
     for (int n = 0; n < 100000000; n++) {
         over->recalc(0);
     }
+    cout << "over" << endl;
     over->print(0);
     //over->r[0].printBitmaps();
 
     //cout << "a1" << endl;
     ReplaceColor<1, test_t> *repl = memory.allocate<ReplaceColor<1, test_t> >();
-    repl->setData(a, sc1, sc2);
+    repl->setData(a, sc2, sc1);
     for (int n = 0; n < 100000000; n++) {
         repl->recalc(0);
     }
-    //cout << "a2" << endl;
+    cout << "repl" << endl;
     repl->print(0);
     //repl->r[0].printBitmaps();
 
@@ -2533,6 +2656,7 @@ void test2() {
     //ColorChannel<test_t> * pick = memory.allocte<ColorChannel<test_t> >();
     //pick->setData(a, sc1);
     NotBackground<1, test_t> * pick = memory.allocate<NotBackground<1, test_t> >();
+    cout << "pick" << endl;
     pick->setData(a);
     IsolatedHV<1, test_t> * erosion = memory.allocate<IsolatedHV<1, test_t> >();
     erosion->setData(pick);
@@ -2651,24 +2775,42 @@ public:
     Image<R>** testOutput;
 
     Image<R>* readImage(std::vector<JsonNode*> &json) const {
-        R* bitmaps[COLORS] = {NULL};
         const int height = json.size();
         const int width = height > 0 ? json[0]->getChildren().size() : 0;
+
+        bool present[COLORS] = {false};
         for (int y = 0; y < height; y++) {
             const std::vector<JsonNode*>& row = json[y]->getChildren();
             for (int x = 0; x < width; x++) {
                 int c = ((JsonValue*)row[x])->pixel;
-                if (bitmaps[c] == NULL) {
-                    bitmaps[c] = memory.allocate<R>(height);
-                    memset(bitmaps[c], 0, height * sizeof(R));
-                }
-                bitmaps[c][y] |= (((R) 1) << x);
+                present[c] = true;
             }
         }
 
         Image<R> *img = memory.allocate<Image<R> >();
         img->prepare(width, height);
-        memcpy(img->bitmaps, bitmaps, sizeof(bitmaps));
+
+        R* bitmaps[COLORS];
+        uint16_t colors = 0;
+        uint16_t mask = 1;
+        for (int c = 0; c < COLORS; c++) {
+            if (present[mask]) {
+                bitmaps[c] = memory.allocate<R>(height);
+                memset(bitmaps[c], 0, height * sizeof(R));
+                colors |= mask;
+            }
+
+            mask <<= 1;
+        }
+
+        for (int y = 0; y < height; y++) {
+            const std::vector<JsonNode*>& row = json[y]->getChildren();
+            for (int x = 0; x < width; x++) {
+                int c = ((JsonValue*)row[x])->pixel;
+                bitmaps[c][y] |= (((R) 1) << x);
+            }
+        }
+
         img->verify();
         return img;
     }
@@ -2734,11 +2876,13 @@ public:
             res += ",|";
             if (testOutput) {
                 const Image<R>& img = *testOutput[i];
+                const R* bitmaps[COLORS];
+                img.decomposeColors(bitmaps);
                 for (int y = 0; y < img.height; y++) {
                     for (int x = 0; x < img.width; x++) {
                         const R mask = ((R)1) << x;
                         for (int c = 0; c < COLORS; c++) {
-                            const R* bitmap = img.bitmaps[c];
+                            const R* bitmap = bitmaps[c];
                             if (bitmap && (bitmap[y] & mask) != (R)0) {
                                 res += (char)('0' + c);
                                 break;
@@ -2907,8 +3051,8 @@ void testOperations() {
     testAll<3, uint32_t>(25, 11);
     testAll<3, uint32_t>(11, 25);
     testAll<3, uint32_t>(32, 3);
-
-    /*testAll<3, uint32_t>(30, 30);
+/*
+    testAll<3, uint32_t>(30, 30);
     testAll<3, uint64_t>(40, 11);
     testAll<3, uint64_t>(11, 40);
     testAll<3, uint64_t>(64, 3);*/
@@ -2920,10 +3064,10 @@ int main() {
     //testTask();
     //test2();
     testOperations();
-    memory.print();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
+    memory.print();
     cout << "Time " << elapsed << endl;
     cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
     cout << "sizeof(Mono<uint32_t>)=" << sizeof(Mono<uint32_t>) << endl;

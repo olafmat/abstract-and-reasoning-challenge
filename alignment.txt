@@ -1,0 +1,36 @@
+All memory 15032385536
+Used memory 7807350842 (51.9369 %)
+Number of objects 36630280
+Bytes per object 213.139
+Number of blocks 148071986
+Bytes per block 52.7267
+Time 49.5576
+Objects per second 739146
+sizeof(Mono<uint32_t>)=11
+sizeof(Image<uint32_t>)=82
+
+All memory 15032385536
+Used memory 8713976250 (57.968 %)
+Number of objects 36630280
+Bytes per object 237.89
+Number of blocks 148071986
+Bytes per block 58.8496
+Time 47.9364
+Objects per second 764143
+sizeof(Mono<uint32_t>)=24
+sizeof(Image<uint32_t>)=88
+
+
+after optimization:
+All memory 15032385536
+Used memory 5101016698 (33.9335 %)
+Number of objects 36630280
+Bytes per object 139.257
+Number of blocks 170390913
+Bytes per block 29.9371
+Time 44.7433
+Objects per second 818677
+sizeof(Mono<uint32_t>)=11
+sizeof(Image<uint32_t>)=12
+
+
