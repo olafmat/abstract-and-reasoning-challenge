@@ -121,6 +121,55 @@ public:
 
 MemPool memory(14L << 30);
 
+template<class T> class HashSet {
+    int bits;
+    int mask;
+    int length;
+    const T** table;
+    #ifdef DEBUG
+        uint64_t count;
+    #endif
+public:
+    HashSet(int bits) {
+        this-> bits = bits;
+        length = 1 << bits;
+        mask = length - 1;
+        table = memory.allocate<const T*>(length);
+        memset(table, 0, length * sizeof(T));
+        #ifdef DEBUG
+            count = 0;
+        #endif
+    }
+
+    bool addIfAbsent(const T *item) {
+        int hash = item->hash();
+        int ptr = (hash ^ (hash >> this->bits)) & mask;
+        while (true) {
+            if (!table[ptr]) {
+                table[ptr] = item;
+                #ifdef DEBUG
+                    count++;
+                #endif
+                return true;
+            }
+            if (*item == *table[ptr]) {
+                return false;
+            }
+            ptr++;
+            if (ptr >= length) {
+                ptr = 0;
+            }
+        }
+    }
+
+    #ifdef DEBUG
+        uint64_t getCount() {
+            return count;
+        }
+    #endif
+
+};
+
 
 struct Value {
 };
@@ -140,8 +189,12 @@ struct Bool: public Value {
         return true;
     }
 
-    operator bool() const {
+    inline operator bool() const {
         return v;
+    }
+
+    inline bool operator == (const Bool &obj) const {
+        return obj.v == v;
     }
 };
 
@@ -160,8 +213,12 @@ struct Num: public Value {
         return true;
     }
 
-    operator num_t() const {
+    inline operator num_t() const {
         return v;
+    }
+
+    inline bool operator == (const Num &obj) const {
+        return obj.v == v;
     }
 };
 
@@ -180,8 +237,12 @@ struct Col: public Value {
         return v >= -1 && v < COLORS;
     }
 
-    operator col_t() const {
+    inline operator col_t() const {
         return v;
+    }
+
+    inline bool operator == (const Col &obj) const {
+        return obj.v == v;
     }
 };
 
@@ -198,6 +259,10 @@ struct Pos: public Value {
 
     long hash() const {
         return 74392559835632L + (x << 8) + y;
+    }
+
+    inline bool operator == (const Pos &obj) const {
+        return obj.x == x && obj.y == y;
     }
 };
 
@@ -594,6 +659,15 @@ template<typename R> struct Mono: public Bitmap<R> {
     long hash() const {
         return 74925956328L + (this->height << 16) + (this->width << 8) + this->hashR(bitmap) + 56385 * color;
     }
+
+    bool operator == (const Mono<R> &obj) const {
+        if (obj.width != this->width || obj.height != this->height || obj.color != this->color) {
+            return false;
+        }
+        const R* bitmap1 = this->bitmap ? this->bitmap : zeroMask<R>();
+        const R* bitmap2 = obj.bitmap ? obj.bitmap : zeroMask<R>();
+        return !memcmp(bitmap1, bitmap2, this->height * sizeof(R));
+    }
 };
 
 static struct ColorTables {
@@ -775,27 +849,10 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     bool operator == (const Image<R>& img) const {
-        if (this->width != img.width || this->height != img.height) {
+        if (this->width != img.width || this->height != img.height || this->colors != img.colors) {
             return false;
         }
-        forColors2(this, img) {
-            const bool is1 = isBitmap1;
-            const bool is2 = isBitmap2;
-            if (is1 || is2) {
-                const R* b1 = bitmap1;
-                const R* b2 = bitmap2;
-                if (!is1) {
-                    b1 = zeroMask<R>();
-                }
-                if (!is2) {
-                    b2 = zeroMask<R>();
-                }
-                if (memcmp(b1, b2, this->height * sizeof(R))) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return !memcmp(this->bitmaps, img.bitmaps, colorTables.count[this->colors] * this->height * sizeof(R));
     }
 };
 
@@ -820,6 +877,8 @@ public:
     virtual long hash() const=0;
 
     virtual void print(int world) const=0;
+
+    virtual bool operator== (const Transform &obj) const = 0;
 
     virtual ~Transform() {};
 };
@@ -858,6 +917,16 @@ public:
 
     virtual void print(int world) const {
         r[world].print();
+    }
+
+    virtual bool operator== (const Transform &obj) const {
+        TransformTempl<WORLDS, V>& obj2 = (TransformTempl<WORLDS, V>&) obj;
+        for (int w = 0; w < WORLDS; w++) {
+            if (!(r[w] == obj2.r[w])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     virtual ~TransformTempl() {};
@@ -3065,12 +3134,62 @@ void testOperations() {
     testAll<3, uint64_t>(64, 3);
 }
 
+void testHash() {
+    HashSet<Transform>set(20);
+    std::string dataA[] = {
+        "2221002020222",
+        "0201111111111",
+        "2222222222111",
+        "1100010212112",
+        "0001001010100",
+        "0000021102222",
+        "0010100200200",
+        "0001021222222",
+        "0010100200222",
+        "0000000000001"
+    };
+    Transform * img = text2source(10, dataA);
+    cout << "img " << set.addIfAbsent(img) << " " << true << endl;
+    cout << "img " << set.addIfAbsent(img) << " " << false << endl;
+
+    NotBackground<1, uint16_t> *mono = memory.allocate<NotBackground<1, uint16_t> >();
+    mono->setData(img);
+    mono->recalc(0);
+    cout << "mono " << set.addIfAbsent(mono) << " " << true << endl;
+    cout << "mono " << set.addIfAbsent(mono) << " " << false << endl;
+
+    CycleDown<1, uint16_t> *down1 = memory.allocate<CycleDown<1, uint16_t> >();
+    down1->setData(mono);
+    down1->recalc(0);
+    CycleUp<1, uint16_t> *up1 = memory.allocate<CycleUp<1, uint16_t> >();
+    up1->setData(down1);
+    up1->recalc(0);
+
+    CycleUp<1, uint16_t> *up2 = memory.allocate<CycleUp<1, uint16_t> >();
+    up2->setData(mono);
+    up2->recalc(0);
+    CycleDown<1, uint16_t> *down2 = memory.allocate<CycleDown<1, uint16_t> >();
+    down2->setData(up2);
+    down2->recalc(0);
+
+    cout << "down1 " << set.addIfAbsent(down1) << " " << true << endl;
+    cout << "up1 " << set.addIfAbsent(up1) << " " << false << endl;
+    cout << "down1 " << set.addIfAbsent(down1) << " " << false << endl;
+    cout << "up1 " << set.addIfAbsent(up1) << " " << false << endl;
+    cout << "up2 " << set.addIfAbsent(up2) << " " << true << endl;
+    cout << "down2 " << set.addIfAbsent(down2) << " " << false << endl;
+    cout << "up2 " << set.addIfAbsent(up2) << " " << false << endl;
+    cout << "down2 " << set.addIfAbsent(down2) << " " << false << endl;
+    cout << "count " << set.getCount() << endl;
+}
+
 int main() {
     clock_t begin = clock();
 
-    testTask();
-    test2();
-    testOperations();
+    //testTask();
+    //test2();
+    //testOperations();
+    testHash();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
