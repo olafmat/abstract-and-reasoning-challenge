@@ -11,7 +11,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -395,7 +395,7 @@ template<typename R> R* nullifyIfEmpty(R* map, int height, MemState memState) {
 };
 
 template<typename R> R inline rangeMask(int x1, int x2) {
-    return (R)((((uint64_t) 1) << x2) - (((uint64_t) 1) << x1));
+    return (R)((x2 < 64 ? (((uint64_t) 1) << x2) : (uint64_t)0) - (((uint64_t) 1) << x1));
 };
 
 template<typename R> R* copyRect(const R* a, const R* b, const Rect where, int height) {
@@ -722,7 +722,7 @@ template<typename R> struct Image: public Bitmap<R> {
                     }
                 }
                 if (found != 1) {
-                    cout << endl << "ERROR " << found << endl;
+                    cout << endl << "ERROR " << (int)x << "," << (int)y << " found=" << found << endl;
                 }
             }
             cout << endl;
@@ -2684,6 +2684,8 @@ void test2() {
     (memory.allocate<Corners3x3<1, test_t> >())->print(0);
     (memory.allocate<Horizontal3x3<1, test_t> >())->print(0);
     (memory.allocate<Vertical3x3<1, test_t> >())->print(0);
+
+    memory.clear();
 }
 
 
@@ -2786,7 +2788,6 @@ public:
                 present[c] = true;
             }
         }
-
         Image<R> *img = memory.allocate<Image<R> >();
         img->prepare(width, height);
 
@@ -2794,7 +2795,7 @@ public:
         uint16_t colors = 0;
         uint16_t mask = 1;
         for (int c = 0; c < COLORS; c++) {
-            if (present[mask]) {
+            if (present[c]) {
                 bitmaps[c] = memory.allocate<R>(height);
                 memset(bitmaps[c], 0, height * sizeof(R));
                 colors |= mask;
@@ -2802,12 +2803,15 @@ public:
 
             mask <<= 1;
         }
+        img->colors = colors;
 
         for (int y = 0; y < height; y++) {
             const std::vector<JsonNode*>& row = json[y]->getChildren();
+            R mask2 = 1;
             for (int x = 0; x < width; x++) {
                 int c = ((JsonValue*)row[x])->pixel;
-                bitmaps[c][y] |= (((R) 1) << x);
+                bitmaps[c][y] |= mask2;
+                mask2 <<= 1;
             }
         }
 
@@ -2832,6 +2836,7 @@ public:
     }
 
     TaskParameterized<WORLDS, R>(JsonArray* json, bool loadSolutions) {
+        json->print();
         input = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0));
         output = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1));
         testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
@@ -2932,6 +2937,7 @@ Task* readTask(std::string path, bool loadSolutions) {
     int maxSize = json->getMaxSize();
     cout << "max size " << maxSize << endl;
     int trainSize = json->getChildren()[0]->getChildren()[0]->getChildren().size();
+    cout << "train size " << trainSize << endl;
 
     Task *task = NULL;
     switch(trainSize) {
@@ -3039,6 +3045,7 @@ void testTask() {
     cout << task->getOutputString("3ac3eb23");
     delete task1;
     delete task;
+    memory.clear();
 }
 
 void testOperations() {
@@ -3051,11 +3058,11 @@ void testOperations() {
     testAll<3, uint32_t>(25, 11);
     testAll<3, uint32_t>(11, 25);
     testAll<3, uint32_t>(32, 3);
-/*
+
     testAll<3, uint32_t>(30, 30);
     testAll<3, uint64_t>(40, 11);
     testAll<3, uint64_t>(11, 40);
-    testAll<3, uint64_t>(64, 3);*/
+    testAll<3, uint64_t>(64, 3);
 }
 
 int main() {
@@ -3063,7 +3070,7 @@ int main() {
 
     testTask();
     test2();
-    //testOperations();
+    testOperations();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
