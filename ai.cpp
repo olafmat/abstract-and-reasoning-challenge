@@ -11,7 +11,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -497,7 +497,7 @@ template<typename R> struct Bitmap: public Value {
                 cout << (bitmap[y] & (1ll << x) ? 'X' : '.');
             }
             if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
-                cout << endl << "ERROR too broad " << (int)this->width << ' ' << bitmap[y] << ' ' << y << endl;
+                cout << endl << "ERROR too broad " << (int)this->width << ' ' << (uint64_t)bitmap[y] << ' ' << (int)y << endl;
             }
             cout << endl;
         }
@@ -683,10 +683,11 @@ template<typename R> struct Image: public Bitmap<R> {
         return colorTables.guess[colors];
     }
 
-    void prepare(num_t width, num_t height) {
+    R* prepare(num_t width, num_t height) {
         this->width = width;
         this->height = height;
         bitmaps = memory.allocate<R>(0);
+        return bitmaps;
     }
 
     void createBackground() {
@@ -2319,7 +2320,6 @@ Transform * text2source(int height, const std::string* arr) {
     }
 
     if (width <= 8) {
-        cout << "width " << width << endl;
         Source<1, Image<uint8_t> > *res = memory.allocate<Source<1, Image<uint8_t> > >();
         res->setData(0, text2image<uint8_t> (width, height, arr));
         return res;
@@ -2402,9 +2402,9 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
         col_t col = rand() % (COLORS + 1) - 1;
         new (mono + world) Mono<R>();
         if (rand() % 10 != 0) {
-            mono[world].prepare(width, height, col);
+            R* dest = mono[world].prepare(width, height, col);
             R* bitmap = randomBitmap<R>(width, height);
-            memcpy(mono[world].bitmap, bitmap, height * sizeof(R));
+            memcpy(dest, bitmap, height * sizeof(R));
         } else {
             mono[world].prepareEmpty(width, height, col);
         }
@@ -3061,15 +3061,17 @@ void testOperations() {
 int main() {
     clock_t begin = clock();
 
-    //testTask();
-    //test2();
-    testOperations();
+    testTask();
+    test2();
+    //testOperations();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
     memory.print();
     cout << "Time " << elapsed << endl;
-    cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
+    #ifdef DEBUG
+        cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
+    #endif
     cout << "sizeof(Mono<uint32_t>)=" << sizeof(Mono<uint32_t>) << endl;
     cout << "sizeof(Image<uint32_t>)=" << sizeof(Image<uint32_t>) << endl;
     return 0;
