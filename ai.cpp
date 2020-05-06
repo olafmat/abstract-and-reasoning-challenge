@@ -957,8 +957,12 @@ public:
     TransformTempl<WORLDS, V>* next;
     V r[WORLDS];
 
-    virtual bool isPossible(const V* target) const {
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, V>* target) const {
         return false;
+    }
+
+    virtual void setAllData(const V* r) {
+        cout << "setAllData called not for Source" << endl;
     }
 
     void recalcAll() {
@@ -1010,14 +1014,14 @@ public:
         this->r[world] = *r;
     }
 
-    void setAllData(const V* r) {
+    virtual void setAllData(const V* r) {
         for (int world = 0; world < WORLDS; world++) {
             setData(world, r);
         }
     }
 
     virtual void recalc(int world) {
-    } 
+    }
 
     virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
         calculated.insert(this);
@@ -1094,8 +1098,12 @@ public:
 
 template<int WORLDS, typename R> class OverlayImage: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
 public:
-    virtual bool isPossible(const Image<R>* target) const {
-        return isSameSize<WORLDS, Image<R> >(this->s1->r, target);
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+        return isSameSize<WORLDS, Image<R> >(this->s1->r, target->r);
+    }
+
+    virtual bool isReasonable() const {
+        return this->s1 != this->s2;
     }
 
     virtual void recalc(int world) {
@@ -1135,7 +1143,7 @@ public:
         }
         res.colors = colors;
         res.createBackground();
-    } 
+    }
 
     static OverlayImage<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
         OverlayImage<WORLDS, R> *obj = memory.allocate<OverlayImage<WORLDS, R> >();
@@ -1148,11 +1156,15 @@ public:
 
 template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
 public:
-    virtual bool isPossible(const Image<R>* target) const {
-        return isSameSize<WORLDS, Image<R> >(this->s1->r, target);
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+        return isSameSize<WORLDS, Image<R> >(this->s1->r, target->r);
     }
 
     virtual bool isReasonable() const {
+        if (this->s1 == this->s2) {
+            return false;
+        }
+
         for (int world = 0; world < WORLDS; world++) {
             const Image<R>& c2 = this->s2->r[world];
             Rect c1Rect = this->s1->r[world].getRect();
@@ -1233,25 +1245,35 @@ public:
 
 template<int WORLDS, typename R> class ReplaceColor: public Transform3<WORLDS, Image<R>, Image<R>, Col, Col> {
 public:
-    virtual bool isPossible(const Image<R>* target) const {
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
         const Image<R>* imgs = this->s1->r;
-        if (!isSameSize<WORLDS, Image<R> >(imgs, target)) {
+        if (!isSameSize<WORLDS, Image<R> >(imgs, target->r)) {
             return false;
+        }
+        const Col *c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const col_t col2 = c2[world];
+            if (imgs[world].isColor(col2)) {
+                return false;
+            }
         }
         const Col *c3 = this->s3->r;
         for (int world = 0; world < WORLDS; world++) {
             const col_t col3 = c3[world];
-            if (!imgs[world].isColor(col3)) {
-                return false;
+            if (imgs[world].isColor(col3)) {
+                return true;
             }
         }
-        return true;
+        return false;
     }
 
     virtual bool isReasonable() const {
-        const Image<R>* c1 = this->s1->r;
         const Col *c2 = this->s2->r;
         const Col *c3 = this->s3->r;
+        if (c2 == c3) {
+            return false;
+        }
+        const Image<R>* c1 = this->s1->r;
         for (int world = 0; world < WORLDS; world++) {
             const col_t col2 = c2[world];
             const col_t col3 = c3[world];
@@ -2748,16 +2770,16 @@ template<int WORLDS> Rect* randomRect(int width, int height) {
 }
 
 template<int WORLDS, typename R> struct DataLinks {
-    Source<WORLDS, Image<R> >* img1;
-    Source<WORLDS, Image<R> >* img2;
-    Source<WORLDS, Mono<R> >* mono1;
-    Source<WORLDS, Mono<R> >* mono2;
-    Source<WORLDS, Num>* n1;
-    Source<WORLDS, Num>* n2;
-    Source<WORLDS, Col>* c1;
-    Source<WORLDS, Col>* c2;
-    Source<WORLDS, Rect>* r1;
-    Source<WORLDS, Rect>* r2;
+    TransformTempl<WORLDS, Image<R> >* img1;
+    TransformTempl<WORLDS, Image<R> >* img2;
+    TransformTempl<WORLDS, Mono<R> >* mono1;
+    TransformTempl<WORLDS, Mono<R> >* mono2;
+    TransformTempl<WORLDS, Num>* n1;
+    TransformTempl<WORLDS, Num>* n2;
+    TransformTempl<WORLDS, Col>* c1;
+    TransformTempl<WORLDS, Col>* c2;
+    TransformTempl<WORLDS, Rect>* r1;
+    TransformTempl<WORLDS, Rect>* r2;
 };
 
 template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(DataLinks<WORLDS, R> &data), int width, int height) {
@@ -3075,56 +3097,33 @@ struct JsonValue: public JsonNode {
 };
 
 template<class T> class Queue {
+public:
     T* first;
-    T** last;
+    T* last;
     #ifdef DEBUG
         int size;
     #endif
 
-public:
     Queue():
         first(NULL),
-        last(&this->first) {
+        last(NULL) {
         #ifdef DEBUG
             size = 0;
         #endif
     }
 
     void add(T* item) {
-        *last = item;
-        last = &item->next;
+        if (last) {
+            last->next = item;
+            last = item;
+        } else {
+            first = last = item;
+        }
+        item->next = NULL;
         #ifdef DEBUG
             size++;
         #endif
     }
-
-    void forEachUnused(T*& target, void (*action)()) {
-        if (!target) {
-            target = first;
-            if (!target) {
-                return;
-            }
-            action();
-        }
-        while (target->next) {
-            target = target->next;
-            action();
-        }
-    }
-
-    void forEach(T*& target, void (*action)()) {
-        target = first;
-        while (target) {
-            action();
-            target = target->next;
-        }
-    }
-
-    #ifdef DEBUG
-        int getSize() const {
-            return this->size;
-        }
-    #endif
 };
 
 class Task {
@@ -3142,6 +3141,18 @@ public:
     virtual ~Task() {
     }
 };
+
+#define forEach(V, var, queue) \
+    for (TransformTempl<WORLDS, V>* var = queue->first, *var##_last = queue->last; var && var != var##_last->next; var = var->next)
+
+#define newObject(Type, queue, V, ...) { \
+            const MemState save = memory.save(); \
+            Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
+            obj->setData(__VA_ARGS__); \
+            if (!obj->isReasonable() || !addObject< V >(queue, obj)) { \
+                memory.restore(save); \
+            }; \
+        }
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
 public:
@@ -3242,11 +3253,11 @@ public:
         #endif
         queue->add(obj);
 
-        for (int world = 0; world < WORLDS; world++) {
+        /*for (int world = 0; world < WORLDS; world++) {
             cout << "World " << world << endl;
             obj->print(world);
         }
-        cout << endl;
+        cout << endl;*/
         return true;
     }
 
@@ -3275,17 +3286,14 @@ public:
         memory.print();
         addObject<Image<R> >(imageQueue, input);
 
-        BoundsImage<WORLDS, R> *bounds = memory.allocate<BoundsImage<WORLDS, R> >();
-        bounds->setData(input);
-        addObject<Rect>(rectQueue, bounds);
+        BoundsImage<WORLDS, R> *bounds = (BoundsImage<WORLDS, R> *)memory.allocate(0);
+        newObject(BoundsImage, rectQueue, Rect, input);
 
-        RectWidth<WORLDS, R> *width = memory.allocate<RectWidth<WORLDS, R> >();
-        width->setData(bounds);
-        addObject<Num>(numQueue, width);
+        RectWidth<WORLDS, R> *width = (RectWidth<WORLDS, R> *)memory.allocate(0);
+        newObject(RectWidth, numQueue, Num, bounds);
 
-        RectHeight<WORLDS, R> *height = memory.allocate<RectHeight<WORLDS, R> >();
-        height->setData(bounds);
-        addObject<Num>(numQueue, height);
+        RectHeight<WORLDS, R> *height = (RectHeight<WORLDS, R> *)memory.allocate(0);
+        newObject(RectHeight, numQueue, Num, bounds);
 
         addConstant<Bool, bool>(boolQueue, false);
         addConstant<Bool, bool>(boolQueue, true);
@@ -3295,46 +3303,16 @@ public:
             nums[n] = addConstant<Num, num_t>(numQueue, n);
         }
         for (num_t n = 1; n <= 6; n++) {
-            cout << "divideLW" << (int)n << endl;
-            DivideL<WORLDS, R> *divideLW = memory.allocate<DivideL<WORLDS, R> >();
-            divideLW->setData(width, nums[n]);
-            addObject<Num>(numQueue, divideLW);
-
-            cout << "divideRW" << (int)n << endl;
-            DivideR<WORLDS, R> *divideRW = memory.allocate<DivideR<WORLDS, R> >();
-            divideRW->setData(width, nums[n]);
-            addObject<Num>(numQueue, divideRW);
-
-            cout << "minusW" << (int)n << endl;
-            Minus<WORLDS, R> *minusW = memory.allocate<Minus<WORLDS, R> >();
-            minusW->setData(width, nums[n]);
-            addObject<Num>(numQueue, minusW);
-
-            cout << "divideLH" << (int)n << endl;
-            DivideL<WORLDS, R> *divideLH = memory.allocate<DivideL<WORLDS, R> >();
-            divideLH->setData(height, nums[n]);
-            addObject<Num>(numQueue, divideLH);
-
-            cout << "divideRH" << (int)n << endl;
-            DivideR<WORLDS, R> *divideRH = memory.allocate<DivideR<WORLDS, R> >();
-            divideRH->setData(height, nums[n]);
-            addObject<Num>(numQueue, divideRH);
-
-            cout << "minusH" << (int)n << endl;
-            Minus<WORLDS, R> *minusH = memory.allocate<Minus<WORLDS, R> >();
-            minusH->setData(height, nums[n]);
-            addObject<Num>(numQueue, minusH);
+            newObject(DivideL, numQueue, Num, width, nums[n]);
+            newObject(DivideR, numQueue, Num, width, nums[n]);
+            newObject(Minus, numQueue, Num, width, nums[n]);
+            newObject(DivideL, numQueue, Num, height, nums[n]);
+            newObject(DivideR, numQueue, Num, height, nums[n]);
+            newObject(Minus, numQueue, Num, height, nums[n]);
         }
 
-        cout << "minColor" << endl;
-        MinColor<WORLDS, R> *minColor = memory.allocate<MinColor<WORLDS, R> >();
-        minColor->setData(input);
-        addObject<Col>(colQueue, minColor);
-
-        cout << "maxColor" << endl;
-        MaxColor<WORLDS, R> *maxColor = memory.allocate<MaxColor<WORLDS, R> >();
-        maxColor->setData(input);
-        addObject<Col>(colQueue, maxColor);
+        newObject(MinColor, colQueue, Col, input);
+        newObject(MaxColor, colQueue, Col, input);
 
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
@@ -3352,16 +3330,77 @@ public:
         addObject(monoQueue, memory.allocate<Corners3x3<WORLDS, R> >());
         addObject(monoQueue, memory.allocate<Horizontal3x3<WORLDS, R> >());
         addObject(monoQueue, memory.allocate<Vertical3x3<WORLDS, R> >());
+        printQueues();
     }
 
-    void printQueues() const {
-        cout << "bool " << boolQueue->getSize() << endl;
-        cout << "num " << numQueue->getSize() << endl;
-        cout << "col " << colQueue->getSize() << endl;
-        cout << "pos " << posQueue->getSize() << endl;
-        cout << "rect " << rectQueue->getSize() << endl;
-        cout << "mono " << monoQueue->getSize() << endl;
-        cout << "image " << imageQueue->getSize() << endl;
+    void generate() {
+        forEach(Image<R>, img1, imageQueue) {
+            newObject(NotBackground, monoQueue, Mono<R>, img1);
+            newObject(BoundsImage, rectQueue, Rect, img1);
+            newObject(MinColor, colQueue, Col, img1);
+            newObject(MaxColor, colQueue, Col, img1);
+            forEach(Image<R>, img2, imageQueue) {
+                newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
+                forEach(Rect, rect, rectQueue) {
+                    newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
+                }
+            }
+            forEach(Col, col, colQueue) {
+                newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
+                forEach(Col, col2, colQueue) {
+                    newObject(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
+                }
+            }
+        }
+        forEach(Mono<R>, mono, monoQueue) {
+            newObject(BoundsMono, rectQueue, Rect, mono);
+            newObject(Negative, monoQueue, Mono<R>, mono);
+            newObject(Dilation, monoQueue, Mono<R>, mono);
+            newObject(Dilation2, monoQueue, Mono<R>, mono);
+            newObject(Erosion, monoQueue, Mono<R>, mono);
+            newObject(HorizontalFlip, monoQueue, Mono<R>, mono);
+            newObject(VerticalFlip, monoQueue, Mono<R>, mono);
+            newObject(RotateLeft, monoQueue, Mono<R>, mono);
+            newObject(RotateRight, monoQueue, Mono<R>, mono);
+            newObject(Rotate180, monoQueue, Mono<R>, mono);
+            newObject(CycleDown, monoQueue, Mono<R>, mono);
+            newObject(CycleUp, monoQueue, Mono<R>, mono);
+            newObject(CycleLeft, monoQueue, Mono<R>, mono);
+            newObject(CycleRight, monoQueue, Mono<R>, mono);
+            newObject(MoveDown, monoQueue, Mono<R>, mono);
+            newObject(MoveUp, monoQueue, Mono<R>, mono);
+            newObject(MoveLeft, monoQueue, Mono<R>, mono);
+            newObject(MoveRight, monoQueue, Mono<R>, mono);
+            newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
+            newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
+            newObject(LineDown, monoQueue, Mono<R>, mono);
+            newObject(LineRightDown, monoQueue, Mono<R>, mono);
+            newObject(IsolatedHV, monoQueue, Mono<R>, mono);
+            newObject(Isolated, monoQueue, Mono<R>, mono);
+            newObject(BaloonsDown, monoQueue, Mono<R>, mono);
+            newObject(FindSquare3x3, monoQueue, Mono<R>, mono);
+            newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
+            newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
+            newObject(FindCross3x3, monoQueue, Mono<R>, mono);
+            newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
+            newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
+            newObject(TrimBlack, monoQueue, Mono<R>, mono);
+        }
+        forEach(Rect, rect, rectQueue) {
+            newObject(RectWidth, numQueue, Num, rect);
+            newObject(RectHeight, numQueue, Num, rect);
+            forEach(Col, col, colQueue) {
+                newObject(ConstImage, imageQueue, Image<R>, rect, col);
+            }
+        }
+        forEach(Num, num1, numQueue) {
+            forEach(Num, num2, numQueue) {
+                newObject(Minus, numQueue, Num, num1, num2);
+                newObject(DivideL, numQueue, Num, num1, num2);
+                newObject(DivideR, numQueue, Num, num1, num2);
+            }
+        }
+        printQueues();
     }
 
     virtual void solve() {
@@ -3375,9 +3414,21 @@ public:
 
         set = memory.allocate<HashSet<Transform> >();
         addConstants();
+        for (int g = 0; g < 5; g++) {
+            cout << "Generation " << g << endl;
+            generate();
+        }
+    }
 
-
-
+    void printQueues() const {
+        cout << "bool " << boolQueue->size << endl;
+        cout << "num " << numQueue->size << endl;
+        cout << "col " << colQueue->size << endl;
+        cout << "pos " << posQueue->size << endl;
+        cout << "rect " << rectQueue->size << endl;
+        cout << "mono " << monoQueue->size << endl;
+        cout << "image " << imageQueue->size << endl;
+        memory.print();
     }
 
     virtual void print() const {
