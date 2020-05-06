@@ -119,7 +119,7 @@ public:
     }
 };
 
-MemPool memory(14L << 30);
+MemPool memory(15L << 30);
 
 template<class T> class HashSet {
     int bits;
@@ -956,6 +956,12 @@ public:
         }
     }
 
+    void verify() {
+        for (int world = 0; world < WORLDS; world++) {
+            this->r[world].verify();
+        };
+    }
+
     virtual long hash() const {
         long h = 0;
         for (int w = 0; w < WORLDS; w++) {
@@ -1013,8 +1019,8 @@ template<int WORLDS, class V, class S1> class Transform1: public TransformTempl<
 public:
     TransformTempl<WORLDS, S1> *s1;
 
-    void setData(Transform *source) {
-        this->s1 = (TransformTempl<WORLDS, S1>*)(source);
+    void setData(TransformTempl<WORLDS, S1>* source) {
+        this->s1 = source;
     }
 
     virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
@@ -1033,9 +1039,9 @@ public:
     TransformTempl<WORLDS, S1> *s1;
     TransformTempl<WORLDS, S2> *s2;
 
-    void setData(Transform *s1, Transform *s2) {
-        this->s1 = (TransformTempl<WORLDS, S1>*)(s1);
-        this->s2 = (TransformTempl<WORLDS, S2>*)(s2);
+    void setData(TransformTempl<WORLDS, S1>* s1, TransformTempl<WORLDS, S2>* s2) {
+        this->s1 = s1;
+        this->s2 = s2;
     }
 
     virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
@@ -1056,10 +1062,10 @@ public:
     TransformTempl<WORLDS, S2> *s2;
     TransformTempl<WORLDS, S3> *s3;
 
-    void setData(Transform *s1, Transform *s2, Transform *s3) {
-        this->s1 = (TransformTempl<WORLDS, S1>*)(s1);
-        this->s2 = (TransformTempl<WORLDS, S2>*)(s2);
-        this->s3 = (TransformTempl<WORLDS, S3>*)(s3);
+    void setData(TransformTempl<WORLDS, S1>* s1, TransformTempl<WORLDS, S2>* s2, TransformTempl<WORLDS, S3>* s3) {
+        this->s1 = s1;
+        this->s2 = s2;
+        this->s3 = s3;
     }
 
     virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
@@ -2391,6 +2397,73 @@ public:
     virtual ~ConstImage() {};
 };
 
+template<int WORLDS, typename R> class BoundsImage: public Transform1<WORLDS, Rect, Image<R> > {
+public:
+    virtual void recalc(int world) {
+        this->r[world] = this->s1->r[world].getRect();
+    }
+
+    static BoundsImage<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        BoundsImage<WORLDS, R> *obj = memory.allocate<BoundsImage<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~BoundsImage() {};
+};
+
+template<int WORLDS, typename R> class BoundsMono: public Transform1<WORLDS, Rect, Mono<R> > {
+public:
+    virtual void recalc(int world) {
+        this->r[world] = this->s1->r[world].getRect();
+    }
+
+    static BoundsMono<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        BoundsMono<WORLDS, R> *obj = memory.allocate<BoundsMono<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~BoundsMono() {};
+};
+
+template<int WORLDS, typename R> class RectWidth: public Transform1<WORLDS, Num, Rect > {
+public:
+    virtual bool isReasonable() const {
+        return true;
+    }
+
+    virtual void recalc(int world) {
+        this->r[world].v = this->s1->r[world].width();
+    }
+
+    static RectWidth<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        RectWidth<WORLDS, R> *obj = memory.allocate<RectWidth<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectWidth() {};
+};
+
+template<int WORLDS, typename R> class RectHeight: public Transform1<WORLDS, Num, Rect > {
+public:
+    virtual bool isReasonable() const {
+        return true;
+    }
+
+    virtual void recalc(int world) {
+        this->r[world].v = this->s1->r[world].height();
+    }
+
+    static RectHeight<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        RectHeight<WORLDS, R> *obj = memory.allocate<RectHeight<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectHeight() {};
+};
 
 
 template<typename R> Image<R>* text2image(int width, int height, const std::string arr[]) {
@@ -2597,16 +2670,6 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         T* oper = create(d);
         for (int world = 0; world < WORLDS; world++) {
             oper->Transform::recalcWithAncestors(world);
-            if (dynamic_cast<Bitmap<R> *>(&(oper->r[world])) != NULL &&
-                dynamic_cast<TrimBlack<WORLDS, R>*>(oper) == NULL &&
-                dynamic_cast<ConstImage<WORLDS, R>*>(oper) == NULL) {
-                Rect rect = dynamic_cast<Bitmap<R> *>(&(oper->r[world]))->getRect();
-                if (rect.width() == 0 || rect.height() == 0) {
-                    rect.print();
-                    cout << "ERROR empty rect" << endl;
-                    return false;
-                }
-            }
             if (!oper->r[world].verify()) {
                 cout << "ERROR " << world << endl;
                 //oper->r[world].print();
@@ -2631,9 +2694,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 #define TEST_FIG(Oper) {\
         cout << #Oper << endl; \
         Oper<WORLDS, R> *oper = memory.allocate<Oper<WORLDS, R> >(); \
-        for (int world = 0; world < WORLDS; world++) { \
-            oper->r[world].verify(); \
-        }; \
+        oper->verify(); \
     }
 
 template<int WORLDS, typename R> void testAll(int width, int height) {
@@ -2675,6 +2736,10 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(CompleteSquare2x2)
     TEST(TrimBlack)
     TEST(ConstImage)
+    TEST(BoundsImage)
+    TEST(BoundsMono)
+    TEST(RectWidth)
+    TEST(RectHeight)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -2703,7 +2768,7 @@ void test2() {
         "0010100200222",
         "0000000000001"
     };
-    Transform * a = text2source(10, dataA);
+    TransformTempl<1, Image<uint16_t> > * a = (TransformTempl<1, Image<uint16_t> >*) text2source(10, dataA);
     a->print(0);
     std::string dataB[] = {
         "0100101000001", 
@@ -2717,7 +2782,7 @@ void test2() {
         "0101000010001",
         "1020022022200"
     };
-    Transform * b = text2source(10, dataB);
+    TransformTempl<1, Image<uint16_t> > * b = (TransformTempl<1, Image<uint16_t> >*) text2source(10, dataB);
     Col *col1 = memory.allocate<Col>();
     col1->v = 4;
     Source<1, Col> * sc1 = memory.allocate<Source<1, Col> >();
@@ -3016,10 +3081,89 @@ public:
         }
     }
 
-    virtual void solve() {
-        set = memory.allocate<HashSet<Transform> >();
-        // addObject(input);
+    template<class T>bool addObject(Queue<TransformTempl<WORLDS, T> >* queue, TransformTempl<WORLDS, T> *obj) {
+        obj->recalcAll();
+        if (!set->addIfAbsent(obj)) {
+            return false;
+        }
+        #ifdef DEBUG
+            obj->verify();
+        #endif
+        queue->add(obj);
+        return true;
+    }
 
+    uint16_t getUsedColors() const {
+        uint16_t colors = 1;
+        for (int world = 0; world < WORLDS; world++) {
+            colors |= input->r[world].colors;
+            colors |= output->r[world].colors;
+        }
+        for (int i = 0; i < testSize; i++) {
+            colors |= testInput[i]->colors;
+        }
+        return colors;
+    }
+
+    template<class T, typename V>void addConstant(Queue<TransformTempl<WORLDS, T> > *queue, V value) {
+        T* b1 = memory.allocate<T>();
+        b1->v = value;
+        Source<WORLDS, T>* b2 = memory.allocate<Source<WORLDS, T> >();
+        b2->setAllData(b1);
+        addObject<T>(queue, b2);
+    }
+
+    void addConstants() {
+        addObject<Image<R> >(imageQueue, input);
+
+        BoundsImage<WORLDS, R> *bounds = memory.allocate<BoundsImage<WORLDS, R> >();
+        bounds->setData(input);
+        addObject<Rect>(rectQueue, bounds);
+
+        RectWidth<WORLDS, R> *width = memory.allocate<RectWidth<WORLDS, R> >();
+        width->setData(bounds);
+        addObject<Num>(numQueue, width);
+
+        RectHeight<WORLDS, R> *height = memory.allocate<RectHeight<WORLDS, R> >();
+        height->setData(bounds);
+        addObject<Num>(numQueue, height);
+
+        addConstant<Bool, bool>(boolQueue, false);
+        addConstant<Bool, bool>(boolQueue, true);
+
+        for (num_t n = 0; n <= 5; n++) {
+            addConstant<Num, num_t>(numQueue, n);
+        }
+
+        uint16_t colors = getUsedColors();
+        for (col_t c = 0; c < COLORS; c++) {
+            if (colors & 1) {
+                addConstant<Col, col_t>(colQueue, c);
+            }
+            colors >>= 1;
+        }
+
+        addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<EmptySquare3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Diamond3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Cross3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Skew3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Corners3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Horizontal3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Vertical3x3<WORLDS, R> >());
+    }
+
+    virtual void solve() {
+        boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
+        numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
+        colQueue = memory.allocate<Queue<TransformTempl<WORLDS, Col> > >();
+        posQueue = memory.allocate<Queue<TransformTempl<WORLDS, Pos> > >();
+        rectQueue = memory.allocate<Queue<TransformTempl<WORLDS, Rect> > >();
+        monoQueue = memory.allocate<Queue<TransformTempl<WORLDS, Mono<R> > > >();
+        imageQueue = memory.allocate<Queue<TransformTempl<WORLDS, Image<R> > > >();
+
+        set = memory.allocate<HashSet<Transform> >();
+        this->addConstants();
     }
 
     virtual void print() const {
@@ -3212,6 +3356,7 @@ void testTask() {
     Task *task1 = readTask("../ARC/data/training/3ac3eb23.json", false);
     Task *task = readTask("../ARC/data/training/3ac3eb23.json", true);
     task->print();
+    task->solve();
     cout << task1->getOutputString("3ac3eb23");
     cout << task->getOutputString("3ac3eb23");
     delete task1;
@@ -3250,7 +3395,7 @@ void testHash() {
         "0010100200222",
         "0000000000001"
     };
-    Transform * img = text2source(10, dataA);
+    TransformTempl<1, Image<uint16_t> > * img = (TransformTempl<1, Image<uint16_t> >*) text2source(10, dataA);
     cout << "img " << set.addIfAbsent(img) << " " << true << endl;
     cout << "img " << set.addIfAbsent(img) << " " << false << endl;
 
@@ -3290,8 +3435,8 @@ int main() {
 
     //testTask();
     //test2();
-    //testOperations();
-    testHash();
+    testOperations();
+    //testHash();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
