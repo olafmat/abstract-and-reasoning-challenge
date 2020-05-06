@@ -722,6 +722,7 @@ static struct ColorTables {
     int count[1 << COLORS];
     col_t guess[1 << COLORS];
     col_t first[1 << COLORS];
+    col_t last[1 << COLORS];
 
     ColorTables() {
         for (int colors = 0; colors < (1 << COLORS); colors++) {
@@ -741,6 +742,15 @@ static struct ColorTables {
                 }
             }
             first[colors] = f;
+
+            col_t l = -1;
+            for (col_t c = COLORS - 1; c >= 1; c--) {
+                if ((colors >> c) & 1) {
+                    l = c;
+                    break;
+                }
+            }
+            last[colors] = l;
 
             col_t col = 0;
             for (col_t c = 1; c < COLORS; c++) {
@@ -763,10 +773,11 @@ template<typename R> struct Image: public Bitmap<R> {
 
     #define forColors(img) \
         const R* bitmap = (img)->bitmaps; \
+        const num_t imgHeight = (img)->height; \
         for (uint16_t cols = (img)->colors; \
              cols; \
              cols &= (cols - 1), \
-             bitmap += (img)->height)
+             bitmap += imgHeight)
     #define currentColor colorTables.first[cols]
 
     #define isBitmap1 ((cols1 >> col) & (R)1)
@@ -2427,12 +2438,8 @@ public:
     virtual ~BoundsMono() {};
 };
 
-template<int WORLDS, typename R> class RectWidth: public Transform1<WORLDS, Num, Rect > {
+template<int WORLDS, typename R> class RectWidth: public Transform1<WORLDS, Num, Rect> {
 public:
-    virtual bool isReasonable() const {
-        return true;
-    }
-
     virtual void recalc(int world) {
         this->r[world].v = this->s1->r[world].width();
     }
@@ -2446,12 +2453,8 @@ public:
     virtual ~RectWidth() {};
 };
 
-template<int WORLDS, typename R> class RectHeight: public Transform1<WORLDS, Num, Rect > {
+template<int WORLDS, typename R> class RectHeight: public Transform1<WORLDS, Num, Rect> {
 public:
-    virtual bool isReasonable() const {
-        return true;
-    }
-
     virtual void recalc(int world) {
         this->r[world].v = this->s1->r[world].height();
     }
@@ -2463,6 +2466,120 @@ public:
     }
 
     virtual ~RectHeight() {};
+};
+
+template<int WORLDS, typename R> class Minus: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(int world) {
+        this->r[world].v = this->s1->r[world].v - this->s2->r[world].v;
+    }
+
+    static Minus<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        Minus<WORLDS, R> *obj = memory.allocate<Minus<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Minus() {};
+};
+
+template<int WORLDS, typename R> class DivideBase: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual bool isReasonable() const {
+        for (int world = 0; world < WORLDS; world++) {
+            if (this->s2->r[world].v == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+template<int WORLDS, typename R> class DivideL: public DivideBase<WORLDS, R> {
+public:
+    virtual void recalc(int world) {
+        num_t d = this->s2->r[world].v;
+        this->r[world].v = d ? this->s1->r[world].v / d : 0;
+    }
+
+    static DivideL<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        DivideL<WORLDS, R> *obj = memory.allocate<DivideL<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~DivideL() {};
+};
+
+template<int WORLDS, typename R> class DivideR: public DivideBase<WORLDS, R> {
+public:
+    virtual void recalc(int world) {
+        num_t d = this->s2->r[world].v;
+        this->r[world].v = d ? (this->s1->r[world].v + d - 1) / d : 0;
+    }
+
+    static DivideR<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        DivideR<WORLDS, R> *obj = memory.allocate<DivideR<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~DivideR() {};
+};
+
+template<int WORLDS, typename R> class MinColor: public Transform1<WORLDS, Col, Image<R> > {
+public:
+    virtual void recalc(int world) {
+        const Image<R> *img = &this->s1->r[world];
+        forColors(img) {
+            if (!currentColor) {
+                continue;
+            }
+            for (int y = 0; y < imgHeight; y++) {
+                if (bitmap[y] != (R)0) {
+                    this->r[world].v = currentColor;
+                    return;
+                }
+            }
+        }
+        this->r[world].v = 0;
+    }
+
+    static MinColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        MinColor<WORLDS, R> *obj = memory.allocate<MinColor<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~MinColor() {};
+};
+
+template<int WORLDS, typename R> class MaxColor: public Transform1<WORLDS, Col, Image<R> > {
+public:
+    virtual void recalc(int world) {
+        const Image<R> *img = &this->s1->r[world];
+        col_t col = 0;
+        forColors(img) {
+            if (!currentColor) {
+                continue;
+            }
+            for (int y = 0; y < imgHeight; y++) {
+                if (bitmap[y] != (R)0) {
+                    col = currentColor;
+                    break;
+                }
+            }
+        }
+        this->r[world].v = col;
+    }
+
+    static MaxColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        MaxColor<WORLDS, R> *obj = memory.allocate<MaxColor<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~MaxColor() {};
 };
 
 
@@ -2582,6 +2699,14 @@ template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
     return img;
 }
 
+template<int WORLDS> Num* randomNum() {
+    Num * num = memory.allocate<Num>(WORLDS);
+    for (int world = 0; world < WORLDS; world++) {
+        num[world].v = rand() % 30;
+    }
+    return num;
+}
+
 template<int WORLDS> Col* randomColor() {
     Col * col = memory.allocate<Col>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
@@ -2627,6 +2752,8 @@ template<int WORLDS, typename R> struct DataLinks {
     Source<WORLDS, Image<R> >* img2;
     Source<WORLDS, Mono<R> >* mono1;
     Source<WORLDS, Mono<R> >* mono2;
+    Source<WORLDS, Num>* n1;
+    Source<WORLDS, Num>* n2;
     Source<WORLDS, Col>* c1;
     Source<WORLDS, Col>* c2;
     Source<WORLDS, Rect>* r1;
@@ -2652,12 +2779,16 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
         d.mono2->setAllData(lmono2);
 
-        Col *lcol1 = memory.allocate<Col>();
-        lcol1 = randomColor<WORLDS>();
+        Num *lnum1 = randomNum<WORLDS>();
+        d.n1 = memory.allocate<Source<WORLDS, Num> >();
+        d.n1->setAllData(lnum1);
+        Num *lnum2 = randomNum<WORLDS>();
+        d.n2 = memory.allocate<Source<WORLDS, Num> >();
+        d.n2->setAllData(lnum2);
+        Col *lcol1 = randomColor<WORLDS>();
         d.c1 = memory.allocate<Source<WORLDS, Col> >();
         d.c1->setAllData(lcol1);
-        Col *lcol2 = memory.allocate<Col>();
-        lcol2 = randomColor<WORLDS>();
+        Col *lcol2 = randomColor<WORLDS>();
         d.c2 = memory.allocate<Source<WORLDS, Col> >();
         d.c2->setAllData(lcol2);
         Rect* lr1 = randomRect<WORLDS>(width, height);
@@ -2740,6 +2871,11 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(BoundsMono)
     TEST(RectWidth)
     TEST(RectHeight)
+    TEST(Minus)
+    TEST(DivideL)
+    TEST(DivideR)
+    TEST(MinColor)
+    TEST(MaxColor)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -2941,16 +3077,25 @@ struct JsonValue: public JsonNode {
 template<class T> class Queue {
     T* first;
     T** last;
+    #ifdef DEBUG
+        int size;
+    #endif
 
 public:
     Queue():
         first(NULL),
         last(&this->first) {
+        #ifdef DEBUG
+            size = 0;
+        #endif
     }
 
     void add(T* item) {
         *last = item;
         last = &item->next;
+        #ifdef DEBUG
+            size++;
+        #endif
     }
 
     void forEachUnused(T*& target, void (*action)()) {
@@ -2974,6 +3119,12 @@ public:
             target = target->next;
         }
     }
+
+    #ifdef DEBUG
+        int getSize() const {
+            return this->size;
+        }
+    #endif
 };
 
 class Task {
@@ -3090,6 +3241,12 @@ public:
             obj->verify();
         #endif
         queue->add(obj);
+
+        for (int world = 0; world < WORLDS; world++) {
+            cout << "World " << world << endl;
+            obj->print(world);
+        }
+        cout << endl;
         return true;
     }
 
@@ -3105,15 +3262,17 @@ public:
         return colors;
     }
 
-    template<class T, typename V>void addConstant(Queue<TransformTempl<WORLDS, T> > *queue, V value) {
+    template<class T, typename V> Source<WORLDS, T>* addConstant(Queue<TransformTempl<WORLDS, T> > *queue, V value) {
         T* b1 = memory.allocate<T>();
         b1->v = value;
         Source<WORLDS, T>* b2 = memory.allocate<Source<WORLDS, T> >();
         b2->setAllData(b1);
         addObject<T>(queue, b2);
+        return b2;
     }
 
     void addConstants() {
+        memory.print();
         addObject<Image<R> >(imageQueue, input);
 
         BoundsImage<WORLDS, R> *bounds = memory.allocate<BoundsImage<WORLDS, R> >();
@@ -3131,9 +3290,51 @@ public:
         addConstant<Bool, bool>(boolQueue, false);
         addConstant<Bool, bool>(boolQueue, true);
 
-        for (num_t n = 0; n <= 5; n++) {
-            addConstant<Num, num_t>(numQueue, n);
+        Source<WORLDS, Num> * nums[7];
+        for (num_t n = 0; n <= 6; n++) {
+            nums[n] = addConstant<Num, num_t>(numQueue, n);
         }
+        for (num_t n = 1; n <= 6; n++) {
+            cout << "divideLW" << (int)n << endl;
+            DivideL<WORLDS, R> *divideLW = memory.allocate<DivideL<WORLDS, R> >();
+            divideLW->setData(width, nums[n]);
+            addObject<Num>(numQueue, divideLW);
+
+            cout << "divideRW" << (int)n << endl;
+            DivideR<WORLDS, R> *divideRW = memory.allocate<DivideR<WORLDS, R> >();
+            divideRW->setData(width, nums[n]);
+            addObject<Num>(numQueue, divideRW);
+
+            cout << "minusW" << (int)n << endl;
+            Minus<WORLDS, R> *minusW = memory.allocate<Minus<WORLDS, R> >();
+            minusW->setData(width, nums[n]);
+            addObject<Num>(numQueue, minusW);
+
+            cout << "divideLH" << (int)n << endl;
+            DivideL<WORLDS, R> *divideLH = memory.allocate<DivideL<WORLDS, R> >();
+            divideLH->setData(height, nums[n]);
+            addObject<Num>(numQueue, divideLH);
+
+            cout << "divideRH" << (int)n << endl;
+            DivideR<WORLDS, R> *divideRH = memory.allocate<DivideR<WORLDS, R> >();
+            divideRH->setData(height, nums[n]);
+            addObject<Num>(numQueue, divideRH);
+
+            cout << "minusH" << (int)n << endl;
+            Minus<WORLDS, R> *minusH = memory.allocate<Minus<WORLDS, R> >();
+            minusH->setData(height, nums[n]);
+            addObject<Num>(numQueue, minusH);
+        }
+
+        cout << "minColor" << endl;
+        MinColor<WORLDS, R> *minColor = memory.allocate<MinColor<WORLDS, R> >();
+        minColor->setData(input);
+        addObject<Col>(colQueue, minColor);
+
+        cout << "maxColor" << endl;
+        MaxColor<WORLDS, R> *maxColor = memory.allocate<MaxColor<WORLDS, R> >();
+        maxColor->setData(input);
+        addObject<Col>(colQueue, maxColor);
 
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
@@ -3153,6 +3354,16 @@ public:
         addObject(monoQueue, memory.allocate<Vertical3x3<WORLDS, R> >());
     }
 
+    void printQueues() const {
+        cout << "bool " << boolQueue->getSize() << endl;
+        cout << "num " << numQueue->getSize() << endl;
+        cout << "col " << colQueue->getSize() << endl;
+        cout << "pos " << posQueue->getSize() << endl;
+        cout << "rect " << rectQueue->getSize() << endl;
+        cout << "mono " << monoQueue->getSize() << endl;
+        cout << "image " << imageQueue->getSize() << endl;
+    }
+
     virtual void solve() {
         boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
         numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
@@ -3163,7 +3374,10 @@ public:
         imageQueue = memory.allocate<Queue<TransformTempl<WORLDS, Image<R> > > >();
 
         set = memory.allocate<HashSet<Transform> >();
-        this->addConstants();
+        addConstants();
+
+
+
     }
 
     virtual void print() const {
@@ -3361,7 +3575,7 @@ void testTask() {
     cout << task->getOutputString("3ac3eb23");
     delete task1;
     delete task;
-    memory.clear();
+    //memory.clear();
 }
 
 void testOperations() {
@@ -3433,9 +3647,9 @@ void testHash() {
 int main() {
     clock_t begin = clock();
 
-    //testTask();
+    testTask();
     //test2();
-    testOperations();
+    //testOperations();
     //testHash();
 
     clock_t end = clock();
