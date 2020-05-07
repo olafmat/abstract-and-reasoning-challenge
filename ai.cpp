@@ -2515,11 +2515,13 @@ public:
     virtual ~Minus() {};
 };
 
-template<int WORLDS, typename R> class DivideBase: public Transform2<WORLDS, Num, Num, Num> {
+template<int WORLDS, typename R> class DivideBase: public Transform3<WORLDS, Num, Num, Num, Num> {
 public:
     virtual bool isReasonable() const {
         for (int world = 0; world < WORLDS; world++) {
-            if (this->s2->r[world].v == 0) {
+            num_t a = this->s2->r[world].v;
+            num_t b = this->s3->r[world].v;
+            if (a <= 0 || b < 0 || b >= a) {
                 return false;
             }
         }
@@ -2527,36 +2529,124 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class DivideL: public DivideBase<WORLDS, R> {
+template<int WORLDS, typename R> class DivideW: public Transform3<WORLDS, Rect, Rect, Num, Num> {
 public:
-    virtual void recalc(int world) {
-        num_t d = this->s2->r[world].v;
-        this->r[world].v = d ? this->s1->r[world].v / d : 0;
+    virtual bool isReasonable() const {
+        for (int world = 0; world < WORLDS; world++) {
+            num_t width = this->s1->r[world].width();
+            num_t a = this->s2->r[world].v;
+            num_t b = this->s3->r[world].v;
+            if (a <= 0 || b < 0 || b >= a || a + a >= width + 1 || (width % a != 0 && (width - 1) % a != 0 && (width + 1) % a != 0)) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    static DivideL<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
-        DivideL<WORLDS, R> *obj = memory.allocate<DivideL<WORLDS, R> >();
-        obj->setData(data.n1, data.n2);
+    virtual void recalc(int world) {
+        Rect rect = this->s1->r[world];
+        num_t width = rect.width();
+        num_t a = this->s2->r[world].v;
+        num_t b = this->s3->r[world].v;
+        num_t div = width / a * b;
+        num_t rem = width % a;
+        this->r[world].x1 = rect.x1 + ((rem == 1) ? div + 1 : div);
+        this->r[world].y1 = rect.y1;
+        this->r[world].x2 = rect.x1 + ((rem == a - 1) ? div - 1 : div);
+        this->r[world].y2 = rect.y2;
+    }
+
+    static DivideW<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        DivideW<WORLDS, R> *obj = memory.allocate<DivideW<WORLDS, R> >();
+        obj->setData(data.r1, data.n1, data.n2);
         return obj;
     }
 
-    virtual ~DivideL() {};
+    virtual ~DivideW() {};
 };
 
-template<int WORLDS, typename R> class DivideR: public DivideBase<WORLDS, R> {
+template<int WORLDS, typename R> class DivideH: public Transform3<WORLDS, Rect, Rect, Num, Num> {
 public:
-    virtual void recalc(int world) {
-        num_t d = this->s2->r[world].v;
-        this->r[world].v = d ? (this->s1->r[world].v + d - 1) / d : 0;
+    virtual bool isReasonable() const {
+        for (int world = 0; world < WORLDS; world++) {
+            num_t height = this->s1->r[world].height();
+            num_t a = this->s2->r[world].v;
+            num_t b = this->s3->r[world].v;
+            if (a <= 0 || b < 0 || b >= a || a + a >= height + 1 || (height % a != 0 && (height - 1) % a != 0 && (height + 1) % a != 0)) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    static DivideR<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
-        DivideR<WORLDS, R> *obj = memory.allocate<DivideR<WORLDS, R> >();
+    virtual void recalc(int world) {
+        Rect rect = this->s1->r[world];
+        num_t height = rect.height();
+        num_t a = this->s2->r[world].v;
+        num_t b = this->s3->r[world].v;
+        num_t div = height / a * b;
+        num_t rem = height % a;
+        this->r[world].x1 = rect.x1;
+        this->r[world].y1 = rect.y1 + ((rem == 1) ? div + 1 : div);
+        this->r[world].x2 = rect.x2;
+        this->r[world].y2 = rect.y1 + ((rem == a - 1) ? div - 1 : div);
+    }
+
+    static DivideH<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        DivideH<WORLDS, R> *obj = memory.allocate<DivideH<WORLDS, R> >();
+        obj->setData(data.r1, data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~DivideH() {};
+};
+
+template<int WORLDS, typename R> class PosXY: public Transform2<WORLDS, Pos, Num, Num> {
+public:
+    virtual bool isReasonable() const {
+        for (int world = 0; world < WORLDS; world++) {
+            if (this->s1->r[world].v < 0 || this->s2->r[world].v < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(int world) {
+        this->r[world].x = this->s1->r[world].v;
+        this->r[world].y = this->s2->r[world].v;
+    }
+
+    static PosXY<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        PosXY<WORLDS, R> *obj = memory.allocate<PosXY<WORLDS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
 
-    virtual ~DivideR() {};
+    virtual ~PosXY() {};
+};
+
+template<int WORLDS, typename R> class RectPosPos: public Transform2<WORLDS, Rect, Pos, Pos> {
+public:
+    virtual void recalc(int world) {
+        Rect &res = this->r[world];
+        num_t x1 = this->s1->r[world].x;
+        num_t y1 = this->s1->r[world].y;
+        num_t x2 = this->s2->r[world].x;
+        num_t y2 = this->s2->r[world].y;
+        res.x1 = min(x1, x2);
+        res.y1 = min(y1, y2);
+        res.x2 = max(x1, x2);
+        res.y2 = max(y1, y2);
+    }
+
+    static RectPosPos<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        RectPosPos<WORLDS, R> *obj = memory.allocate<RectPosPos<WORLDS, R> >();
+        obj->setData(data.p1, data.p2);
+        return obj;
+    }
+
+    virtual ~RectPosPos() {};
 };
 
 template<int WORLDS, typename R> class MinColor: public Transform1<WORLDS, Col, Image<R> > {
@@ -2688,7 +2778,7 @@ public:
         const Mono<R>* c1 = this->s1->r;
         const Pos* c2 = this->s2->r;
         for (int world = 0; world < WORLDS; world++) {
-            if (c2[world].x < 0 || c2[world].x >= c1[world].width || c2[world].y < 0 || c2[world].y > c1[world].height) {
+            if (c2[world].x < 0 || c2[world].x >= c1[world].width || c2[world].y < 0 || c2[world].y >= c1[world].height) {
                 return false;
             }
         }
@@ -2700,7 +2790,7 @@ public:
         const Pos c2 = this->s2->r[world];
         const int height = c1.height;
         const R bmask = bitmask<R>(c1.width);
-        R* c1Bitmap = c1.bitmap;
+        const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
             c1Bitmap = zeroMask<R>();
         }
@@ -2769,7 +2859,7 @@ public:
 
     static FloodFillPos<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
         FloodFillPos<WORLDS, R> *obj = memory.allocate<FloodFillPos<WORLDS, R> >();
-        obj->setData(data.mono1);
+        obj->setData(data.mono1, data.p1);
         return obj;
     }
 
@@ -2931,6 +3021,15 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
     return mono;
 }
 
+template<int WORLDS> Pos* randomPos(int width, int height) {
+    Pos *pos = memory.allocate<Pos>(WORLDS);
+    for (int world = 0; world < WORLDS; world++) {
+        pos[world].x = rand() % width;
+        pos[world].y = rand() % height;
+    }
+    return pos;
+}
+
 template<int WORLDS> Rect* randomRect(int width, int height) {
     Rect *r = memory.allocate<Rect>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
@@ -2949,8 +3048,11 @@ template<int WORLDS, typename R> struct DataLinks {
     TransformTempl<WORLDS, Mono<R> >* mono2;
     TransformTempl<WORLDS, Num>* n1;
     TransformTempl<WORLDS, Num>* n2;
+    TransformTempl<WORLDS, Num>* n3;
     TransformTempl<WORLDS, Col>* c1;
     TransformTempl<WORLDS, Col>* c2;
+    TransformTempl<WORLDS, Pos>* p1;
+    TransformTempl<WORLDS, Pos>* p2;
     TransformTempl<WORLDS, Rect>* r1;
     TransformTempl<WORLDS, Rect>* r2;
 };
@@ -2980,12 +3082,21 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         Num *lnum2 = randomNum<WORLDS>();
         d.n2 = memory.allocate<Source<WORLDS, Num> >();
         d.n2->setAllData(lnum2);
+        Num *lnum3 = randomNum<WORLDS>();
+        d.n3 = memory.allocate<Source<WORLDS, Num> >();
+        d.n3->setAllData(lnum3);
         Col *lcol1 = randomColor<WORLDS>();
         d.c1 = memory.allocate<Source<WORLDS, Col> >();
         d.c1->setAllData(lcol1);
         Col *lcol2 = randomColor<WORLDS>();
         d.c2 = memory.allocate<Source<WORLDS, Col> >();
         d.c2->setAllData(lcol2);
+        Pos *lpos1 = randomPos<WORLDS>(width, height);
+        d.p1 = memory.allocate<Source<WORLDS, Pos> >();
+        d.p1->setAllData(lpos1);
+        Pos *lpos2 = randomPos<WORLDS>(width, height);
+        d.p2 = memory.allocate<Source<WORLDS, Pos> >();
+        d.p2->setAllData(lpos2);
         Rect* lr1 = randomRect<WORLDS>(width, height);
         d.r1 = memory.allocate<Source<WORLDS, Rect> >();
         d.r1->setAllData(lr1);
@@ -3067,13 +3178,15 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(RectWidth)
     TEST(RectHeight)
     TEST(Minus)
-    TEST(DivideL)
-    TEST(DivideR)
+    TEST(DivideW)
+    TEST(DivideH)
     TEST(MinColor)
     TEST(MaxColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
-    //TEST(FloodFillPos)
+    TEST(FloodFillPos)
+    TEST(RectPosPos)
+    TEST(PosXY)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -3486,30 +3599,65 @@ public:
         memory.print();
         addObject<Image<R> >(imageQueue, input);
 
+        Source<WORLDS, Num> * nums[11];
+        for (num_t n = 0; n <= 10; n++) {
+            nums[n] = addConstant<Num, num_t>(numQueue, n);
+        }
+
         BoundsImage<WORLDS, R> *bounds = (BoundsImage<WORLDS, R> *)memory.allocate(0);
         newObject(BoundsImage, rectQueue, Rect, input);
 
         RectWidth<WORLDS, R> *width = (RectWidth<WORLDS, R> *)memory.allocate(0);
         newObject(RectWidth, numQueue, Num, bounds);
 
+        Minus<WORLDS, R> *width1 = (Minus<WORLDS, R> *)memory.allocate(0);
+        newObject(Minus, numQueue, Num, width, nums[1]);
+
         RectHeight<WORLDS, R> *height = (RectHeight<WORLDS, R> *)memory.allocate(0);
         newObject(RectHeight, numQueue, Num, bounds);
+
+        Minus<WORLDS, R> *height1 = (Minus<WORLDS, R> *)memory.allocate(0);
+        newObject(Minus, numQueue, Num, height, nums[1]);
 
         addConstant<Bool, bool>(boolQueue, false);
         addConstant<Bool, bool>(boolQueue, true);
 
-        Source<WORLDS, Num> * nums[7];
-        for (num_t n = 0; n <= 6; n++) {
-            nums[n] = addConstant<Num, num_t>(numQueue, n);
+        for (num_t a = 2; a <= 10; a++) {
+            for (num_t b = 0; b < a; b++) {
+                newObject(DivideW, rectQueue, Rect, bounds, nums[a], nums[b]);
+                newObject(DivideH, rectQueue, Rect, bounds, nums[a], nums[b]);
+            }
         }
-        for (num_t n = 1; n <= 6; n++) {
-            newObject(DivideL, numQueue, Num, width, nums[n]);
-            newObject(DivideR, numQueue, Num, width, nums[n]);
-            newObject(Minus, numQueue, Num, width, nums[n]);
-            newObject(DivideL, numQueue, Num, height, nums[n]);
-            newObject(DivideR, numQueue, Num, height, nums[n]);
-            newObject(Minus, numQueue, Num, height, nums[n]);
-        }
+
+        PosXY<WORLDS, R>* pos0_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, nums[0], nums[0]);
+        PosXY<WORLDS, R>* posW_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, width, height);
+        PosXY<WORLDS, R>* posW_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, width, nums[0]);
+        PosXY<WORLDS, R>* pos0_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, nums[0], height);
+        PosXY<WORLDS, R>* pos1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, nums[1], nums[0]);
+        PosXY<WORLDS, R>* posW1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, width1, nums[0]);
+        PosXY<WORLDS, R>* posW_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, width, nums[1]);
+        PosXY<WORLDS, R>* posW_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, width, height1);
+        PosXY<WORLDS, R>* posW1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, width1, height);
+        PosXY<WORLDS, R>* pos1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, nums[1], height);
+        PosXY<WORLDS, R>* pos0_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, nums[0], height1);
+        PosXY<WORLDS, R>* pos0_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        newObject(PosXY, posQueue, Pos, nums[0], nums[1]);
+
+        newObject(RectPosPos, rectQueue, Rect, pos0_0, posW_1);
+        newObject(RectPosPos, rectQueue, Rect, posW1_0, posW_H);
+        newObject(RectPosPos, rectQueue, Rect, pos0_H1, posW_H);
+        newObject(RectPosPos, rectQueue, Rect, pos0_0, pos1_H);
 
         newObject(MinColor, colQueue, Col, input);
         newObject(MaxColor, colQueue, Col, input);
@@ -3617,6 +3765,18 @@ public:
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
                 newObject(JoinVertical, monoQueue, Mono<R>, mono);
+            }
+            forEach(Pos, pos, posQueue) {
+                if (mono_new || pos_new) {
+                    newObject(FloodFillPos, monoQueue, Mono<R>, mono, pos);
+                }
+            }
+        }
+        forEach(Pos, pos, posQueue) {
+            forEach(Pos, pos2, posQueue) {
+                if (pos_new || pos2_new) {
+                    newObject(RectPosPos, rectQueue, Rect, pos, pos2);
+                }
             }
         }
         forEach(Rect, rect, rectQueue) {
