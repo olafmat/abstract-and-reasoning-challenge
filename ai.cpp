@@ -57,22 +57,32 @@ public:
     }
 
     template<typename T> T* allocate(size_t size) {
-        #ifdef DEBUG
-            blocks++;
-            /*if (blocks % 100000 == 0) {
-                print();
-            }*/
-        #endif
-        return (T*) allocate(size * sizeof(T));
+        try {
+            #ifdef DEBUG
+                blocks++;
+                /*if (blocks % 100000 == 0) {
+                    print();
+                }*/
+            #endif
+            return (T*) allocate(size * sizeof(T));
+        } catch(char *t) {
+            cout << typeid(T).name() << endl;
+            throw t;
+        }
     }
 
     template<typename T> T* allocate() {
-        #ifdef DEBUG
-            objects++;
-        #endif
-        T* obj = (T*) allocate(sizeof(T));
-        new (obj) T();
-        return obj;
+        try {
+            #ifdef DEBUG
+                objects++;
+            #endif
+            T* obj = (T*) allocate(sizeof(T));
+            new (obj) T();
+            return obj;
+        } catch(char *t) {
+            cout << typeid(T).name() << endl;
+            throw t;
+        }
     }
 
     void clear() {
@@ -397,6 +407,31 @@ template<typename R> R* andMask(R* res, const R* a, const R* b, int height) {
     }
     for(i -= step; i < height; i++) {
         *bres.r = *ba.r & *bb.r;
+        bres.r++;
+        ba.r++;
+        bb.r++;
+    }
+
+    return res;
+};
+
+template<typename R> R* andNotMask(R* res, const R* a, const R* b, int height) {
+    BitwiseArray<R> bres;
+    ConstBitwiseArray<R> ba, bb;
+    bres.r = res;
+    ba.r = a;
+    bb.r = b;
+    const int step = sizeof(uint64_t) / sizeof(R);
+
+    int i;
+    for(i = step; i <= height; i += step) {
+        *bres.ull = *ba.ull &~ *bb.ull;
+        bres.ull++;
+        ba.ull++;
+        bb.ull++;
+    }
+    for(i -= step; i < height; i++) {
+        *bres.r = *ba.r &~ *bb.r;
         bres.r++;
         ba.r++;
         bb.r++;
@@ -861,6 +896,7 @@ template<typename R> struct Image: public Bitmap<R> {
                     }
                 }
                 if (found != 1) {
+                    printBitmaps();
                     cout << endl << "ERROR " << (int)x << "," << (int)y << " found=" << found << endl;
                     throw "Invalid image";
                 }
@@ -944,14 +980,14 @@ public:
 
     virtual void print(int world) const=0;
 
-    virtual bool operator== (const Transform *obj) const = 0;
+    virtual bool operator == (const Transform *obj) const = 0;
 
     virtual ~Transform() {};
 };
 
-template <int WORLDS, class V> bool isSameSize(const V* imgs, const V* target) {
+template <int WORLDS, class V1, class V2> bool isSameSize(const V1* imgs, const V2* target) {
     for (int world = 0; world < WORLDS; world++) {
-        const V *c1 = imgs + world;
+        const V1 *c1 = imgs + world;
         if (c1 -> width != target[world].width || c1 -> height != target[world].height) {
             return false;
         }
@@ -999,7 +1035,7 @@ public:
         r[world].print();
     }
 
-    virtual bool operator== (const Transform *obj) const {
+    virtual bool operator == (const Transform *obj) const {
         const TransformTempl<WORLDS, V>* obj2 = dynamic_cast<const TransformTempl<WORLDS, V>*>(obj);
         if (!obj2) {
             return false;
@@ -1109,11 +1145,11 @@ public:
 template<int WORLDS, typename R> class OverlayImage: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
 public:
     virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R> >(this->s1->r, target->r);
+        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r);
     }
 
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Image<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
     }
 
     virtual void recalc(int world) {
@@ -1164,10 +1200,110 @@ public:
     virtual ~OverlayImage() {};
 };
 
+template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const Mono<R> &c2, col_t col) {
+    if (col < 0) {
+        col = 0;
+    }
+    const num_t width = c1.width;
+    const int height = c1.height;
+    res.prepare(width, height);
+    const R* bitmap = c1.bitmaps;
+    const R* bitmap2 = c2.bitmap ? c2.bitmap : zeroMask<R>();
+    const uint16_t c1Colors = c1.colors;
+    const uint16_t colors = c1Colors | (((uint16_t)1) << col);
+    for (uint16_t cols = colors;
+         cols;
+         cols &= (cols - 1)) {
+        col_t cur = colorTables.first[cols];
+        R* b = memory.allocate<R>(height);
+        if ((((uint16_t)1) << cur) & c1Colors) {
+            if (cur == col) {
+                orMask<R>(b, bitmap, bitmap2, height);
+            } else {
+                andNotMask<R>(b, bitmap, bitmap2, height);
+            }
+            bitmap += height;
+        } else {
+            memcpy(b, bitmap2, height * sizeof(R));
+        }
+    }
+    res.colors = colors;
+}
+
+template<int WORLDS, typename R> class OverlayMono: public Transform3<WORLDS, Image<R>, Image<R>, Mono<R>, Col> {
+public:
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r); //TODO colors
+    }
+
+    virtual bool isReasonable() const {
+        const Col* c3 = this->s3->r;
+        for (int world = 0; world < WORLDS; world++) {
+            if ((col_t)c3[world] < 0) {
+                return false;
+            }
+        }
+        return isSameSize<WORLDS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(int world) {
+        const Image<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const col_t col = this->s3->r[world];
+        Image<R> &res = this->r[world];
+        overlayMono<R>(res, c1, c2, col);
+    }
+
+    static OverlayMono<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        OverlayMono<WORLDS, R> *obj = memory.allocate<OverlayMono<WORLDS, R> >();
+        obj->setData(data.img1, data.mono1, data.c1);
+        return obj;
+    }
+
+    virtual ~OverlayMono() {};
+};
+
+template<int WORLDS, typename R> class OverlayOriginalColor: public Transform2<WORLDS, Image<R>, Image<R>, Mono<R> > {
+public:
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r); //TODO colors
+    }
+
+    virtual bool isReasonable() const {
+        const Mono<R>* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            if (c2[world].color < 0) {
+                return false;
+            }
+        }
+        return isSameSize<WORLDS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(int world) {
+        const Image<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const col_t col =  c2.color;
+        /*cout << "WORLD " << world << endl;
+        c1.print();
+        c2.print();
+        cout << "color " << (int)col << endl;*/
+        Image<R> &res = this->r[world];
+        overlayMono<R>(res, c1, c2, col);
+    }
+
+    static OverlayOriginalColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        OverlayOriginalColor<WORLDS, R> *obj = memory.allocate<OverlayOriginalColor<WORLDS, R> >();
+        obj->setData(data.img1, data.mono1);
+        return obj;
+    }
+
+    virtual ~OverlayOriginalColor() {};
+};
+
 template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
 public:
     virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R> >(this->s1->r, target->r);
+        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r);
     }
 
     virtual bool isReasonable() const {
@@ -1257,7 +1393,7 @@ template<int WORLDS, typename R> class ReplaceColor: public Transform3<WORLDS, I
 public:
     virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
         const Image<R>* imgs = this->s1->r;
-        if (!isSameSize<WORLDS, Image<R> >(imgs, target->r)) {
+        if (!isSameSize<WORLDS, Image<R>, Image<R> >(imgs, target->r)) {
             return false;
         }
         const Col *c2 = this->s2->r;
@@ -2406,8 +2542,9 @@ template<int WORLDS, typename R> class ConstImage: public Transform2<WORLDS, Ima
 public:
     virtual bool isReasonable() const {
         const Rect* c1 = this->s1->r;
+        const Col* c2 = this->s2->r;
         for (int world = 0; world < WORLDS; world++) {
-            if (!c1[world].isEmpty()) {
+            if (!c1[world].isEmpty() || c2[world] < 0) {
                 return true;
             }
         }
@@ -2545,15 +2682,19 @@ public:
 
     virtual void recalc(int world) {
         Rect rect = this->s1->r[world];
-        num_t width = rect.width();
         num_t a = this->s2->r[world].v;
         num_t b = this->s3->r[world].v;
-        num_t div = width / a * b;
-        num_t rem = width % a;
-        this->r[world].x1 = rect.x1 + ((rem == 1) ? div + 1 : div);
-        this->r[world].y1 = rect.y1;
-        this->r[world].x2 = rect.x1 + ((rem == a - 1) ? div - 1 : div);
-        this->r[world].y2 = rect.y2;
+        if (a <= 0 || b < 0 || b >= a) {
+            this->r[world] = rect;
+        } else {
+            num_t width = rect.width();
+            num_t div = width / a * b;
+            num_t rem = width % a;
+            this->r[world].x1 = rect.x1 + ((rem == 1) ? div + 1 : div);
+            this->r[world].y1 = rect.y1;
+            this->r[world].x2 = rect.x1 + ((rem == a - 1) ? div + a - 1 : div + a);
+            this->r[world].y2 = rect.y2;
+        }
     }
 
     static DivideW<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
@@ -2581,15 +2722,19 @@ public:
 
     virtual void recalc(int world) {
         Rect rect = this->s1->r[world];
-        num_t height = rect.height();
         num_t a = this->s2->r[world].v;
         num_t b = this->s3->r[world].v;
-        num_t div = height / a * b;
-        num_t rem = height % a;
-        this->r[world].x1 = rect.x1;
-        this->r[world].y1 = rect.y1 + ((rem == 1) ? div + 1 : div);
-        this->r[world].x2 = rect.x2;
-        this->r[world].y2 = rect.y1 + ((rem == a - 1) ? div - 1 : div);
+        if (a <= 0 || b < 0 || b >= a) {
+            this->r[world] = rect;
+        } else {
+            num_t height = rect.height();
+            num_t div = height / a * b;
+            num_t rem = height % a;
+            this->r[world].x1 = rect.x1;
+            this->r[world].y1 = rect.y1 + ((rem == 1) ? div + 1 : div);
+            this->r[world].x2 = rect.x2;
+            this->r[world].y2 = rect.y1 + ((rem == a - 1) ? div + a - 1 : div + a);
+        }
     }
 
     static DivideH<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
@@ -2794,8 +2939,12 @@ public:
         if (!c1Bitmap) {
             c1Bitmap = zeroMask<R>();
         }
+
         R *res = this->r[world].prepare(c1.width, height, c1.color);
         memset(res, 0, height * sizeof(R));
+        if (c2.y < 0 || c2.y >= height) {
+            return;
+        }
         res[c2.y] = ((R)1) << c2.x;
         int startD = c2.y, startU = c2.y;
 
@@ -2804,22 +2953,22 @@ public:
                 R mask = res[startD];
                 for (int y = startD; y < height; y++) {
                     R org = bmask & ~c1Bitmap[y];
-                    while (true) {
-                        R nmask = (mask * 3) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
-                    while (true) {
-                        R nmask = (mask + (mask >> 1)) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
                     mask &= org;
-                    if (!mask) {
+                    while (true) {
+                        R nmask = (mask | (mask << 1)) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    while (true) {
+                        R nmask = (mask | (mask >> 1)) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    if (mask == 0 || res[y] == mask) {
                         break;
                     }
                     startU = y;
@@ -2829,24 +2978,24 @@ public:
             startD = -1;
             if (startU >= 0) {
                 R mask = res[startU];
-                for (int y = height - 1; y >= startU; y--) {
+                for (int y = startU; y >= 0; y--) {
                     R org = bmask & ~c1Bitmap[y];
-                    while (true) {
-                        R nmask = (mask * 3) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
-                    while (true) {
-                        R nmask = (mask + (mask >> 1)) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
                     mask &= org;
-                    if (!mask) {
+                    while (true) {
+                        R nmask = (mask | (mask << 1)) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    while (true) {
+                        R nmask = (mask | (mask >> 1)) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    if (mask == 0 || res[y] == mask) {
                         break;
                     }
                     startD = y;
@@ -3062,7 +3211,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 
     DataLinks<WORLDS, R> d;
 
-    for (int i = 0; i < 10000; i++) {
+    for (int i = 0; i < 8000; i++) {
         Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
         d.img1 = memory.allocate<Source<WORLDS, Image<R> > >();
         d.img1->setAllData(limg1);
@@ -3137,6 +3286,8 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 template<int WORLDS, typename R> void testAll(int width, int height) {
     cout << endl << endl << "Tests for " << width << "x" << height << " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
     TEST(OverlayImage)
+    TEST(OverlayMono)
+    TEST(OverlayOriginalColor)
     TEST(CopyRectImage)
     TEST(ColorChannel)
     TEST(ReplaceColor)
@@ -3557,6 +3708,10 @@ public:
         #ifdef DEBUG
             if (!obj->verify()) {
                 cout << "ERROR for object " << typeid(*obj).name() << endl;
+                for (int world = 0; world < WORLDS; world++) {
+                    cout << "World " << world << endl;
+                    obj->print(world);
+                }
                 throw "error";
             }
         #endif
@@ -3568,7 +3723,7 @@ public:
             obj->print(world);
         }
         cout << endl;*/
-        if (hash == outputHash) {
+        if (hash == outputHash && *obj == output) {
             throw obj;
         }
         return true;
@@ -3692,12 +3847,7 @@ public:
         monoQueue->newGeneration();
         imageQueue->newGeneration();
 
-        //cout << imageQueue->first << endl;
-        //cout << imageQueue->firstInGeneration << endl;
-        //cout << imageQueue->lastInGeneration << endl;
         forEach(Image<R>, img1, imageQueue) {
-            //cout << 'a' << img1 << endl;
-            //cout << "img" << endl;
             if (img1_new) {
                 newObject(NotBackground, monoQueue, Mono<R>, img1);
                 newObject(BoundsImage, rectQueue, Rect, img1);
@@ -3705,18 +3855,30 @@ public:
                 newObject(MaxColor, colQueue, Col, img1);
             }
             forEach(Image<R>, img2, imageQueue) {
-                //cout << "img2" << endl;
                 bool img12_new = img1_new || img2_new;
                 if (img12_new) {
                     newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
                 }
                 forEach(Rect, rect, rectQueue) {
                     if (img12_new || rect_new) {
-                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
+                        /*img1->print(0);
+                        img2->print(0);
+                        rect->print(0);
+                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);*/ //TODO
                     }
                 }
             }
-            //cout << "col" << endl;
+            forEach(Mono<R>, mono, monoQueue) {
+                bool img12_new = img1_new || mono_new;
+                if (img12_new) {
+                    newObject(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
+                }
+                forEach(Col, col, colQueue) {
+                    if (img12_new || col_new) {
+                        newObject(OverlayMono, imageQueue, Image<R>, img1, mono, col);
+                    }
+                }
+            }
             forEach(Col, col, colQueue) {
                 if (img1_new || col_new) {
                     newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
@@ -3729,7 +3891,6 @@ public:
             }
         }
         forEach(Mono<R>, mono, monoQueue) {
-            //cout << "mono" << endl;
             if (mono_new) {
                 newObject(BoundsMono, rectQueue, Rect, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
@@ -3781,7 +3942,6 @@ public:
         }
         forEach(Rect, rect, rectQueue) {
             if (rect_new) {
-                //cout << "rect" << endl;
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
             }
