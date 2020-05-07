@@ -6,6 +6,7 @@
 #include <ctime>
 #include <fstream>
 #include <streambuf>
+#include <exception>
 
 using namespace std;
 
@@ -45,22 +46,22 @@ public:
             #ifdef DEBUG
                 if (*res != 0xCD) {
                     cout << "ERROR memory overwritten" << endl;
-                    return NULL;
+                    throw "Memory overwritten";
                 }
             #endif
             return res;
         }
         cout << "ERROR out of memory" << endl;
         print();
-        return NULL;
+        throw "Out of memory";
     }
 
     template<typename T> T* allocate(size_t size) {
         #ifdef DEBUG
             blocks++;
-            if (blocks % 10000 == 0) {
+            /*if (blocks % 100000 == 0) {
                 print();
-            }
+            }*/
         #endif
         return (T*) allocate(size * sizeof(T));
     }
@@ -145,8 +146,8 @@ public:
         #endif
     }
 
-    bool addIfAbsent(const T *item) {
-        int hash = item->hash();
+    long addIfAbsent(const T *item) {
+        long hash = item->hash();
         int ptr = (hash ^ (hash >> this->bits)) & mask;
         while (true) {
             if (!table[ptr]) {
@@ -154,10 +155,10 @@ public:
                 #ifdef DEBUG
                     count++;
                 #endif
-                return true;
+                return hash;
             }
             if (*item == table[ptr]) {
-                return false;
+                return 0;
             }
             ptr++;
             if (ptr >= length) {
@@ -615,6 +616,7 @@ template<typename R> struct Bitmap: public Value {
             }
             if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
                 cout << endl << "ERROR too broad " << (int)this->width << ' ' << (uint64_t)bitmap[y] << ' ' << (int)y << endl;
+                throw "too broad";
             }
             cout << endl;
         }
@@ -860,6 +862,7 @@ template<typename R> struct Image: public Bitmap<R> {
                 }
                 if (found != 1) {
                     cout << endl << "ERROR " << (int)x << "," << (int)y << " found=" << found << endl;
+                    throw "Invalid image";
                 }
             }
             cout << endl;
@@ -2655,7 +2658,7 @@ public:
             this->r[world].prepareEmpty(c1.width, height, c1.color);
         } else {
             R *res = this->r[world].prepare(c1.width, height, c1.color);
-            R mask  =0;
+            R mask = 0;
             for (int y = 0; y < height; y++) {
                 R org = c1Bitmap[y];
                 mask |= org;
@@ -2679,6 +2682,99 @@ public:
     virtual ~JoinVertical() {};
 };
 
+template<int WORLDS, typename R> class FloodFillPos: public Transform2<WORLDS, Mono<R>, Mono<R>, Pos> {
+public:
+    virtual bool isReasonable() const {
+        const Mono<R>* c1 = this->s1->r;
+        const Pos* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            if (c2[world].x < 0 || c2[world].x >= c1[world].width || c2[world].y < 0 || c2[world].y > c1[world].height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Pos c2 = this->s2->r[world];
+        const int height = c1.height;
+        const R bmask = bitmask<R>(c1.width);
+        R* c1Bitmap = c1.bitmap;
+        if (!c1Bitmap) {
+            c1Bitmap = zeroMask<R>();
+        }
+        R *res = this->r[world].prepare(c1.width, height, c1.color);
+        memset(res, 0, height * sizeof(R));
+        res[c2.y] = ((R)1) << c2.x;
+        int startD = c2.y, startU = c2.y;
+
+        while(startD >= 0 || startU >= 0) {
+            if (startD >= 0) {
+                R mask = res[startD];
+                for (int y = startD; y < height; y++) {
+                    R org = bmask & ~c1Bitmap[y];
+                    while (true) {
+                        R nmask = (mask * 3) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    while (true) {
+                        R nmask = (mask + (mask >> 1)) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    mask &= org;
+                    if (!mask) {
+                        break;
+                    }
+                    startU = y;
+                    res[y] = mask;
+                }
+            }
+            startD = -1;
+            if (startU >= 0) {
+                R mask = res[startU];
+                for (int y = height - 1; y >= startU; y--) {
+                    R org = bmask & ~c1Bitmap[y];
+                    while (true) {
+                        R nmask = (mask * 3) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    while (true) {
+                        R nmask = (mask + (mask >> 1)) & org;
+                        if (nmask == mask) {
+                            break;
+                        }
+                        mask = nmask;
+                    }
+                    mask &= org;
+                    if (!mask) {
+                        break;
+                    }
+                    startD = y;
+                    res[y] = mask;
+                }
+            }
+            startU = -1;
+        }
+    }
+
+    static FloodFillPos<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        FloodFillPos<WORLDS, R> *obj = memory.allocate<FloodFillPos<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~FloodFillPos() {};
+};
 
 
 
@@ -2792,7 +2888,7 @@ template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
         if (!img[world].verify()) {
             cout << "error in random image, world " << world << endl;
             img[world].printBitmaps();
-            return NULL;
+            throw "error in random image";
         }
     }
     return img;
@@ -2829,7 +2925,7 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
 
         if (!mono[world].verify()) {
             cout << "error in random mono " << world << endl;
-            return NULL;
+            throw "error in random mono";
         }
     }
     return mono;
@@ -2908,7 +3004,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
                 //limg2->printBitmaps();
                 //lmono1->print();
                 oper->r[world].print();
-                return false;
+                throw "error in test";
             }
         }
 
@@ -2977,6 +3073,7 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(MaxColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
+    //TEST(FloodFillPos)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -3215,13 +3312,14 @@ public:
 
 class Task {
 public:
-    virtual void solve() {
+    virtual bool solve() {
+        return false;
     }
 
     virtual void print() const {
     }
 
-    virtual std::string getOutputString(std::string id) const {
+    virtual std::string getOutputString() const {
         return "";
     }
 
@@ -3244,10 +3342,13 @@ public:
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
 public:
+    std::string id;
     Source<WORLDS, Image<R> >* input;
     Source<WORLDS, Image<R> >* output;
+    long outputHash;
     int testSize;
     Image<R>** testInput;
+    Image<R>* foundSolution;
     Image<R>** testOutput;
 
     HashSet<Transform> *set;
@@ -3318,12 +3419,15 @@ public:
         return source;
     }
 
-    TaskParameterized<WORLDS, R>(JsonArray* json, bool loadSolutions) {
+    TaskParameterized<WORLDS, R>(std::string id, JsonArray* json, bool loadSolutions) {
+        this->id = id;
         json->print();
         input = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0));
         output = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1));
+        outputHash = output->hash();
         testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
         testInput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
+        foundSolution = NULL;
         if (loadSolutions) {
             testOutput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 1);
         } else {
@@ -3333,12 +3437,14 @@ public:
 
     template<class T>bool addObject(Queue<TransformTempl<WORLDS, T> >* queue, TransformTempl<WORLDS, T> *obj) {
         obj->recalcAll();
-        if (!set->addIfAbsent(obj)) {
+        long hash = set->addIfAbsent(obj);
+        if (!hash) {
             return false;
         }
         #ifdef DEBUG
             if (!obj->verify()) {
                 cout << "ERROR for object " << typeid(*obj).name() << endl;
+                throw "error";
             }
         #endif
         queue->add(obj);
@@ -3349,6 +3455,9 @@ public:
             obj->print(world);
         }
         cout << endl;*/
+        if (hash == outputHash) {
+            throw obj;
+        }
         return true;
     }
 
@@ -3412,6 +3521,8 @@ public:
             }
             colors >>= 1;
         }
+
+        newObject(NotBackground, monoQueue, Mono<R>, input);
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
         addObject(monoQueue, memory.allocate<EmptySquare3x3<WORLDS, R> >());
@@ -3532,20 +3643,31 @@ public:
         printQueues();
     }
 
-    virtual void solve() {
-        boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
-        numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
-        colQueue = memory.allocate<Queue<TransformTempl<WORLDS, Col> > >();
-        posQueue = memory.allocate<Queue<TransformTempl<WORLDS, Pos> > >();
-        rectQueue = memory.allocate<Queue<TransformTempl<WORLDS, Rect> > >();
-        monoQueue = memory.allocate<Queue<TransformTempl<WORLDS, Mono<R> > > >();
-        imageQueue = memory.allocate<Queue<TransformTempl<WORLDS, Image<R> > > >();
+    virtual bool solve() {
+        try {
+            boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
+            numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
+            colQueue = memory.allocate<Queue<TransformTempl<WORLDS, Col> > >();
+            posQueue = memory.allocate<Queue<TransformTempl<WORLDS, Pos> > >();
+            rectQueue = memory.allocate<Queue<TransformTempl<WORLDS, Rect> > >();
+            monoQueue = memory.allocate<Queue<TransformTempl<WORLDS, Mono<R> > > >();
+            imageQueue = memory.allocate<Queue<TransformTempl<WORLDS, Image<R> > > >();
 
-        set = memory.allocate<HashSet<Transform> >();
-        addConstants();
-        for (int g = 0; g < 5; g++) {
-            cout << "Generation " << g << endl;
-            generate();
+            set = memory.allocate<HashSet<Transform> >();
+            addConstants();
+            for (int g = 0; g < 5; g++) {
+                cout << "Generation " << g << endl;
+                generate();
+            }
+            return false;
+        } catch(TransformTempl<WORLDS, Image<R> >*recipe) {
+            foundSolution = memory.allocate<Image<R> >(testSize);
+            for (int world = 0; world < testSize; world++) {
+                input->setData(0, &output->r[world]);
+                recipe->recalcWithAncestors(0);
+                foundSolution[world] = recipe->r[0];
+            }
+            return true;
         }
     }
 
@@ -3582,14 +3704,14 @@ public:
         }
     }
 
-    virtual std::string getOutputString(std::string id) const {
+    virtual std::string getOutputString() const {
         std::string res = "";
         for (int i = 0; i < testSize; i++) {
             res += id + "_";
             res += (char)('0' + i);
             res += ",|";
-            if (testOutput) {
-                const Image<R>& img = *testOutput[i];
+            if (foundSolution) {
+                const Image<R>& img = foundSolution[i];
                 const R* bitmaps[COLORS];
                 img.decomposeColors(bitmaps);
                 for (int y = 0; y < img.height; y++) {
@@ -3641,7 +3763,8 @@ JsonArray* readJson(std::string path) {
     return readArray(json, pos);
 }
 
-Task* readTask(std::string path, bool loadSolutions) {
+Task* readTask(std::string id, bool loadSolutions) {
+    std::string path = "../ARC/data/training/" + id + ".json";
     JsonArray* json = readJson(path);
     int maxSize = json->getMaxSize();
     cout << "max size " << maxSize << endl;
@@ -3652,93 +3775,94 @@ Task* readTask(std::string path, bool loadSolutions) {
     switch(trainSize) {
         case 0:
             cout << "ERROR no train examples for path " << path;
+            throw "new train examples";
             break;
         case 1:
             if (maxSize <= 7) {
-                task = new TaskParameterized<1, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<1, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<1, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<1, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<1, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<1, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<1, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<1, uint64_t>(id, json, loadSolutions);
             }
             break;
         case 2:
             if (maxSize <= 7) {
-                task = new TaskParameterized<2, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<2, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<2, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<2, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<2, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<2, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<2, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<2, uint64_t>(id, json, loadSolutions);
             }
             break;
         case 3:
             if (maxSize <= 7) {
-                task = new TaskParameterized<3, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<3, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<3, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<3, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<3, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<3, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<3, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<3, uint64_t>(id, json, loadSolutions);
             }
             break;
         case 4:
             if (maxSize <= 7) {
-                task = new TaskParameterized<4, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<4, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<4, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<4, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<4, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<4, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<4, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<4, uint64_t>(id, json, loadSolutions);
             }
             break;
         case 5:
             if (maxSize <= 7) {
-                task = new TaskParameterized<5, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<5, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<5, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<5, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<5, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<5, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<5, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<5, uint64_t>(id, json, loadSolutions);
             }
             break;
         case 6:
             if (maxSize <= 7) {
-                task = new TaskParameterized<6, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<6, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<6, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<6, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<6, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<6, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<6, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<6, uint64_t>(id, json, loadSolutions);
             }
             break;
         case 7:
             if (maxSize <= 7) {
-                task = new TaskParameterized<7, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<7, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<7, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<7, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<7, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<7, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<7, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<7, uint64_t>(id, json, loadSolutions);
             }
             break;
         default:
             if (maxSize <= 7) {
-                task = new TaskParameterized<8, uint8_t>(json, loadSolutions);
+                task = new TaskParameterized<8, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
-                task = new TaskParameterized<8, uint16_t>(json, loadSolutions);
+                task = new TaskParameterized<8, uint16_t>(id, json, loadSolutions);
             } else if (maxSize <= 31) {
-                task = new TaskParameterized<8, uint32_t>(json, loadSolutions);
+                task = new TaskParameterized<8, uint32_t>(id, json, loadSolutions);
             } else {
-                task = new TaskParameterized<8, uint64_t>(json, loadSolutions);
+                task = new TaskParameterized<8, uint64_t>(id, json, loadSolutions);
             }
             break;
     }
@@ -3746,13 +3870,13 @@ Task* readTask(std::string path, bool loadSolutions) {
     return task;
 }
 
-void testTask() {
-    Task *task1 = readTask("../ARC/data/training/3ac3eb23.json", false);
-    Task *task = readTask("../ARC/data/training/3ac3eb23.json", true);
+void testTask(std::string id) {
+    Task *task1 = readTask(id, false);
+    Task *task = readTask(id, true);
     task->print();
     task->solve();
-    cout << task1->getOutputString("3ac3eb23");
-    cout << task->getOutputString("3ac3eb23");
+    cout << task1->getOutputString();
+    cout << task->getOutputString();
     delete task1;
     delete task;
     //memory.clear();
@@ -3827,7 +3951,7 @@ void testHash() {
 int main() {
     clock_t begin = clock();
 
-    testTask();
+    testTask("00d62c1b");
     //test2();
     //testOperations();
     //testHash();
