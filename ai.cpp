@@ -51,12 +51,16 @@ public:
             return res;
         }
         cout << "ERROR out of memory" << endl;
+        print();
         return NULL;
     }
 
     template<typename T> T* allocate(size_t size) {
         #ifdef DEBUG
             blocks++;
+            if (blocks % 10000 == 0) {
+                print();
+            }
         #endif
         return (T*) allocate(size * sizeof(T));
     }
@@ -971,10 +975,13 @@ public:
         }
     }
 
-    void verify() {
+    bool verify() {
         for (int world = 0; world < WORLDS; world++) {
-            this->r[world].verify();
+            if (!this->r[world].verify()) {
+                return false;
+            }
         };
+        return true;
     }
 
     virtual long hash() const {
@@ -1103,7 +1110,7 @@ public:
     }
 
     virtual bool isReasonable() const {
-        return this->s1 != this->s2;
+        return this->s1 != this->s2 && isSameSize<WORLDS, Image<R> >(this->s1->r, this->s2->r);
     }
 
     virtual void recalc(int world) {
@@ -3100,13 +3107,16 @@ template<class T> class Queue {
 public:
     T* first;
     T* last;
+    T* firstInGeneration;
+    T* lastInGeneration;
     #ifdef DEBUG
         int size;
     #endif
 
     Queue():
         first(NULL),
-        last(NULL) {
+        last(NULL),
+        lastInGeneration(NULL) {
         #ifdef DEBUG
             size = 0;
         #endif
@@ -3123,6 +3133,11 @@ public:
         #ifdef DEBUG
             size++;
         #endif
+    }
+
+    void newGeneration() {
+        firstInGeneration = lastInGeneration ? lastInGeneration -> next : first;
+        lastInGeneration = last;
     }
 };
 
@@ -3143,7 +3158,8 @@ public:
 };
 
 #define forEach(V, var, queue) \
-    for (TransformTempl<WORLDS, V>* var = queue->first, *var##_last = queue->last; var && var != var##_last->next; var = var->next)
+    bool var##_new = queue->firstInGeneration == NULL; \
+    for (TransformTempl<WORLDS, V>* var = queue->first; var && var != queue->lastInGeneration->next; (var = var->next),(var##_new |= (var == queue->firstInGeneration)))
 
 #define newObject(Type, queue, V, ...) { \
             const MemState save = memory.save(); \
@@ -3249,11 +3265,14 @@ public:
             return false;
         }
         #ifdef DEBUG
-            obj->verify();
+            if (!obj->verify()) {
+                cout << "ERROR for object " << typeid(*obj).name() << endl;
+            }
         #endif
         queue->add(obj);
-
-        /*for (int world = 0; world < WORLDS; world++) {
+        //obj->print(0);
+        /*cout << "hash " << obj->hash() << endl;
+        for (int world = 0; world < WORLDS; world++) {
             cout << "World " << world << endl;
             obj->print(world);
         }
@@ -3334,72 +3353,108 @@ public:
     }
 
     void generate() {
+        boolQueue->newGeneration();
+        numQueue->newGeneration();
+        colQueue->newGeneration();
+        posQueue->newGeneration();
+        rectQueue->newGeneration();
+        monoQueue->newGeneration();
+        imageQueue->newGeneration();
+
+        //cout << imageQueue->first << endl;
+        //cout << imageQueue->firstInGeneration << endl;
+        //cout << imageQueue->lastInGeneration << endl;
         forEach(Image<R>, img1, imageQueue) {
-            newObject(NotBackground, monoQueue, Mono<R>, img1);
-            newObject(BoundsImage, rectQueue, Rect, img1);
-            newObject(MinColor, colQueue, Col, img1);
-            newObject(MaxColor, colQueue, Col, img1);
+            //cout << 'a' << img1 << endl;
+            //cout << "img" << endl;
+            if (img1_new) {
+                newObject(NotBackground, monoQueue, Mono<R>, img1);
+                newObject(BoundsImage, rectQueue, Rect, img1);
+                newObject(MinColor, colQueue, Col, img1);
+                newObject(MaxColor, colQueue, Col, img1);
+            }
             forEach(Image<R>, img2, imageQueue) {
-                newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
+                //cout << "img2" << endl;
+                bool img12_new = img1_new || img2_new;
+                if (img12_new) {
+                    newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
+                }
                 forEach(Rect, rect, rectQueue) {
-                    newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
+                    if (img12_new || rect_new) {
+                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
+                    }
                 }
             }
+            //cout << "col" << endl;
             forEach(Col, col, colQueue) {
-                newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
-                forEach(Col, col2, colQueue) {
-                    newObject(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
+                if (img1_new || col_new) {
+                    newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
                 }
+                /*forEach(Col, col2, colQueue) {
+                    if (img1_new || col_new || col2_new) {
+                        newObject(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
+                    }
+                }*/
             }
         }
         forEach(Mono<R>, mono, monoQueue) {
-            newObject(BoundsMono, rectQueue, Rect, mono);
-            newObject(Negative, monoQueue, Mono<R>, mono);
-            newObject(Dilation, monoQueue, Mono<R>, mono);
-            newObject(Dilation2, monoQueue, Mono<R>, mono);
-            newObject(Erosion, monoQueue, Mono<R>, mono);
-            newObject(HorizontalFlip, monoQueue, Mono<R>, mono);
-            newObject(VerticalFlip, monoQueue, Mono<R>, mono);
-            newObject(RotateLeft, monoQueue, Mono<R>, mono);
-            newObject(RotateRight, monoQueue, Mono<R>, mono);
-            newObject(Rotate180, monoQueue, Mono<R>, mono);
-            newObject(CycleDown, monoQueue, Mono<R>, mono);
-            newObject(CycleUp, monoQueue, Mono<R>, mono);
-            newObject(CycleLeft, monoQueue, Mono<R>, mono);
-            newObject(CycleRight, monoQueue, Mono<R>, mono);
-            newObject(MoveDown, monoQueue, Mono<R>, mono);
-            newObject(MoveUp, monoQueue, Mono<R>, mono);
-            newObject(MoveLeft, monoQueue, Mono<R>, mono);
-            newObject(MoveRight, monoQueue, Mono<R>, mono);
-            newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
-            newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
-            newObject(LineDown, monoQueue, Mono<R>, mono);
-            newObject(LineRightDown, monoQueue, Mono<R>, mono);
-            newObject(IsolatedHV, monoQueue, Mono<R>, mono);
-            newObject(Isolated, monoQueue, Mono<R>, mono);
-            newObject(BaloonsDown, monoQueue, Mono<R>, mono);
-            newObject(FindSquare3x3, monoQueue, Mono<R>, mono);
-            newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
-            newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
-            newObject(FindCross3x3, monoQueue, Mono<R>, mono);
-            newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
-            newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
-            newObject(TrimBlack, monoQueue, Mono<R>, mono);
+            //cout << "mono" << endl;
+            if (mono_new) {
+                newObject(BoundsMono, rectQueue, Rect, mono);
+                newObject(Negative, monoQueue, Mono<R>, mono);
+                newObject(Dilation, monoQueue, Mono<R>, mono);
+                newObject(Dilation2, monoQueue, Mono<R>, mono);
+                newObject(Erosion, monoQueue, Mono<R>, mono);
+                newObject(HorizontalFlip, monoQueue, Mono<R>, mono);
+                newObject(VerticalFlip, monoQueue, Mono<R>, mono);
+                newObject(RotateLeft, monoQueue, Mono<R>, mono);
+                newObject(RotateRight, monoQueue, Mono<R>, mono);
+                newObject(Rotate180, monoQueue, Mono<R>, mono);
+                newObject(CycleDown, monoQueue, Mono<R>, mono);
+                newObject(CycleUp, monoQueue, Mono<R>, mono);
+                newObject(CycleLeft, monoQueue, Mono<R>, mono);
+                newObject(CycleRight, monoQueue, Mono<R>, mono);
+                newObject(MoveDown, monoQueue, Mono<R>, mono);
+                newObject(MoveUp, monoQueue, Mono<R>, mono);
+                newObject(MoveLeft, monoQueue, Mono<R>, mono);
+                newObject(MoveRight, monoQueue, Mono<R>, mono);
+                newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
+                newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
+                newObject(LineDown, monoQueue, Mono<R>, mono);
+                newObject(LineRightDown, monoQueue, Mono<R>, mono);
+                newObject(IsolatedHV, monoQueue, Mono<R>, mono);
+                newObject(Isolated, monoQueue, Mono<R>, mono);
+                newObject(BaloonsDown, monoQueue, Mono<R>, mono);
+                newObject(FindSquare3x3, monoQueue, Mono<R>, mono);
+                newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
+                newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
+                newObject(FindCross3x3, monoQueue, Mono<R>, mono);
+                newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
+                newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
+                newObject(TrimBlack, monoQueue, Mono<R>, mono);
+            }
         }
         forEach(Rect, rect, rectQueue) {
-            newObject(RectWidth, numQueue, Num, rect);
-            newObject(RectHeight, numQueue, Num, rect);
+            if (rect_new) {
+                //cout << "rect" << endl;
+                newObject(RectWidth, numQueue, Num, rect);
+                newObject(RectHeight, numQueue, Num, rect);
+            }
             forEach(Col, col, colQueue) {
-                newObject(ConstImage, imageQueue, Image<R>, rect, col);
+                if (rect_new || col_new) {
+                    newObject(ConstImage, imageQueue, Image<R>, rect, col);
+                }
             }
         }
-        forEach(Num, num1, numQueue) {
+        /*forEach(Num, num1, numQueue) {
             forEach(Num, num2, numQueue) {
-                newObject(Minus, numQueue, Num, num1, num2);
-                newObject(DivideL, numQueue, Num, num1, num2);
-                newObject(DivideR, numQueue, Num, num1, num2);
+                if (num1_new || num2_new) {
+                    newObject(Minus, numQueue, Num, num1, num2);
+                    newObject(DivideL, numQueue, Num, num1, num2);
+                    newObject(DivideR, numQueue, Num, num1, num2);
+                }
             }
-        }
+        }*/
         printQueues();
     }
 
