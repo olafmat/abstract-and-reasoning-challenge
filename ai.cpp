@@ -2611,6 +2611,76 @@ public:
     virtual ~MaxColor() {};
 };
 
+template<int WORLDS, typename R> class JoinHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const int height = c1.height;
+        const R* c1Bitmap = c1.bitmap;
+        if (!c1Bitmap) {
+            this->r[world].prepareEmpty(c1.width, height, c1.color);
+        } else {
+            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            for (int y = 0; y < height; y++) {
+                R org = c1Bitmap[y];
+                if (org != (R) 0) {
+                    R val = ~(org - 1);
+                    while (val > org) {
+                        val >>= 1;
+                    }
+                    res[y] = val;
+                } else {
+                    res[y] = 0;
+                }
+            }
+        }
+    }
+
+    static JoinHorizontal<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        JoinHorizontal<WORLDS, R> *obj = memory.allocate<JoinHorizontal<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~JoinHorizontal() {};
+};
+
+template<int WORLDS, typename R> class JoinVertical: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const int height = c1.height;
+        const R* c1Bitmap = c1.bitmap;
+        if (!c1Bitmap) {
+            this->r[world].prepareEmpty(c1.width, height, c1.color);
+        } else {
+            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R mask  =0;
+            for (int y = 0; y < height; y++) {
+                R org = c1Bitmap[y];
+                mask |= org;
+                res[y] = mask;
+            }
+            mask = 0;
+            for (int y = height - 1; y >= 0; y--) {
+                R org = c1Bitmap[y];
+                mask |= org;
+                res[y] &= mask;
+            }
+        }
+    }
+
+    static JoinVertical<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+        JoinVertical<WORLDS, R> *obj = memory.allocate<JoinVertical<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~JoinVertical() {};
+};
+
+
+
 
 template<typename R> Image<R>* text2image(int width, int height, const std::string arr[]) {
     bool present[COLORS] = {false};
@@ -2905,6 +2975,8 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(DivideR)
     TEST(MinColor)
     TEST(MaxColor)
+    TEST(JoinHorizontal)
+    TEST(JoinVertical)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -3432,6 +3504,8 @@ public:
                 newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
                 newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
+                newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
+                newObject(JoinVertical, monoQueue, Mono<R>, mono);
             }
         }
         forEach(Rect, rect, rectQueue) {
