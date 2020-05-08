@@ -8,6 +8,7 @@
 #include <streambuf>
 #include <exception>
 #include <map>
+#include "dirent.h"
 
 using namespace std;
 
@@ -685,9 +686,9 @@ template<typename R> struct Bitmap: public Value {
                 cout << endl << "ERROR too broad " << (int)this->width << ' ' << (uint64_t)bitmap[y] << ' ' << (int)y << endl;
                 throw "too broad";
             }
-            //cout << endl;
+            cout << endl;
         }
-        cout << endl;
+        //cout << endl;
     }
 
     bool verifyBitmap(const R* bitmap) const {
@@ -1252,7 +1253,7 @@ public:
                 }
             }
             if (b != NULL) {
-                colors |= (((R)1) << col);
+                colors |= (((uint16_t)1) << col);
             }
         }
         res.colors = colors;
@@ -1404,7 +1405,7 @@ public:
         forColors2(&c1, &c2) {
             R* b = copyRect<R>((isBitmap1 ? bitmap1 : NULL), (isBitmap2 ? bitmap2 : NULL), c3, height);
             if (b != NULL) {
-                colors |= (((R)1) << col);
+                colors |= (((uint16_t)1) << col);
             }
         }
         res.colors = colors;
@@ -1828,7 +1829,7 @@ public:
 
 template<int WORLDS, typename R> class Dilation2: public Transform1<WORLDS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
-        register R v = prev | cur | next;
+        const R v = prev | cur | next;
         return ((v << 1) | v | (v >> 1)) &~ cur;
     }
 
@@ -2772,7 +2773,7 @@ public:
             res[y] = mask;
         }
 
-        img.colors = (((R)1) << c2);
+        img.colors = (((uint16_t)1) << c2);
     }
 
     static ConstImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -2782,6 +2783,53 @@ public:
     }
 
     virtual ~ConstImage() {};
+};
+
+template<int WORLDS, typename R> class MonoToImage: public Transform1<WORLDS, Image<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        const Mono<R>* c1 = this->s1->r;
+        for (int world = 0; world < WORLDS; world++) {
+            if (c1[world].bitmap || c1[world].color > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const int width = c1.width;
+        const int height = c1.height;
+        const col_t col = c1.color;
+        Image<R> &img = this->r[world];
+        img.prepare(width, height);
+        R* background = memory.allocate<R>(height);
+        const bool empty = !c1.bitmap || col < 1;
+        const R mask = bitmask<R>(width);
+        if (!empty) {
+            R* res = memory.allocate<R>(height);
+            const R* c1Bitmap = c1.bitmap;
+            memcpy(res, c1Bitmap, height * sizeof(R));
+            for (int y = 0; y < height; y++) {
+                background[y] = mask ^ c1Bitmap[y];
+            }
+            img.colors = ((uint16_t)1) | (((uint16_t)1) << col);
+        } else {
+            for (int y = 0; y < height; y++) {
+                background[y] = mask;
+            }
+            img.colors = 1;
+        }
+    }
+
+    static MonoToImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MonoToImage<WORLDS, R> *obj = memory.allocate<MonoToImage<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~MonoToImage() {};
 };
 
 template<int WORLDS, typename R> class BoundsImage: public Transform1<WORLDS, Rect, Image<R> > {
@@ -3703,6 +3751,7 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(CompleteSquare2x2)
     TEST(TrimBlack)
     TEST(ConstImage)
+    TEST(MonoToImage)
     TEST(BoundsImage)
     TEST(BoundsMono)
     TEST(RectWidth)
@@ -3956,7 +4005,7 @@ public:
 
 class Task {
 public:
-    virtual bool solve() {
+    virtual bool solve(clock_t maxTime = 10 * CLOCKS_PER_SEC) {
         return false;
     }
 
@@ -3997,6 +4046,7 @@ public:
 #endif
 
 #define newObject(Type, queue, V, ...) { \
+            checkTime(); \
             const MemState save = memory.save(); \
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
@@ -4027,9 +4077,17 @@ public:
     Queue<TransformTempl<WORLDS, Mono<R> > > *monoQueue;
     Queue<TransformTempl<WORLDS, Image<R> > > *imageQueue;
 
+    clock_t end;
+
     #ifdef DEBUG
         std::map<std::string, Counter> statistics;
     #endif
+
+    void checkTime() {
+        if (clock() > end) {
+            throw "End of time";
+        }
+    }
 
     Image<R>* readImage(std::vector<JsonNode*> &json) const {
         const int height = json.size();
@@ -4325,6 +4383,7 @@ public:
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
+                newObject(MonoToImage, imageQueue, Image<R>, mono);
                 newObject(BoundsMono, rectQueue, Rect, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
@@ -4409,8 +4468,10 @@ public:
         printQueues();
     }
 
-    virtual bool solve() {
+    virtual bool solve(clock_t maxTime = 10 * CLOCKS_PER_SEC) {
         try {
+            end = clock() + maxTime;
+
             boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
             colQueue = memory.allocate<Queue<TransformTempl<WORLDS, Col> > >();
@@ -4667,14 +4728,53 @@ Task* readTask(std::string id, bool loadSolutions) {
     return readTask(id, jsonStr, loadSolutions);
 }
 
+std::string solveDir(std::string path, clock_t maxTime) {
+    clock_t end = clock() + maxTime * CLOCKS_PER_SEC;
+
+    int files = 0;
+    struct dirent *ent;
+    DIR *dir = opendir(path.c_str());
+    while ((ent = readdir (dir)) != NULL) {
+        std::string name = ent->d_name;
+        if (name.size() >= 6) {
+            files++;
+        }
+    }
+    closedir(dir);
+
+    std::string output = "output_id,output\n";
+    dir = opendir(path.c_str());
+    int solved = 0;
+    while ((ent = readdir (dir)) != NULL) {
+        std::string id = ent->d_name;
+        if (id.size() < 6) {
+            continue;
+        }
+        id.resize(id.size() - 5);
+        std::string jsonStr = readFile(path + '/' + ent->d_name);
+        Task * task = readTask(id, jsonStr, false);
+        try {
+            if (task->solve((end - clock()) / files)) {
+                solved++;
+            }
+        } catch(char const *ex) {
+        }
+        output += task->getOutputString();
+        delete task;
+        memory.clear();
+        files--;
+    }
+    closedir(dir);
+    cout << output;
+    cout << "Solved " << solved << " tasks" << endl;
+    return output;
+}
+
 void testTask(std::string id) {
-    Task *task1 = readTask(id, false);
     Task *task = readTask(id, true);
     task->print();
     task->solve();
-    cout << task1->getOutputString();
     cout << task->getOutputString();
-    delete task1;
     delete task;
     //memory.clear();
 }
@@ -4757,13 +4857,16 @@ int main() {
     clock_t begin = clock();
 
     //testTask("00d62c1b"); //flood
-    //testTask("253bf280"); //joins
-    //testTask("0520fde7"); //divideW, Xor
-    testTask("06df4c85");
+    //testTask("253bf280"); //joins - works
+    //testTask("0520fde7"); //divideW, Xor - works
+    //testTask("06df4c85");
+    //testTask("1cf80156"); //works
+    //testTask("1f85a75f");
     //test2();
     //testOperations();
     //testHash();
     //testSolving();
+    solveDir("../ARC/data/training", 600);
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
@@ -4772,7 +4875,5 @@ int main() {
     #ifdef DEBUG
         cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
     #endif
-    cout << "sizeof(Mono<uint32_t>)=" << sizeof(Mono<uint32_t>) << endl;
-    cout << "sizeof(Image<uint32_t>)=" << sizeof(Image<uint32_t>) << endl;
     return 0;
 }
