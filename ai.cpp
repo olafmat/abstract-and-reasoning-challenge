@@ -191,7 +191,7 @@ struct Value {
 struct Bool: public Value {
     bool v;
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Bool " << v << endl;
     }
 
@@ -215,7 +215,7 @@ struct Bool: public Value {
 struct Num: public Value {
     num_t v;
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Num " << (int)v << endl;
     }
 
@@ -239,7 +239,7 @@ struct Num: public Value {
 struct Col: public Value {
     col_t v;
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Col " << (int)v << endl;
     }
 
@@ -263,7 +263,7 @@ struct Col: public Value {
 struct Pos: public Value {
     num_t x, y;
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Pos " << (int)x << "," << (int)y << endl;
     }
 
@@ -295,7 +295,7 @@ struct Rect: public Value {
         return x2 >= x1 && y2 >= y1;
     }
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Rect " << (int)x1 << "," << (int)y1 << " " << (int)x2 << "," << (int)y2 << endl;
     }
 
@@ -345,12 +345,14 @@ struct RectList: public Value {
         return true;
     }
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Rectlist " << size << endl;
-        for (int i = 0; i < size; i++) {
-            rects[i].print();
+        if (!oneLine) {
+            for (int i = 0; i < size; i++) {
+                rects[i].print();
+            }
+            cout << "<end>" << endl;
         }
-        cout << "<end>" << endl;
     }
 
     long hash() const {
@@ -457,6 +459,31 @@ template<typename R> R* orMask(R* res, const R* a, const R* b, int height) {
     }
     for(i -= step; i < height; i++) {
         *bres.r = *ba.r | *bb.r;
+        bres.r++;
+        ba.r++;
+        bb.r++;
+    }
+
+    return res;
+};
+
+template<typename R> R* xorMask(R* res, const R* a, const R* b, int height) {
+    BitwiseArray<R> bres;
+    ConstBitwiseArray<R> ba, bb;
+    bres.r = res;
+    ba.r = a;
+    bb.r = b;
+    const int step = sizeof(uint64_t) / sizeof(R);
+
+    int i;
+    for(i = step; i <= height; i += step) {
+        *bres.ull = *ba.ull ^ *bb.ull;
+        bres.ull++;
+        ba.ull++;
+        bb.ull++;
+    }
+    for(i -= step; i < height; i++) {
+        *bres.r = *ba.r ^ *bb.r;
         bres.r++;
         ba.r++;
         bb.r++;
@@ -731,9 +758,11 @@ template<typename R> struct Mono: public Bitmap<R> {
         }
     }
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Mono " << (int)this->width << "x" << (int)this->height << " color " << (int)this->color << endl;
-        this->printBitmap(this->bitmap);
+        if (!oneLine) {
+            this->printBitmap(this->bitmap);
+        }
     }
 
     bool verify() const {
@@ -884,24 +913,26 @@ template<typename R> struct Image: public Bitmap<R> {
         }
     }
 
-    void print() const {
+    void print(bool oneLine = false) const {
         cout << "Image " << (int)this->width << "x" << (int)this->height << endl;
-        for (num_t y = 0; y < this->height; y++) {
-            for (num_t x = 0; x < this->width; x++) {
-                int found = 0;
-                forColors(this) {
-                    if (bitmap[y] & (1 << x)) {
-                        cout << (int) currentColor;
-                        found++;
+        if (!oneLine) {
+            for (num_t y = 0; y < this->height; y++) {
+                for (num_t x = 0; x < this->width; x++) {
+                    int found = 0;
+                    forColors(this) {
+                        if (bitmap[y] & (1 << x)) {
+                            cout << (int) currentColor;
+                            found++;
+                        }
+                    }
+                    if (found != 1) {
+                        printBitmaps();
+                        cout << endl << "ERROR " << (int)x << "," << (int)y << " found=" << found << endl;
+                        throw "Invalid image";
                     }
                 }
-                if (found != 1) {
-                    printBitmaps();
-                    cout << endl << "ERROR " << (int)x << "," << (int)y << " found=" << found << endl;
-                    throw "Invalid image";
-                }
+                cout << endl;
             }
-            cout << endl;
         }
     }
 
@@ -958,7 +989,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 };
 
-template<int WORLDS, typename R> struct DataLinks;
+template<int WORLDS, typename R> struct TestData;
 
 class Transform {
 public:
@@ -981,6 +1012,10 @@ public:
     virtual void print(int world) const=0;
 
     virtual bool operator == (const Transform *obj) const = 0;
+
+    virtual void printRecipe(std::string indent = "") {
+        cout << indent << typeid(*this).name() << endl;
+    };
 
     virtual ~Transform() {};
 };
@@ -1073,6 +1108,14 @@ public:
         calculated.insert(this);
     }
 
+    virtual void printRecipe(std::string indent = "") {
+        Transform::printRecipe(indent);
+        for (int world = 0; world < WORLDS; world++) {
+            cout << indent << "    ";
+            this->r[world].print(true);
+        }
+    }
+
     virtual ~Source() {};
 };
 
@@ -1090,6 +1133,11 @@ public:
             s1->recalcWithAncestors(world, calculated);
             this->recalc(world);
         }
+    }
+
+    virtual void printRecipe(std::string indent = "") {
+        Transform::printRecipe(indent);
+        this->s1->printRecipe(indent + "    ");
     }
 
     virtual ~Transform1() {};
@@ -1112,6 +1160,12 @@ public:
             s2->recalcWithAncestors(world, calculated);
             this->recalc(world);
         }
+    }
+
+    virtual void printRecipe(std::string indent = "") {
+        Transform::printRecipe(indent);
+        this->s1->printRecipe(indent + "    ");
+        this->s2->printRecipe(indent + "    ");
     }
 
     virtual ~Transform2() {};
@@ -1137,6 +1191,13 @@ public:
             s3->recalcWithAncestors(world, calculated);
             this->recalc(world);
         }
+    }
+
+    virtual void printRecipe(std::string indent = "") {
+        Transform::printRecipe(indent);
+        this->s1->printRecipe(indent + "    ");
+        this->s2->printRecipe(indent + "    ");
+        this->s3->printRecipe(indent + "    ");
     }
 
     virtual ~Transform3() {};
@@ -1175,8 +1236,8 @@ public:
                     memcpy(b, bitmap2, height * sizeof(R));
                 }
             } else {
-                b = memory.allocate<R>(height);
                 MemState memState = memory.save();
+                b = memory.allocate<R>(height);
                 if (!isBitmap2) {
                     b = nullifyIfEmpty<R>(andMask<R>(b, bitmap1, background, height), height, memState);
                 } else {
@@ -1191,7 +1252,7 @@ public:
         res.createBackground();
     }
 
-    static OverlayImage<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static OverlayImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         OverlayImage<WORLDS, R> *obj = memory.allocate<OverlayImage<WORLDS, R> >();
         obj->setData(data.img1, data.img2);
         return obj;
@@ -1218,12 +1279,15 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
         R* b = memory.allocate<R>(height);
         if ((((uint16_t)1) << cur) & c1Colors) {
             if (cur == col) {
+                //cout << "col1 " << (int)cur << endl;
                 orMask<R>(b, bitmap, bitmap2, height);
             } else {
+                //cout << "col2 " << (int)cur << " " << bitmap << " " << bitmap2 << endl;
                 andNotMask<R>(b, bitmap, bitmap2, height);
             }
             bitmap += height;
         } else {
+            //cout << "col3 " << (int)cur << " " << bitmap2 << endl;
             memcpy(b, bitmap2, height * sizeof(R));
         }
     }
@@ -1254,7 +1318,7 @@ public:
         overlayMono<R>(res, c1, c2, col);
     }
 
-    static OverlayMono<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static OverlayMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         OverlayMono<WORLDS, R> *obj = memory.allocate<OverlayMono<WORLDS, R> >();
         obj->setData(data.img1, data.mono1, data.c1);
         return obj;
@@ -1291,7 +1355,7 @@ public:
         overlayMono<R>(res, c1, c2, col);
     }
 
-    static OverlayOriginalColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static OverlayOriginalColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         OverlayOriginalColor<WORLDS, R> *obj = memory.allocate<OverlayOriginalColor<WORLDS, R> >();
         obj->setData(data.img1, data.mono1);
         return obj;
@@ -1339,7 +1403,7 @@ public:
         res.colors = colors;
     }
 
-    static CopyRectImage<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static CopyRectImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         CopyRectImage<WORLDS, R> *obj = memory.allocate<CopyRectImage<WORLDS, R> >();
         obj->setData(data.img1, data.img2, data.r1);
         return obj;
@@ -1380,7 +1444,7 @@ public:
         }
     }
 
-    static ColorChannel<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static ColorChannel<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         ColorChannel<WORLDS, R> *obj = memory.allocate<ColorChannel<WORLDS, R> >();
         obj->setData(data.img1, data.c1);
         return obj;
@@ -1461,7 +1525,7 @@ public:
         res.colors = colors;
     }
 
-    static ReplaceColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static ReplaceColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         ReplaceColor<WORLDS, R> *obj = memory.allocate<ReplaceColor<WORLDS, R> >();
         obj->setData(data.img1, data.c1, data.c2);
         return obj;
@@ -1480,7 +1544,7 @@ public:
         notMask<R>(res, c1.getBackground(), width, height);
     }
 
-    static NotBackground<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static NotBackground<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         NotBackground<WORLDS, R> *obj = memory.allocate<NotBackground<WORLDS, R> >();
         obj->setData(data.img1);
         return obj;
@@ -1572,6 +1636,142 @@ public:
     virtual ~Vertical3x3() {};
 };
 
+template<int WORLDS, typename R> class AndMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const col_t col1 = c1.color;
+        const col_t col2 = c2.color;
+        const num_t width = max(c1.width, c2.width);
+        const num_t height = min(c1.height, c2.height);
+        col_t col = col1 == col2 ? col1 : -1;
+        if (!c1.bitmap || !c2.bitmap) {
+            this->r[world].prepareEmpty(width, height, col);
+        } else {
+            MemState memState = memory.save();
+            R* res = this->r[world].prepare(width, height, col);
+            this->r[world].bitmap = nullifyIfEmpty<R>(andMask<R>(res,
+                c1.bitmap ? c1.bitmap : zeroMask<R>(),
+                c2.bitmap ? c2.bitmap : zeroMask<R>(),
+                height), height, memState);
+        }
+    }
+
+    static AndMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        AndMono<WORLDS, R> *obj = memory.allocate<AndMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~AndMono() {};
+};
+
+template<int WORLDS, typename R> class AndNotMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const col_t col1 = c1.color;
+        const col_t col2 = c2.color;
+        const num_t width = max(c1.width, c2.width);
+        const num_t height = min(c1.height, c2.height);
+        col_t col = col1 == col2 ? col1 : -1;
+        if (!c1.bitmap || !c2.bitmap) {
+            this->r[world].prepareEmpty(width, height, col);
+        } else {
+            MemState memState = memory.save();
+            R* res = this->r[world].prepare(width, height, col);
+            this->r[world].bitmap = nullifyIfEmpty<R>(andNotMask<R>(res,
+                c1.bitmap ? c1.bitmap : zeroMask<R>(),
+                c2.bitmap ? c2.bitmap : zeroMask<R>(),
+                height), height, memState);
+        }
+    }
+
+    static AndNotMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        AndNotMono<WORLDS, R> *obj = memory.allocate<AndNotMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~AndNotMono() {};
+};
+
+template<int WORLDS, typename R> class OrMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const col_t col1 = c1.color;
+        const col_t col2 = c2.color;
+        const num_t width = max(c1.width, c2.width);
+        const num_t height = min(c1.height, c2.height);
+        col_t col = col1 == col2 ? col1 : -1;
+        MemState memState = memory.save();
+        R* res = this->r[world].prepare(width, height, col);
+        this->r[world].bitmap = nullifyIfEmpty<R>(orMask<R>(res,
+            c1.bitmap ? c1.bitmap : zeroMask<R>(),
+            c2.bitmap ? c2.bitmap : zeroMask<R>(),
+            height), height, memState);
+    }
+
+    static OrMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        OrMono<WORLDS, R> *obj = memory.allocate<OrMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~OrMono() {};
+};
+
+template<int WORLDS, typename R> class XorMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const col_t col1 = c1.color;
+        const col_t col2 = c2.color;
+        const num_t width = max(c1.width, c2.width);
+        const num_t height = min(c1.height, c2.height);
+        col_t col = col1 == col2 ? col1 : -1;
+        if (!c1.bitmap || !c2.bitmap) {
+            this->r[world].prepareEmpty(width, height, col);
+        } else {
+            MemState memState = memory.save();
+            R* res = this->r[world].prepare(width, height, col);
+            this->r[world].bitmap = nullifyIfEmpty<R>(xorMask<R>(res,
+                c1.bitmap ? c1.bitmap : zeroMask<R>(),
+                c2.bitmap ? c2.bitmap : zeroMask<R>(),
+                height), height, memState);
+        }
+    }
+
+    static XorMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        XorMono<WORLDS, R> *obj = memory.allocate<XorMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~XorMono() {};
+};
+
 template<int WORLDS, typename R> class Negative: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
@@ -1591,7 +1791,7 @@ public:
         }
     }
 
-    static Negative<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Negative<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Negative<WORLDS, R> *obj = memory.allocate<Negative<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1610,7 +1810,7 @@ public:
         this->r[world].localFilter(this->s1->r[world], kernel);
     }
 
-    static Dilation<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Dilation<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Dilation<WORLDS, R> *obj = memory.allocate<Dilation<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1630,7 +1830,7 @@ public:
         this->r[world].localFilter(this->s1->r[world], kernel);
     }
 
-    static Dilation2<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Dilation2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Dilation2<WORLDS, R> *obj = memory.allocate<Dilation2<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1649,7 +1849,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static Erosion<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Erosion<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Erosion<WORLDS, R> *obj = memory.allocate<Erosion<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1709,7 +1909,7 @@ public:
         }
     }
 
-    static HorizontalFlip<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static HorizontalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         HorizontalFlip<WORLDS, R> *obj = memory.allocate<HorizontalFlip<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1745,7 +1945,7 @@ public:
         }
     }
 
-    static VerticalFlip<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static VerticalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         VerticalFlip<WORLDS, R> *obj = memory.allocate<VerticalFlip<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1788,7 +1988,7 @@ public:
         }
     }
 
-    static RotateLeft<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static RotateLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         RotateLeft<WORLDS, R> *obj = memory.allocate<RotateLeft<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1826,7 +2026,7 @@ public:
         }
     }
 
-    static RotateRight<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static RotateRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         RotateRight<WORLDS, R> *obj = memory.allocate<RotateRight<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1862,7 +2062,7 @@ public:
         }
     }
 
-    static Rotate180<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Rotate180<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Rotate180<WORLDS, R> *obj = memory.allocate<Rotate180<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1894,7 +2094,7 @@ public:
         }
     }
 
-    static CycleDown<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static CycleDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         CycleDown<WORLDS, R> *obj = memory.allocate<CycleDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1924,7 +2124,7 @@ public:
         }
     }
 
-    static CycleUp<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static CycleUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         CycleUp<WORLDS, R> *obj = memory.allocate<CycleUp<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1961,7 +2161,7 @@ public:
         }
     }
 
-    static CycleLeft<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static CycleLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         CycleLeft<WORLDS, R> *obj = memory.allocate<CycleLeft<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -1997,7 +2197,7 @@ public:
         }
     }
 
-    static CycleRight<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static CycleRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         CycleRight<WORLDS, R> *obj = memory.allocate<CycleRight<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2021,7 +2221,7 @@ public:
         }
     }
 
-    static MoveDown<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MoveDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MoveDown<WORLDS, R> *obj = memory.allocate<MoveDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2045,7 +2245,7 @@ public:
         }
     }
 
-    static MoveUp<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MoveUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MoveUp<WORLDS, R> *obj = memory.allocate<MoveUp<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2070,7 +2270,7 @@ public:
         }
     }
 
-    static MoveLeft<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MoveLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MoveLeft<WORLDS, R> *obj = memory.allocate<MoveLeft<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2097,7 +2297,7 @@ public:
         }
     }
 
-    static MoveRight<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MoveRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MoveRight<WORLDS, R> *obj = memory.allocate<MoveRight<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2129,7 +2329,7 @@ public:
         }
     }
 
-    static MoveDownEnlarge<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MoveDownEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MoveDownEnlarge<WORLDS, R> *obj = memory.allocate<MoveDownEnlarge<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2163,7 +2363,7 @@ public:
         }
     }
 
-    static MoveRightEnlarge<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MoveRightEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MoveRightEnlarge<WORLDS, R> *obj = memory.allocate<MoveRightEnlarge<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2189,7 +2389,7 @@ public:
         }
     }
 
-    static LineDown<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static LineDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         LineDown<WORLDS, R> *obj = memory.allocate<LineDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2219,7 +2419,7 @@ public:
         }
     }
 
-    static LineRightDown<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static LineRightDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         LineRightDown<WORLDS, R> *obj = memory.allocate<LineRightDown<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2246,7 +2446,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static IsolatedHV<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static IsolatedHV<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         IsolatedHV<WORLDS, R> *obj = memory.allocate<IsolatedHV<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2272,7 +2472,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static Isolated<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Isolated<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Isolated<WORLDS, R> *obj = memory.allocate<Isolated<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2281,11 +2481,11 @@ public:
     virtual ~Isolated() {};
 };
 
-template<int WORLDS, typename R> class BaloonsDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class BaloonsUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<BaloonsDown<WORLDS, R>*>(this->s1);
+            !dynamic_cast<BaloonsUp<WORLDS, R>*>(this->s1);
     }
 
     virtual void recalc(int world) {
@@ -2321,13 +2521,13 @@ public:
         }
     }
 
-    static BaloonsDown<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
-        BaloonsDown<WORLDS, R> *obj = memory.allocate<BaloonsDown<WORLDS, R> >();
+    static BaloonsUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        BaloonsUp<WORLDS, R> *obj = memory.allocate<BaloonsUp<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
 
-    virtual ~BaloonsDown() {};
+    virtual ~BaloonsUp() {};
 };
 
 template<int WORLDS, typename R> class Find3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
@@ -2350,7 +2550,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static FindSquare3x3<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static FindSquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         FindSquare3x3<WORLDS, R> *obj = memory.allocate<FindSquare3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2370,7 +2570,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static FindEmptySquare3x3<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static FindEmptySquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         FindEmptySquare3x3<WORLDS, R> *obj = memory.allocate<FindEmptySquare3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2389,7 +2589,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static FindDiamond3x3<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static FindDiamond3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         FindDiamond3x3<WORLDS, R> *obj = memory.allocate<FindDiamond3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2408,7 +2608,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static FindCross3x3<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static FindCross3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         FindCross3x3<WORLDS, R> *obj = memory.allocate<FindCross3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2428,7 +2628,7 @@ public:
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
-    static FindSkew3x3<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static FindSkew3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         FindSkew3x3<WORLDS, R> *obj = memory.allocate<FindSkew3x3<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2465,7 +2665,7 @@ public:
         }
     }
 
-    static CompleteSquare2x2<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static CompleteSquare2x2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         CompleteSquare2x2<WORLDS, R> *obj = memory.allocate<CompleteSquare2x2<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2529,7 +2729,7 @@ public:
         }
     }
 
-    static TrimBlack<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static TrimBlack<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         TrimBlack<WORLDS, R> *obj = memory.allocate<TrimBlack<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2568,7 +2768,7 @@ public:
         img.colors = (((R)1) << c2);
     }
 
-    static ConstImage<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static ConstImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         ConstImage<WORLDS, R> *obj = memory.allocate<ConstImage<WORLDS, R> >();
         obj->setData(data.r1, data.c1);
         return obj;
@@ -2583,7 +2783,7 @@ public:
         this->r[world] = this->s1->r[world].getRect();
     }
 
-    static BoundsImage<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static BoundsImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         BoundsImage<WORLDS, R> *obj = memory.allocate<BoundsImage<WORLDS, R> >();
         obj->setData(data.img1);
         return obj;
@@ -2598,7 +2798,7 @@ public:
         this->r[world] = this->s1->r[world].getRect();
     }
 
-    static BoundsMono<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static BoundsMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         BoundsMono<WORLDS, R> *obj = memory.allocate<BoundsMono<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2613,7 +2813,7 @@ public:
         this->r[world].v = this->s1->r[world].width();
     }
 
-    static RectWidth<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static RectWidth<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         RectWidth<WORLDS, R> *obj = memory.allocate<RectWidth<WORLDS, R> >();
         obj->setData(data.r1);
         return obj;
@@ -2628,7 +2828,7 @@ public:
         this->r[world].v = this->s1->r[world].height();
     }
 
-    static RectHeight<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static RectHeight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         RectHeight<WORLDS, R> *obj = memory.allocate<RectHeight<WORLDS, R> >();
         obj->setData(data.r1);
         return obj;
@@ -2643,7 +2843,7 @@ public:
         this->r[world].v = this->s1->r[world].v - this->s2->r[world].v;
     }
 
-    static Minus<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static Minus<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         Minus<WORLDS, R> *obj = memory.allocate<Minus<WORLDS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
@@ -2697,7 +2897,7 @@ public:
         }
     }
 
-    static DivideW<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static DivideW<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         DivideW<WORLDS, R> *obj = memory.allocate<DivideW<WORLDS, R> >();
         obj->setData(data.r1, data.n1, data.n2);
         return obj;
@@ -2737,7 +2937,7 @@ public:
         }
     }
 
-    static DivideH<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static DivideH<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         DivideH<WORLDS, R> *obj = memory.allocate<DivideH<WORLDS, R> >();
         obj->setData(data.r1, data.n1, data.n2);
         return obj;
@@ -2762,7 +2962,7 @@ public:
         this->r[world].y = this->s2->r[world].v;
     }
 
-    static PosXY<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static PosXY<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         PosXY<WORLDS, R> *obj = memory.allocate<PosXY<WORLDS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
@@ -2785,7 +2985,7 @@ public:
         res.y2 = max(y1, y2);
     }
 
-    static RectPosPos<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static RectPosPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         RectPosPos<WORLDS, R> *obj = memory.allocate<RectPosPos<WORLDS, R> >();
         obj->setData(data.p1, data.p2);
         return obj;
@@ -2812,7 +3012,7 @@ public:
         this->r[world].v = 0;
     }
 
-    static MinColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MinColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MinColor<WORLDS, R> *obj = memory.allocate<MinColor<WORLDS, R> >();
         obj->setData(data.img1);
         return obj;
@@ -2840,7 +3040,7 @@ public:
         this->r[world].v = col;
     }
 
-    static MaxColor<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static MaxColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         MaxColor<WORLDS, R> *obj = memory.allocate<MaxColor<WORLDS, R> >();
         obj->setData(data.img1);
         return obj;
@@ -2860,13 +3060,14 @@ public:
         } else {
             R *res = this->r[world].prepare(c1.width, height, c1.color);
             for (int y = 0; y < height; y++) {
-                R org = c1Bitmap[y];
-                if (org != (R) 0) {
-                    R val = ~(org - 1);
-                    while (val > org) {
-                        val >>= 1;
+                const R org = c1Bitmap[y];
+                if (org != (R)0) {
+                    const R low = (org ^ (org - 1)) >> 1;
+                    R high = (R)1;
+                    while (high <= org && high) {
+                        high <<= 1;
                     }
-                    res[y] = val;
+                    res[y] = (high - 1) ^ low;
                 } else {
                     res[y] = 0;
                 }
@@ -2874,7 +3075,7 @@ public:
         }
     }
 
-    static JoinHorizontal<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static JoinHorizontal<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         JoinHorizontal<WORLDS, R> *obj = memory.allocate<JoinHorizontal<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -2908,7 +3109,7 @@ public:
         }
     }
 
-    static JoinVertical<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static JoinVertical<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         JoinVertical<WORLDS, R> *obj = memory.allocate<JoinVertical<WORLDS, R> >();
         obj->setData(data.mono1);
         return obj;
@@ -3006,7 +3207,7 @@ public:
         }
     }
 
-    static FloodFillPos<WORLDS, R>* create(DataLinks<WORLDS, R> &data) {
+    static FloodFillPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         FloodFillPos<WORLDS, R> *obj = memory.allocate<FloodFillPos<WORLDS, R> >();
         obj->setData(data.mono1, data.p1);
         return obj;
@@ -3190,7 +3391,7 @@ template<int WORLDS> Rect* randomRect(int width, int height) {
     return r;
 }
 
-template<int WORLDS, typename R> struct DataLinks {
+template<int WORLDS, typename R> struct TestData {
     TransformTempl<WORLDS, Image<R> >* img1;
     TransformTempl<WORLDS, Image<R> >* img2;
     TransformTempl<WORLDS, Mono<R> >* mono1;
@@ -3206,10 +3407,10 @@ template<int WORLDS, typename R> struct DataLinks {
     TransformTempl<WORLDS, Rect>* r2;
 };
 
-template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(DataLinks<WORLDS, R> &data), int width, int height) {
+template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<WORLDS, R> &data), int width, int height) {
     cout << descr << endl;
 
-    DataLinks<WORLDS, R> d;
+    TestData<WORLDS, R> d;
 
     for (int i = 0; i < 8000; i++) {
         Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
@@ -3276,7 +3477,99 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
     return true;
 }
 
-#define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
+template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t> &data), int width, int height) {
+    cout << descr << endl;
+
+    TestData<1, uint16_t> d;
+    std::string dataA[] = {
+        "2221002020222",
+        "0201111111111",
+        "2222222222111",
+        "1100010212112",
+        "0001001010100",
+        "0000021102222",
+        "0010100200200",
+        "0001021222222",
+        "0010100200222",
+        "0000000000001"
+    };
+    d.img1 = (Source<1, Image<uint16_t> >*) text2source(10, dataA);
+    std::string dataB[] = {
+        "0100101000001",
+        "0101112111101",
+        "0011112222111",
+        "0020200200200",
+        "1000010001001",
+        "1001001000101",
+        "1001100020020",
+        "0002020200020",
+        "0101000010001",
+        "1020022022200"
+    };
+    d.img2 = (Source<1, Image<uint16_t> >*) text2source(10, dataB);
+    Col *col1 = memory.allocate<Col>();
+    col1->v = 4;
+    d.c1 = memory.allocate<Source<1, Col> >();
+    d.c1->setAllData(col1);
+    Col *col2 = memory.allocate<Col>();
+    col2->v = 2;
+    d.c2 = memory.allocate<Source<1, Col> >();
+    d.c2->setAllData(col2);
+    Rect *r = memory.allocate<Rect>();
+    r -> x1 = 2;
+    r -> x2 = 5;
+    r -> y1 = 3;
+    r -> y2 = 8;
+    d.r1 = memory.allocate<Source<1, Rect> >();
+    d.r1->setAllData(r);
+    Rect *r2 = memory.allocate<Rect>();
+    r2 -> x1 = 1;
+    r2 -> x2 = 10;
+    r2 -> y1 = 6;
+    r2 -> y2 = 15;
+    d.r2 = memory.allocate<Source<1, Rect> >();
+    d.r2->setAllData(r2);
+    d.mono1 = memory.allocate<NotBackground<1, test_t> >();
+    ((NotBackground<1, test_t>*)d.mono1)->setData(d.img2);
+    d.mono2 = memory.allocate<NotBackground<1, test_t> >();
+    ((NotBackground<1, test_t>*)d.mono2)->setData(d.img1);
+    d.n1 = memory.allocate<Source<1, Num> >();
+    Num *ln1 = memory.allocate<Num>();
+    ln1->v = 1;
+    d.n1->setAllData(ln1);
+    d.n2 = memory.allocate<Source<1, Num> >();
+    Num *ln2 = memory.allocate<Num>();
+    ln2->v = 2;
+    d.n2->setAllData(ln2);
+    d.n3 = memory.allocate<Source<1, Num> >();
+    Num *ln3 = memory.allocate<Num>();
+    ln3->v = 3;
+    d.n3->setAllData(ln3);
+    Pos *lpos1 = randomPos<1>(width, height);
+    d.p1 = memory.allocate<Source<1, Pos> >();
+    d.p1->setAllData(lpos1);
+    Pos *lpos2 = randomPos<1>(width, height);
+    d.p2 = memory.allocate<Source<1, Pos> >();
+    d.p2->setAllData(lpos2);
+    Rect* lr1 = randomRect<1>(width, height);
+    d.r1 = memory.allocate<Source<1, Rect> >();
+    d.r1->setAllData(lr1);
+    Rect* lr2 = randomRect<1>(width, height);
+    d.r2 = memory.allocate<Source<1, Rect> >();
+    d.r2->setAllData(lr2);
+
+    T* oper = create(d);
+    oper->Transform::recalcWithAncestors(0);
+    oper->r[0].print();
+    if (!oper->r[0].verify()) {
+        cout << "ERROR " << endl;
+        throw "error in test";
+    }
+    return true;
+}
+
+//#define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
+#define TEST(Oper) test1<Oper<1, uint16_t> >(#Oper, Oper<1, uint16_t>::create, width, height);
 #define TEST_FIG(Oper) {\
         cout << #Oper << endl; \
         Oper<WORLDS, R> *oper = memory.allocate<Oper<WORLDS, R> >(); \
@@ -3292,6 +3585,10 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(ColorChannel)
     TEST(ReplaceColor)
     TEST(NotBackground)
+    TEST(AndMono)
+    TEST(AndNotMono)
+    TEST(OrMono)
+    TEST(XorMono)
     TEST(Negative)
     TEST(Dilation)
     TEST(Dilation2)
@@ -3315,7 +3612,7 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(LineRightDown)
     TEST(IsolatedHV)
     TEST(Isolated)
-    TEST(BaloonsDown)
+    TEST(BaloonsUp)
     TEST(FindSquare3x3)
     TEST(FindEmptySquare3x3)
     TEST(FindDiamond3x3)
@@ -3820,7 +4117,8 @@ public:
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
             if (colors & 1) {
-                addConstant<Col, col_t>(colQueue, c);
+                Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, c);
+                newObject(ConstImage, imageQueue, Image<R>, bounds, col);
             }
             colors >>= 1;
         }
@@ -3850,10 +4148,11 @@ public:
         forEach(Image<R>, img1, imageQueue) {
             if (img1_new) {
                 newObject(NotBackground, monoQueue, Mono<R>, img1);
-                newObject(BoundsImage, rectQueue, Rect, img1);
+                /*newObject(BoundsImage, rectQueue, Rect, img1);
                 newObject(MinColor, colQueue, Col, img1);
-                newObject(MaxColor, colQueue, Col, img1);
+                newObject(MaxColor, colQueue, Col, img1);*/
             }
+            /*
             forEach(Image<R>, img2, imageQueue) {
                 bool img12_new = img1_new || img2_new;
                 if (img12_new) {
@@ -3861,13 +4160,13 @@ public:
                 }
                 forEach(Rect, rect, rectQueue) {
                     if (img12_new || rect_new) {
-                        /*img1->print(0);
+                        img1->print(0);
                         img2->print(0);
                         rect->print(0);
-                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);*/ //TODO
+                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect); //TODO
                     }
                 }
-            }
+            }*/
             forEach(Mono<R>, mono, monoQueue) {
                 bool img12_new = img1_new || mono_new;
                 if (img12_new) {
@@ -3892,9 +4191,9 @@ public:
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
-                newObject(BoundsMono, rectQueue, Rect, mono);
+                //newObject(BoundsMono, rectQueue, Rect, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
-                newObject(Dilation, monoQueue, Mono<R>, mono);
+                /*newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
                 newObject(Erosion, monoQueue, Mono<R>, mono);
                 newObject(HorizontalFlip, monoQueue, Mono<R>, mono);
@@ -3905,9 +4204,9 @@ public:
                 newObject(CycleDown, monoQueue, Mono<R>, mono);
                 newObject(CycleUp, monoQueue, Mono<R>, mono);
                 newObject(CycleLeft, monoQueue, Mono<R>, mono);
-                newObject(CycleRight, monoQueue, Mono<R>, mono);
+                newObject(CycleRight, monoQueue, Mono<R>, mono);*/
                 newObject(MoveDown, monoQueue, Mono<R>, mono);
-                newObject(MoveUp, monoQueue, Mono<R>, mono);
+                /*newObject(MoveUp, monoQueue, Mono<R>, mono);
                 newObject(MoveLeft, monoQueue, Mono<R>, mono);
                 newObject(MoveRight, monoQueue, Mono<R>, mono);
                 newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
@@ -3916,7 +4215,7 @@ public:
                 newObject(LineRightDown, monoQueue, Mono<R>, mono);
                 newObject(IsolatedHV, monoQueue, Mono<R>, mono);
                 newObject(Isolated, monoQueue, Mono<R>, mono);
-                newObject(BaloonsDown, monoQueue, Mono<R>, mono);
+                newObject(BaloonsUp, monoQueue, Mono<R>, mono);
                 newObject(FindSquare3x3, monoQueue, Mono<R>, mono);
                 newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
                 newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
@@ -3925,7 +4224,15 @@ public:
                 newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
-                newObject(JoinVertical, monoQueue, Mono<R>, mono);
+                newObject(JoinVertical, monoQueue, Mono<R>, mono);*/
+            }
+            forEach(Mono<R>, mono2, monoQueue) {
+                if (mono_new || mono2_new) {
+                    newObject(AndMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(AndNotMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(OrMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
+                }
             }
             forEach(Pos, pos, posQueue) {
                 if (mono_new || pos_new) {
@@ -3933,7 +4240,7 @@ public:
                 }
             }
         }
-        forEach(Pos, pos, posQueue) {
+        /*forEach(Pos, pos, posQueue) {
             forEach(Pos, pos2, posQueue) {
                 if (pos_new || pos2_new) {
                     newObject(RectPosPos, rectQueue, Rect, pos, pos2);
@@ -3950,7 +4257,7 @@ public:
                     newObject(ConstImage, imageQueue, Image<R>, rect, col);
                 }
             }
-        }
+        }*/
         /*forEach(Num, num1, numQueue) {
             forEach(Num, num2, numQueue) {
                 if (num1_new || num2_new) {
@@ -3975,18 +4282,21 @@ public:
 
             set = memory.allocate<HashSet<Transform> >();
             addConstants();
-            for (int g = 0; g < 5; g++) {
+            for (int g = 0; g < 7; g++) {
                 cout << "Generation " << g << endl;
                 generate();
             }
             return false;
         } catch(TransformTempl<WORLDS, Image<R> >*recipe) {
+            cout << "FOUND SOLUTION" << endl;
             foundSolution = memory.allocate<Image<R> >(testSize);
             for (int world = 0; world < testSize; world++) {
-                input->setData(0, &output->r[world]);
+                input->setData(0, testInput[world]);
                 recipe->recalcWithAncestors(0);
                 foundSolution[world] = recipe->r[0];
+                foundSolution[world].print();
             }
+            recipe->printRecipe();
             return true;
         }
     }
@@ -4075,17 +4385,17 @@ JsonArray* readArray(std::string &json, int &pos) {
     return node;
 }
 
-JsonArray* readJson(std::string path) {
+std::string readFile(std::string path) {
     std::ifstream t(path);
     std::string json((std::istreambuf_iterator<char>(t)),
                      std::istreambuf_iterator<char>());
-    int pos = 0;
-    return readArray(json, pos);
+    return json;
 }
 
-Task* readTask(std::string id, bool loadSolutions) {
-    std::string path = "../ARC/data/training/" + id + ".json";
-    JsonArray* json = readJson(path);
+Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
+    int pos = 0;
+    JsonArray* json = readArray(jsonStr, pos);
+
     int maxSize = json->getMaxSize();
     cout << "max size " << maxSize << endl;
     int trainSize = json->getChildren()[0]->getChildren()[0]->getChildren().size();
@@ -4094,7 +4404,7 @@ Task* readTask(std::string id, bool loadSolutions) {
     Task *task = NULL;
     switch(trainSize) {
         case 0:
-            cout << "ERROR no train examples for path " << path;
+            cout << "ERROR no train examples for id " << id;
             throw "new train examples";
             break;
         case 1:
@@ -4190,6 +4500,12 @@ Task* readTask(std::string id, bool loadSolutions) {
     return task;
 }
 
+Task* readTask(std::string id, bool loadSolutions) {
+    std::string path = "../ARC/data/training/" + id + ".json";
+    std::string jsonStr = readFile(path);
+    return readTask(id, jsonStr, loadSolutions);
+}
+
 void testTask(std::string id) {
     Task *task1 = readTask(id, false);
     Task *task = readTask(id, true);
@@ -4268,13 +4584,23 @@ void testHash() {
     cout << "count " << set.getCount() << endl;
 }
 
+void testSolving() {
+    std::string json = "{\"train\": [{\"input\": [[0, 1, 0, 1, 1], [2, 2, 0, 1, 2]], \"output\": [[0, 0, 0, 0, 0], [0, 1, 0, 1, 1]]}], \"test\": [{\"input\": [[1, 1], [1, 0]]}]}";
+    Task *task = readTask("test", json, false);
+    task->solve();
+    cout << task->getOutputString();
+    delete task;
+}
+
 int main() {
     clock_t begin = clock();
 
-    testTask("00d62c1b");
+    //testTask("00d62c1b"); //flood
+    //testTask("253bf280"); //joins
     //test2();
     //testOperations();
     //testHash();
+    testSolving();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
