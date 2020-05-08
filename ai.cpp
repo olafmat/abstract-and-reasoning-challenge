@@ -14,7 +14,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -4150,7 +4150,7 @@ public:
 
     TaskParameterized<WORLDS, R>(std::string id, JsonArray* json, bool loadSolutions) {
         this->id = id;
-        json->print();
+        // json->print();
         input = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0));
         output = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1));
         outputHash = output->hash();
@@ -4518,19 +4518,19 @@ public:
     }
 
     void printQueues() const {
-        cout << "bool " << boolQueue->size << endl;
-        cout << "num " << numQueue->size << endl;
-        cout << "col " << colQueue->size << endl;
-        cout << "pos " << posQueue->size << endl;
-        cout << "rect " << rectQueue->size << endl;
-        cout << "mono " << monoQueue->size << endl;
-        cout << "image " << imageQueue->size << endl;
         #ifdef DEBUG
+            cout << "bool " << boolQueue->size << endl;
+            cout << "num " << numQueue->size << endl;
+            cout << "col " << colQueue->size << endl;
+            cout << "pos " << posQueue->size << endl;
+            cout << "rect " << rectQueue->size << endl;
+            cout << "mono " << monoQueue->size << endl;
+            cout << "image " << imageQueue->size << endl;
             for (std::map<std::string, Counter>::const_iterator it = statistics.begin(); it != statistics.end(); ++it) {
                 cout << it->first << "\t" << it->second.added << "\t" << it->second.all << endl;
             }
+            memory.print();
         #endif
-        memory.print();
     }
 
     virtual void print() const {
@@ -4618,9 +4618,11 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
     JsonArray* json = readArray(jsonStr, pos);
 
     int maxSize = json->getMaxSize();
-    cout << "max size " << maxSize << endl;
     int trainSize = json->getChildren()[0]->getChildren()[0]->getChildren().size();
-    cout << "train size " << trainSize << endl;
+    #ifdef DEBUG
+        cout << "max size " << maxSize << endl;
+        cout << "train size " << trainSize << endl;
+    #endif
 
     Task *task = NULL;
     switch(trainSize) {
@@ -4752,6 +4754,7 @@ std::string solveDir(std::string path, clock_t maxTime) {
         }
         id.resize(id.size() - 5);
         std::string jsonStr = readFile(path + '/' + ent->d_name);
+        cout << id << endl;
         Task * task = readTask(id, jsonStr, false);
         try {
             if (task->solve((end - clock()) / files)) {
@@ -4842,7 +4845,9 @@ void testHash() {
     cout << "down2 " << set.addIfAbsent(down2) << " " << false << endl;
     cout << "up2 " << set.addIfAbsent(up2) << " " << false << endl;
     cout << "down2 " << set.addIfAbsent(down2) << " " << false << endl;
-    cout << "count " << set.getCount() << endl;
+    #ifdef DEBUG
+        cout << "count " << set.getCount() << endl;
+    #endif
 }
 
 void testSolving() {
@@ -4866,7 +4871,8 @@ int main() {
     //testOperations();
     //testHash();
     //testSolving();
-    solveDir("../ARC/data/training", 600);
+    //solveDir("../ARC/data/training", 600);
+    solveDir("../ARC/data/evaluation", 600);
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
