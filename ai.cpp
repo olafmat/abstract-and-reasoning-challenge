@@ -2893,12 +2893,26 @@ public:
             this->r[world] = rect;
         } else {
             num_t width = rect.width();
-            num_t div = width / a * b;
             num_t rem = width % a;
-            this->r[world].x1 = rect.x1 + ((rem == 1) ? div + 1 : div);
-            this->r[world].y1 = rect.y1;
-            this->r[world].x2 = rect.x1 + ((rem == a - 1) ? div + a - 1 : div + a);
-            this->r[world].y2 = rect.y2;
+            if (rem == a - 1) {
+                num_t div = (width + 1) / a;
+                this->r[world].x1 = rect.x1 + div * b;
+                this->r[world].y1 = rect.y1;
+                this->r[world].x2 = rect.x1 + div * (b + 1) - 1;
+                this->r[world].y2 = rect.y2;
+            } else if (rem == 1) {
+                num_t div = (width - 1) / a;
+                this->r[world].x1 = rect.x1 + div * b + 1;
+                this->r[world].y1 = rect.y1;
+                this->r[world].x2 = rect.x1 + div * (b + 1);
+                this->r[world].y2 = rect.y2;
+            } else {
+                num_t div = width / a;
+                this->r[world].x1 = rect.x1 + div * b;
+                this->r[world].y1 = rect.y1;
+                this->r[world].x2 = rect.x1 + div * (b + 1);
+                this->r[world].y2 = rect.y2;
+            }
         }
     }
 
@@ -2933,12 +2947,26 @@ public:
             this->r[world] = rect;
         } else {
             num_t height = rect.height();
-            num_t div = height / a * b;
             num_t rem = height % a;
-            this->r[world].x1 = rect.x1;
-            this->r[world].y1 = rect.y1 + ((rem == 1) ? div + 1 : div);
-            this->r[world].x2 = rect.x2;
-            this->r[world].y2 = rect.y1 + ((rem == a - 1) ? div + a - 1 : div + a);
+            if (rem == a - 1) {
+                num_t div = (height + 1) / a;
+                this->r[world].x1 = rect.x1;
+                this->r[world].y1 = rect.y1 + div * b;
+                this->r[world].x2 = rect.x2;
+                this->r[world].y2 = rect.y1 + div * (b + 1) - 1;
+            } else if (rem == 1) {
+                num_t div = (height - 1) / a;
+                this->r[world].x1 = rect.x1;
+                this->r[world].y1 = rect.y1 + div * b + 1;
+                this->r[world].x2 = rect.x2;
+                this->r[world].y2 = rect.y1 + div * (b + 1);
+            } else {
+                num_t div = height / a;
+                this->r[world].x1 = rect.x1;
+                this->r[world].y1 = rect.y1 + div * b;
+                this->r[world].x2 = rect.x2;
+                this->r[world].y2 = rect.y1 + div * (b + 1);
+            }
         }
     }
 
@@ -4203,6 +4231,30 @@ public:
             colors >>= 1;
         }
 
+        int outputWidth = input->r[0].width;
+        int outputHeight = input->r[0].height;
+        bool sameSize = true;
+        for (int world = 1; world < testSize; world++) {
+            Image<R> *img = input->r + world;
+            int width = img->width;
+            int height = img->height;
+            if (width != outputWidth && height != outputHeight) {
+                sameSize = false;
+                break;
+            }
+        }
+        if (sameSize) {
+            Rect rect;
+            rect.x1 = 0;
+            rect.y1 = 0;
+            rect.x2 = outputWidth;
+            rect.y2 = outputHeight;
+            Source<WORLDS, Rect> *source = memory.allocate<Source<WORLDS, Rect> >();
+            source->setAllData(&rect);
+            Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
+            newObject(ConstImage, imageQueue, Image<R>, source, col);
+        }
+
         newObject(NotBackground, monoQueue, Mono<R>, input);
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
@@ -4227,7 +4279,7 @@ public:
 
         forEach(Image<R>, img1, imageQueue) {
             if (img1_new) {
-                newObject(NotBackground, monoQueue, Mono<R>, img1);
+                //newObject(NotBackground, monoQueue, Mono<R>, img1);
                 /*newObject(BoundsImage, rectQueue, Rect, img1);
                 newObject(MinColor, colQueue, Col, img1);
                 newObject(MaxColor, colQueue, Col, img1);*/
@@ -4250,7 +4302,7 @@ public:
             forEach(Mono<R>, mono, monoQueue) {
                 bool img12_new = img1_new || mono_new;
                 if (img12_new) {
-                    newObject(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
+                    //newObject(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
                 }
                 forEach(Col, col, colQueue) {
                     if (img12_new || col_new) {
@@ -4272,7 +4324,7 @@ public:
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
                 //newObject(BoundsMono, rectQueue, Rect, mono);
-                newObject(Negative, monoQueue, Mono<R>, mono);
+                //newObject(Negative, monoQueue, Mono<R>, mono);
                 /*newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
                 newObject(Erosion, monoQueue, Mono<R>, mono);
@@ -4285,7 +4337,7 @@ public:
                 newObject(CycleUp, monoQueue, Mono<R>, mono);
                 newObject(CycleLeft, monoQueue, Mono<R>, mono);
                 newObject(CycleRight, monoQueue, Mono<R>, mono);*/
-                newObject(MoveDown, monoQueue, Mono<R>, mono);
+                //newObject(MoveDown, monoQueue, Mono<R>, mono);
                 /*newObject(MoveUp, monoQueue, Mono<R>, mono);
                 newObject(MoveLeft, monoQueue, Mono<R>, mono);
                 newObject(MoveRight, monoQueue, Mono<R>, mono);
@@ -4303,20 +4355,20 @@ public:
                 newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
                 newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);*/
-                newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
-                newObject(JoinVertical, monoQueue, Mono<R>, mono);
+                //newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
+                //newObject(JoinVertical, monoQueue, Mono<R>, mono);
             }
-            /*forEach(Mono<R>, mono2, monoQueue) {
+            forEach(Mono<R>, mono2, monoQueue) {
                 if (mono_new || mono2_new) {
                     //newObject(AndMono, monoQueue, Mono<R>, mono, mono2);
-                    newObject(AndNotMono, monoQueue, Mono<R>, mono, mono2);
+                    //newObject(AndNotMono, monoQueue, Mono<R>, mono, mono2);
                     //newObject(OrMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
                 }
-            }*/
+            }
             forEach(Pos, pos, posQueue) {
                 if (mono_new || pos_new) {
-                    newObject(FloodFillPos, monoQueue, Mono<R>, mono, pos);
+                    //newObject(FloodFillPos, monoQueue, Mono<R>, mono, pos);
                 }
             }
             forEach(Rect, rect, rectQueue) {
@@ -4367,10 +4419,15 @@ public:
 
             set = memory.allocate<HashSet<Transform> >();
             addConstants();
-            for (int g = 0; g < 7; g++) {
+            for (int g = 0; g < 10; g++) {
                 cout << "Generation " << g << endl;
                 generate();
             }
+
+            forEach(Mono<R>, mono, monoQueue) {
+                mono->print(1);
+            }
+
             return false;
         } catch(TransformTempl<WORLDS, Image<R> >*recipe) {
             cout << "FOUND SOLUTION" << endl;
@@ -4686,9 +4743,9 @@ void testSolving() {
 int main() {
     clock_t begin = clock();
 
-    testTask("00d62c1b"); //flood
+    //testTask("00d62c1b"); //flood
     //testTask("253bf280"); //joins
-    //testTask("0520fde7"); //divideW, Xor
+    testTask("0520fde7"); //divideW, Xor
     //test2();
     //testOperations();
     //testHash();
