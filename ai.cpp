@@ -7,6 +7,7 @@
 #include <fstream>
 #include <streambuf>
 #include <exception>
+#include <map>
 
 using namespace std;
 
@@ -18,16 +19,18 @@ typedef int8_t col_t;
 typedef int8_t num_t;
 #pragma pack(1)
 
-typedef uint64_t MemState;
+struct MemState {
+    uint64_t cur;
+    #ifdef DEBUG
+        uint32_t objects;
+        uint32_t blocks;
+    #endif
+};
 
 class MemPool {
     uint8_t* pool;
     size_t allocated;
-    MemState cur;
-    #ifdef DEBUG
-        uint64_t objects;
-        uint64_t blocks;
-    #endif
+    MemState state;
 
 public:
     MemPool(size_t size) {
@@ -40,9 +43,9 @@ public:
     }
 
     void* allocate(size_t size) {
-        uint8_t* res = pool + cur;
-        cur += size;
-        if (cur <= allocated) {
+        uint8_t* res = pool + state.cur;
+        state.cur += size;
+        if (state.cur <= allocated) {
             #ifdef DEBUG
                 if (*res != 0xCD) {
                     cout << "ERROR memory overwritten" << endl;
@@ -59,8 +62,10 @@ public:
     template<typename T> T* allocate(size_t size) {
         try {
             #ifdef DEBUG
-                blocks++;
-                /*if (blocks % 100000 == 0) {
+                if (size) {
+                    state.blocks++;
+                }
+                /*if (state.blocks % 100000 == 0) {
                     print();
                 }*/
             #endif
@@ -74,7 +79,7 @@ public:
     template<typename T> T* allocate() {
         try {
             #ifdef DEBUG
-                objects++;
+                state.objects++;
             #endif
             T* obj = (T*) allocate(sizeof(T));
             new (obj) T();
@@ -87,44 +92,44 @@ public:
 
     void clear() {
         #ifdef DEBUG
-            memset(pool, 0xCD, cur);
+            memset(pool, 0xCD, state.cur);
         #endif
-        cur = 0;
+        state.cur = 0;
         #ifdef DEBUG
-            objects = 0;
-            blocks = 0;
+            state.objects = 0;
+            state.blocks = 0;
         #endif
     }
 
     MemState save() const {
-        return cur;
+        return state;
     }
 
-    void restore(const MemState state) {
+    void restore(const MemState point) {
         #ifdef DEBUG
-            memset(pool + state, 0xCD, cur - state);
+            memset(pool + point.cur, 0xCD, state.cur - point.cur);
         #endif
-        cur = state;
+        state = point;
     }
 
     size_t getFreeMem() const {
-        return allocated - cur;
+        return allocated - state.cur;
     }
 
     #ifdef DEBUG
-        uint64_t getObjectsNum() const {
-            return objects;
+        uint32_t getObjectsNum() const {
+            return state.objects;
         }
     #endif
 
     void print() const {
         cout << "All memory " << allocated << endl;
-        cout << "Used memory " << cur << " (" << (100.0 * cur / allocated) << " %)" << endl;
+        cout << "Used memory " << state.cur << " (" << (100.0 * state.cur / allocated) << " %)" << endl;
         #ifdef DEBUG
-            cout << "Number of objects " << objects << endl;
-            cout << "Bytes per object " << (((double)cur) / objects) << endl;
-            cout << "Number of blocks " << blocks << endl;
-            cout << "Bytes per block " << (((double)cur) / blocks) << endl;
+            cout << "Number of objects " << state.objects << endl;
+            cout << "Bytes per object " << (((double)state.cur) / state.objects) << endl;
+            cout << "Number of blocks " << state.blocks << endl;
+            cout << "Bytes per block " << (((double)state.cur) / state.blocks) << endl;
         #endif
     }
 
@@ -3216,6 +3221,53 @@ public:
     virtual ~FloodFillPos() {};
 };
 
+template<int WORLDS, typename R> class CutRectMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
+public:
+    virtual bool isReasonable() const {
+        if (dynamic_cast<CutRectMono<WORLDS, R>*>(this->s1)) {
+            return false;
+        }
+
+        const Mono<R>* c1 = this->s1->r;
+        const Rect* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const Rect rect = intersection(c1[world].getRect(), c2[world]);
+            if (rect.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(int world) {
+        Mono<R> &c1 = this->s1->r[world];
+        Rect &c2 = this->s2->r[world];
+        const Rect rect = intersection(c1.getRect(), c2);
+
+        const int width = rect.width();
+        const int height = rect.height();
+        if (rect.isEmpty() || !c1.bitmap) {
+            this->r[world].prepareEmpty(0, 0, c1.color);
+        } else {
+            const R* c1Bitmap = c1.bitmap + rect.y1;
+            const R mask = bitmask<R>(width);
+            R* res = this->r[world].prepare(width, height, c1.color);
+            for (int y = 0; y < height; y++) {
+                res[y] = (c1Bitmap[y] >> rect.x1) & mask;
+            }
+        }
+    }
+
+    static CutRectMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CutRectMono<WORLDS, R> *obj = memory.allocate<CutRectMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.r1);
+        return obj;
+    }
+
+    virtual ~CutRectMono() {};
+};
+
+
 
 
 template<typename R> Image<R>* text2image(int width, int height, const std::string arr[]) {
@@ -3635,6 +3687,7 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(FloodFillPos)
     TEST(RectPosPos)
     TEST(PosXY)
+    TEST(CutRectMono)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -3892,13 +3945,36 @@ public:
     bool var##_new = queue->firstInGeneration == NULL; \
     for (TransformTempl<WORLDS, V>* var = queue->first; var && var != queue->lastInGeneration->next; (var = var->next),(var##_new |= (var == queue->firstInGeneration)))
 
+#ifdef DEBUG
+    struct Counter {
+        int all;
+        int added;
+
+        Counter(): all(0), added(0) {
+        }
+    };
+
+    #define saveStat1(Type) this->statistics[#Type].all++;
+    #define saveStat2(Type) else { \
+        this->statistics[#Type].added++; \
+        if (memory.getObjectsNum() % 100000 == 0) { \
+            printQueues(); \
+        } \
+    }
+#else
+    #define saveStat1(Type);
+    #define saveStat2(Type);
+#endif
+
 #define newObject(Type, queue, V, ...) { \
             const MemState save = memory.save(); \
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
-            if (!obj->isReasonable() || !addObject< V >(queue, obj)) { \
+            saveStat1(Type)\
+            if (!obj->isReasonable() || !addObject<V>(queue, obj)) { \
                 memory.restore(save); \
-            }; \
+            } \
+            saveStat2(Type)\
         }
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
@@ -3920,6 +3996,10 @@ public:
     Queue<TransformTempl<WORLDS, Rect> > *rectQueue;
     Queue<TransformTempl<WORLDS, Mono<R> > > *monoQueue;
     Queue<TransformTempl<WORLDS, Image<R> > > *imageQueue;
+
+    #ifdef DEBUG
+        std::map<std::string, Counter> statistics;
+    #endif
 
     Image<R>* readImage(std::vector<JsonNode*> &json) const {
         const int height = json.size();
@@ -4222,21 +4302,26 @@ public:
                 newObject(FindCross3x3, monoQueue, Mono<R>, mono);
                 newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
                 newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
-                newObject(TrimBlack, monoQueue, Mono<R>, mono);
+                newObject(TrimBlack, monoQueue, Mono<R>, mono);*/
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
-                newObject(JoinVertical, monoQueue, Mono<R>, mono);*/
+                newObject(JoinVertical, monoQueue, Mono<R>, mono);
             }
-            forEach(Mono<R>, mono2, monoQueue) {
+            /*forEach(Mono<R>, mono2, monoQueue) {
                 if (mono_new || mono2_new) {
-                    newObject(AndMono, monoQueue, Mono<R>, mono, mono2);
+                    //newObject(AndMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(AndNotMono, monoQueue, Mono<R>, mono, mono2);
-                    newObject(OrMono, monoQueue, Mono<R>, mono, mono2);
+                    //newObject(OrMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
                 }
-            }
+            }*/
             forEach(Pos, pos, posQueue) {
                 if (mono_new || pos_new) {
                     newObject(FloodFillPos, monoQueue, Mono<R>, mono, pos);
+                }
+            }
+            forEach(Rect, rect, rectQueue) {
+                if (mono_new || rect_new) {
+                    newObject(CutRectMono, monoQueue, Mono<R>, mono, rect);
                 }
             }
         }
@@ -4309,6 +4394,11 @@ public:
         cout << "rect " << rectQueue->size << endl;
         cout << "mono " << monoQueue->size << endl;
         cout << "image " << imageQueue->size << endl;
+        #ifdef DEBUG
+            for (std::map<std::string, Counter>::const_iterator it = statistics.begin(); it != statistics.end(); ++it) {
+                cout << it->first << "\t" << it->second.added << "\t" << it->second.all << endl;
+            }
+        #endif
         memory.print();
     }
 
@@ -4429,7 +4519,8 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
                 task = new TaskParameterized<2, uint64_t>(id, json, loadSolutions);
             }
             break;
-        case 3:
+        default:
+        //case 3:
             if (maxSize <= 7) {
                 task = new TaskParameterized<3, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
@@ -4440,7 +4531,7 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
                 task = new TaskParameterized<3, uint64_t>(id, json, loadSolutions);
             }
             break;
-        case 4:
+/*        case 4:
             if (maxSize <= 7) {
                 task = new TaskParameterized<4, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
@@ -4494,7 +4585,7 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
             } else {
                 task = new TaskParameterized<8, uint64_t>(id, json, loadSolutions);
             }
-            break;
+            break;*/
     }
     delete json;
     return task;
@@ -4595,12 +4686,13 @@ void testSolving() {
 int main() {
     clock_t begin = clock();
 
-    //testTask("00d62c1b"); //flood
+    testTask("00d62c1b"); //flood
     //testTask("253bf280"); //joins
+    //testTask("0520fde7"); //divideW, Xor
     //test2();
     //testOperations();
     //testHash();
-    testSolving();
+    //testSolving();
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
