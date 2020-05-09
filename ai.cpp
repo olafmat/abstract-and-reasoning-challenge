@@ -9,6 +9,11 @@
 #include <streambuf>
 #include <exception>
 #include <map>
+#include <stdio.h>
+#include <execinfo.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include "dirent.h"
 
 using namespace std;
@@ -389,111 +394,61 @@ template<typename R> inline R bitmask(int width) {
     return width < 64 ? (R)((((uint64_t) 1) << width) - 1) : ((R)0) - 1;
 }
 
-template<typename R> union BitwiseArray {
-    R* r;
-    uint64_t* ull;
-};
-
-template<typename R> union ConstBitwiseArray {
-    const R* r;
-    const uint64_t* ull;
-};
-
 template<typename R> R* andMask(R* res, const R* a, const R* b, int height) {
-    BitwiseArray<R> bres;
-    ConstBitwiseArray<R> ba, bb;
-    bres.r = res;
-    ba.r = a;
-    bb.r = b;
-    const int step = sizeof(uint64_t) / sizeof(R);
+    R* bres = res;
+    const R* ba = a;
+    const R* bb = b;
 
-    int i;
-    for(i = step; i <= height; i += step) {
-        *bres.ull = *ba.ull & *bb.ull;
-        bres.ull++;
-        ba.ull++;
-        bb.ull++;
-    }
-    for(i -= step; i < height; i++) {
-        *bres.r = *ba.r & *bb.r;
-        bres.r++;
-        ba.r++;
-        bb.r++;
+    for(int i = 0; i < height; i++) {
+        *bres = *ba & *bb;
+        bres++;
+        ba++;
+        bb++;
     }
 
     return res;
 };
 
 template<typename R> R* andNotMask(R* res, const R* a, const R* b, int height) {
-    BitwiseArray<R> bres;
-    ConstBitwiseArray<R> ba, bb;
-    bres.r = res;
-    ba.r = a;
-    bb.r = b;
-    const int step = sizeof(uint64_t) / sizeof(R);
+    R* bres = res;
+    const R* ba = a;
+    const R* bb = b;
 
-    int i;
-    for(i = step; i <= height; i += step) {
-        *bres.ull = *ba.ull &~ *bb.ull;
-        bres.ull++;
-        ba.ull++;
-        bb.ull++;
-    }
-    for(i -= step; i < height; i++) {
-        *bres.r = *ba.r &~ *bb.r;
-        bres.r++;
-        ba.r++;
-        bb.r++;
+    for(int i = 0; i < height; i++) {
+        *bres = *ba &~ *bb;
+        bres++;
+        ba++;
+        bb++;
     }
 
     return res;
 };
 
 template<typename R> R* orMask(R* res, const R* a, const R* b, int height) {
-    BitwiseArray<R> bres;
-    ConstBitwiseArray<R> ba, bb;
-    bres.r = res;
-    ba.r = a;
-    bb.r = b;
-    const int step = sizeof(uint64_t) / sizeof(R);
+    R* bres = res;
+    const R* ba = a;
+    const R* bb = b;
 
-    int i;
-    for(i = step; i <= height; i += step) {
-        *bres.ull = *ba.ull | *bb.ull;
-        bres.ull++;
-        ba.ull++;
-        bb.ull++;
-    }
-    for(i -= step; i < height; i++) {
-        *bres.r = *ba.r | *bb.r;
-        bres.r++;
-        ba.r++;
-        bb.r++;
+    for(int i = 0; i < height; i++) {
+        *bres = *ba | *bb;
+        bres++;
+        ba++;
+        bb++;
     }
 
     return res;
 };
 
 template<typename R> R* xorMask(R* res, const R* a, const R* b, int height) {
-    BitwiseArray<R> bres;
-    ConstBitwiseArray<R> ba, bb;
-    bres.r = res;
-    ba.r = a;
-    bb.r = b;
-    const int step = sizeof(uint64_t) / sizeof(R);
+    R* bres = res;
+    const R* ba = a;
+    const R* bb = b;
 
-    int i;
-    for(i = step; i <= height; i += step) {
-        *bres.ull = *ba.ull ^ *bb.ull;
-        bres.ull++;
-        ba.ull++;
-        bb.ull++;
-    }
-    for(i -= step; i < height; i++) {
-        *bres.r = *ba.r ^ *bb.r;
-        bres.r++;
-        ba.r++;
-        bb.r++;
+    for(int i = 0; i < height; i++) {
+        *bres = *ba ^ *bb;
+        bres++;
+        ba++;
+        bb++;
     }
 
     return res;
@@ -511,48 +466,28 @@ template<typename R> void resetInPlace(R* res, const R* b, int height) {
     if (!b) {
         return;
     }
-    BitwiseArray<R> bres;
-    ConstBitwiseArray<R> bb;
-    bres.r = res;
-    bb.r = b;
-    const int step = sizeof(uint64_t) / sizeof(R);
+    R* bres = res;
+    const R* bb = b;
 
-    int i;
-    for(i = step; i <= height; i += step) {
-        *bres.ull &=~ *bb.ull;
-        bres.ull++;
-        bb.ull++;
-    }
-    for(i -= step; i < height; i++) {
-        *bres.r &=~ *bb.r;
-        bres.r++;
-        bb.r++;
+    for(int i = 0; i < height; i++) {
+        *bres &=~ *bb;
+        bres++;
+        bb++;
     }
 };
 
 template<typename R> R* overlayMask(R* res, const R* a, const R* background, const R* img, int height) {
-    BitwiseArray<R> bres;
-    ConstBitwiseArray<R> ba, bbackground, bimg;
-    bres.r = res;
-    ba.r = a;
-    bbackground.r = background;
-    bimg.r = img;
-    const int step = sizeof(uint64_t) / sizeof(R);
+    R* bres = res;
+    const R* ba = a;
+    const R* bbackground = background;
+    const R* bimg = img;
 
-    int i;
-    for(i = step; i <= height; i += step) {
-        *bres.ull = (*ba.ull & *bbackground.ull) | *bimg.ull;
-        bres.ull++;
-        ba.ull++;
-        bbackground.ull++;
-        bimg.ull++;
-    }
-    for(i -= step; i < height; i++) {
-        *bres.r = (*ba.r & *bbackground.r) | *bimg.r;
-        bres.r++;
-        ba.r++;
-        bbackground.r++;
-        bimg.r++;
+    for(int i = 0; i < height; i++) {
+        *bres = (*ba & *bbackground) | *bimg;
+        bres++;
+        ba++;
+        bbackground++;
+        bimg++;
     }
 
     return res;
@@ -4816,13 +4751,13 @@ void testTask(std::string id) {
 }
 
 void testOperations() {
-    testAll<2, uint8_t>(5, 11);
+    /*testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
     testAll<3, uint8_t>(8, 8);
     testAll<3, uint16_t>(10, 11);
     testAll<3, uint16_t>(11, 10);
     testAll<3, uint16_t>(16, 16);
-    testAll<3, uint32_t>(25, 11);
+    testAll<3, uint32_t>(25, 11);*/
     testAll<3, uint32_t>(11, 25);
     testAll<3, uint32_t>(32, 3);
 
@@ -4891,7 +4826,21 @@ void testSolving() {
     delete task;
 }
 
+void handler(int sig) {
+    void *array[10];
+    size_t size;
+
+    // get void*'s for all entries on the stack
+    size = backtrace(array, 10);
+
+    // print out all the frames to stderr
+    fprintf(stderr, "Error: signal %d:\n", sig);
+    backtrace_symbols_fd(array, size, STDERR_FILENO);
+    exit(1);
+}
+
 int main() {
+    signal(SIGSEGV, handler);
     try {
         clock_t begin = clock();
 
@@ -4902,12 +4851,12 @@ int main() {
         //testTask("1cf80156"); //works
         //testTask("1f85a75f");
         //test2();
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
 
         //solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
         #ifdef DEBUG
