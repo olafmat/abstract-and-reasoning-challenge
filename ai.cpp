@@ -349,6 +349,9 @@ struct RectList: public Value {
     }
 
     bool verify() const {
+        if (size < 0) {
+            return false;
+        }
         for (int i = 0; i < size; i++) {
             if (!rects[i].verify()) {
                 return false;
@@ -3214,6 +3217,41 @@ public:
     virtual ~MaxColor() {};
 };
 
+template<int WORLDS, typename R> class MostPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+public:
+    virtual void recalc(int world) {
+        const Image<R> *img = &this->s1->r[world];
+        int maxCount = 0;
+        col_t col = 0;
+        forColors(img) {
+            if (!currentColor) {
+                continue;
+            }
+            int count = 0;
+            for (int y = 0; y < imgHeight; y++) {
+                R row = bitmap[y];
+                while(row != (R)0) {
+                    count++;
+                    row &= row - 1;
+                }
+            }
+            if (count > maxCount) {
+                maxCount = count;
+                col = currentColor;
+            }
+        }
+        this->r[world].v = col;
+    }
+
+    static MostPopularColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MostPopularColor<WORLDS, R> *obj = memory.allocate<MostPopularColor<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~MostPopularColor() {};
+};
+
 template<int WORLDS, typename R> class JoinHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual void recalc(int world) {
@@ -3850,6 +3888,7 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(DivideH)
     TEST(MinColor)
     TEST(MaxColor)
+    TEST(MostPopularColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
     TEST(FloodFillPos)
@@ -4094,7 +4133,7 @@ public:
 
 class Task {
 public:
-    virtual bool solve(clock_t maxTime = 0) {
+    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)3600) {
         return false;
     }
 
@@ -4333,45 +4372,59 @@ public:
 
         PosXY<WORLDS, R>* pos0_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, nums[0], nums[0]);
-        PosXY<WORLDS, R>* posW_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width, height);
+        //PosXY<WORLDS, R>* posW_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, width, height);
+        PosXY<WORLDS, R>* posW1_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width1, height1);
-        PosXY<WORLDS, R>* posW_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width, nums[0]);
-        PosXY<WORLDS, R>* pos0_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, nums[0], height);
-        PosXY<WORLDS, R>* pos1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, nums[1], nums[0]);
+        //PosXY<WORLDS, R>* posW_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, width, nums[0]);
+        //PosXY<WORLDS, R>* pos0_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, nums[0], height);
+        //PosXY<WORLDS, R>* pos1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, nums[1], nums[0]);
         PosXY<WORLDS, R>* posW1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width1, nums[0]);
-        PosXY<WORLDS, R>* posW_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width, nums[1]);
-        newObject(PosXY, posQueue, Pos, width1, nums[1]);
-        PosXY<WORLDS, R>* posW_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width, height1);
-        PosXY<WORLDS, R>* posW1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width1, height);
-        PosXY<WORLDS, R>* pos1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, nums[1], height);
-        newObject(PosXY, posQueue, Pos, nums[1], height1);
+        //PosXY<WORLDS, R>* posW_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, width, nums[1]);
+        //newObject(PosXY, posQueue, Pos, width1, nums[1]);
+        //PosXY<WORLDS, R>* posW_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, width, height1);
+        //PosXY<WORLDS, R>* posW1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, width1, height);
+        //PosXY<WORLDS, R>* pos1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, nums[1], height);
+        //newObject(PosXY, posQueue, Pos, nums[1], height1);
         PosXY<WORLDS, R>* pos0_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, nums[0], height1);
-        PosXY<WORLDS, R>* pos0_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, nums[0], nums[1]);
+        //PosXY<WORLDS, R>* pos0_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
+        //newObject(PosXY, posQueue, Pos, nums[0], nums[1]);
 
-        newObject(RectPosPos, rectQueue, Rect, pos0_0, posW_1);
-        newObject(RectPosPos, rectQueue, Rect, posW1_0, posW_H);
-        newObject(RectPosPos, rectQueue, Rect, pos0_H1, posW_H);
-        newObject(RectPosPos, rectQueue, Rect, pos0_0, pos1_H);
+        newObject(RectPosPos, rectQueue, Rect, pos0_0, posW1_0);
+        newObject(RectPosPos, rectQueue, Rect, posW1_0, posW1_H1);
+        newObject(RectPosPos, rectQueue, Rect, pos0_H1, posW1_H1);
+        newObject(RectPosPos, rectQueue, Rect, pos0_0, pos0_H1);
 
+        MostPopularColor<WORLDS, Col> *mostPopularCol = (MostPopularColor<WORLDS, Col> *)memory.allocate(0);
+        newObject(MostPopularColor, colQueue, Col, input);
+        newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
+        newObject(ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
+
+        MinColor<WORLDS, Col> *minColor = (MinColor<WORLDS, Col> *)memory.allocate(0);
         newObject(MinColor, colQueue, Col, input);
+        newObject(ConstImage, imageQueue, Image<R>, bounds, minColor);
+        newObject(ColorChannel, monoQueue, Mono<R>, input, minColor);
+
+        MaxColor<WORLDS, Col> *maxColor = (MaxColor<WORLDS, Col> *)memory.allocate(0);
         newObject(MaxColor, colQueue, Col, input);
+        newObject(ConstImage, imageQueue, Image<R>, bounds, maxColor);
+        newObject(ColorChannel, monoQueue, Mono<R>, input, maxColor);
 
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
             if (colors & 1) {
                 Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, c);
                 newObject(ConstImage, imageQueue, Image<R>, bounds, col);
+                newObject(ColorChannel, monoQueue, Mono<R>, input, col);
             }
             colors >>= 1;
         }
@@ -4566,9 +4619,9 @@ public:
         printQueues();
     }
 
-    virtual bool solve(clock_t maxTime = 0) {
+    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)3600) {
         try {
-            end = maxTime ? clock() + maxTime : (clock_t)(((uint64_t)(((clock_t) -1) << 1)) >> 1);
+            end = clock() + maxTime;
 
             boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
@@ -5004,11 +5057,11 @@ int main() {
         //testTask("1cf80156"); //works
         //testTask("1f85a75f");
         //test2();
-        testOperations();
+        //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/training", 60);
         //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
