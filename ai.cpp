@@ -2948,11 +2948,11 @@ public:
                 num_t div = (width + 1) / a;
                 this->r[world].x1 = rect.x1 + div * b;
                 this->r[world].y1 = rect.y1;
-                this->r[world].x2 = rect.x1 + div * (b + 1) - 1;
+                this->r[world].x2 = rect.x1 + div * (b + 1) - (div > 0);
                 this->r[world].y2 = rect.y2;
             } else if (rem == 1) {
                 num_t div = (width - 1) / a;
-                this->r[world].x1 = rect.x1 + div * b + 1;
+                this->r[world].x1 = rect.x1 + div * b + (div > 0);
                 this->r[world].y1 = rect.y1;
                 this->r[world].x2 = rect.x1 + div * (b + 1);
                 this->r[world].y2 = rect.y2;
@@ -3003,11 +3003,11 @@ public:
                 this->r[world].x1 = rect.x1;
                 this->r[world].y1 = rect.y1 + div * b;
                 this->r[world].x2 = rect.x2;
-                this->r[world].y2 = rect.y1 + div * (b + 1) - 1;
+                this->r[world].y2 = rect.y1 + div * (b + 1) - (div > 0);
             } else if (rem == 1) {
                 num_t div = (height - 1) / a;
                 this->r[world].x1 = rect.x1;
-                this->r[world].y1 = rect.y1 + div * b + 1;
+                this->r[world].y1 = rect.y1 + div * b + (div > 0);
                 this->r[world].x2 = rect.x2;
                 this->r[world].y2 = rect.y1 + div * (b + 1);
             } else {
@@ -3542,7 +3542,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
 
     TestData<WORLDS, R> d;
 
-    for (int i = 0; i < 8000; i++) {
+    for (int i = 0; i < 5000; i++) {
         Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
         d.img1 = memory.allocate<Source<WORLDS, Image<R> > >();
         d.img1->setAllData(limg1);
@@ -3698,8 +3698,8 @@ template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t
     return true;
 }
 
-//#define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
-#define TEST(Oper) test1<Oper<1, uint16_t> >(#Oper, Oper<1, uint16_t>::create, width, height);
+#define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
+//#define TEST(Oper) test1<Oper<1, uint16_t> >(#Oper, Oper<1, uint16_t>::create, width, height);
 #define TEST_FIG(Oper) {\
         cout << #Oper << endl; \
         Oper<WORLDS, R> *oper = memory.allocate<Oper<WORLDS, R> >(); \
@@ -4868,11 +4868,11 @@ int main() {
     //testTask("1cf80156"); //works
     //testTask("1f85a75f");
     //test2();
-    //testOperations();
+    testOperations();
     //testHash();
     //testSolving();
     //solveDir("../ARC/data/training", 600);
-    solveDir("../ARC/data/evaluation", 600);
+    //solveDir("../ARC/data/evaluation", 3600 * 9 - 1);
 
     clock_t end = clock();
     double elapsed = double(end - begin) / CLOCKS_PER_SEC;
