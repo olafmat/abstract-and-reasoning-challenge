@@ -4600,11 +4600,20 @@ public:
 JsonArray* readArray(std::string &json, int &pos) {
     JsonArray* node = new JsonArray();
     std::vector<JsonNode*> &arr = node->children;
+    bool pushBack = true;
     while (pos < json.length()) {
         char c = json[pos];
         pos++;
-        if (c == '[' || c == '{') {
-            arr.push_back(readArray(json, pos));
+        if (c == 'n') { //train, input
+            pushBack = false;
+        } else if (c == 'e' || c == 'o') { //test, output
+            pushBack = true;
+        } else if (c == '[' || c == '{') {
+            if (pushBack) {
+                arr.push_back(readArray(json, pos));
+            } else {
+                arr.insert(arr.begin(), readArray(json, pos));
+            }
         } else if (c == ']' || c == '}') {
             break;
         } else if (c >= '0' && c <= '9') {
@@ -4875,7 +4884,7 @@ void testHash() {
 }
 
 void testSolving() {
-    std::string json = "{\"train\": [{\"input\": [[0, 1, 0, 1, 1], [2, 2, 0, 1, 2]], \"output\": [[0, 0, 0, 0, 0], [0, 1, 0, 1, 1]]}], \"test\": [{\"input\": [[1, 1], [1, 0]]}]}";
+    std::string json = "{\"test\": [{\"input\": [[1, 1], [1, 0]]}], \"train\": [{\"input\": [[0, 1, 0, 1, 1], [2, 2, 0, 1, 2]], \"output\": [[0, 0, 0, 0, 0], [0, 1, 0, 1, 1]]}]}";
     Task *task = readTask("test", json, false);
     task->solve();
     cout << task->getOutputString();
@@ -4897,7 +4906,7 @@ int main() {
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 

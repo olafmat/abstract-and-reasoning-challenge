@@ -1,1 +1,4 @@
-g++ -Ofast -march=native -flto -funroll-loops -fno-tree-loop-vectorize -std=c++17 *.cpp
+clear
+clear
+g++ -Ofast -march=native -flto -funroll-loops -std=c++17 *.cpp
+#-fno-tree-loop-vectorize
