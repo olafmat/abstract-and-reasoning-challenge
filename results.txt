@@ -1,0 +1,9031 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(base) WRW-ML-00035170:iq matyja$ ./a.out
+a85d4709
+All memory 16106127360
+Used memory 8389190 (0.0520869 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c8cbb738
+All memory 16106127360
+Used memory 8390156 (0.0520929 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8e1813be
+All memory 16106127360
+Used memory 8391128 (0.052099 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a699fb00
+All memory 16106127360
+Used memory 8389386 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 10x10
+0121000000
+0000000000
+0012121210
+0000000000
+0121000000
+0000012100
+0000000000
+0001210000
+0000000000
+0000000000
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 10x10
+        Image 10x10
+        Image 10x10
+    7XorMonoILi3EtE
+        13NotBackgroundILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 10x10
+                Image 10x10
+        14JoinHorizontalILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 10x10
+                    Image 10x10
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+5c2c9af4
+All memory 16106127360
+Used memory 8390424 (0.0520946 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+44f52bb0
+All memory 16106127360
+Used memory 8389290 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+23581191
+All memory 16106127360
+Used memory 8389338 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+94f9d214
+All memory 16106127360
+Used memory 8389440 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x4
+2000
+0000
+2020
+0002
+11OverlayMonoILi3EtE
+    12ReplaceColorILi3EtE
+        10ConstImageILi3EtE
+            6SourceILi3E4RectE
+                Rect 0,0 4,4
+                Rect 0,0 4,4
+                Rect 0,0 4,4
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 2
+            Col 2
+            Col 2
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x8
+                    Image 4x8
+                    Image 4x8
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x8
+                        Image 4x8
+                        Image 4x8
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x8
+                    Image 4x8
+                    Image 4x8
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x8
+                        Image 4x8
+                        Image 4x8
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+f9012d9b
+All memory 16106127360
+Used memory 8389174 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4258a5f9
+All memory 16106127360
+Used memory 8389248 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 9x9
+111000000
+151000111
+111000151
+001110111
+001510000
+001110000
+111011100
+151015100
+111011100
+11OverlayMonoILi2EtE
+    6SourceILi2E5ImageItEE
+        Image 9x9
+        Image 9x9
+    9Dilation2ILi2EtE
+        13NotBackgroundILi2EtE
+            6SourceILi2E5ImageItEE
+                Image 9x9
+                Image 9x9
+    6SourceILi2E3ColE
+        Col 1
+        Col 1
+bdad9b1f
+All memory 16106127360
+Used memory 8389134 (0.0520866 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d06dbe63
+All memory 16106127360
+Used memory 8389344 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8403a5d5
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67e8384a
+All memory 16106127360
+Used memory 8389283 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8731374e
+All memory 16106127360
+Used memory 8392440 (0.0521071 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+25ff71a9
+All memory 16106127360
+Used memory 8389216 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 3x3
+000
+200
+200
+Image 3x3
+000
+000
+010
+20OverlayOriginalColorILi3EhE
+    10ConstImageILi3EhE
+        11BoundsImageILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 3x3
+                Image 3x3
+                Image 3x3
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    9CycleDownILi3EhE
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 3x3
+                Image 3x3
+                Image 3x3
+ecdecbb3
+All memory 16106127360
+Used memory 8390332 (0.052094 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6e19193c
+All memory 16106127360
+Used memory 8389232 (0.0520872 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+39e1d7f9
+All memory 16106127360
+Used memory 8392172 (0.0521055 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ba97ae07
+All memory 16106127360
+Used memory 8389634 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+99b1bc43
+All memory 16106127360
+Used memory 8389560 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x4
+0330
+0303
+3033
+3330
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 4,4
+            Rect 0,0 4,4
+            Rect 0,0 4,4
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    7XorMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x9
+                    Image 4x9
+                    Image 4x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x9
+                        Image 4x9
+                        Image 4x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x9
+                    Image 4x9
+                    Image 4x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x9
+                        Image 4x9
+                        Image 4x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 3
+        Col 3
+        Col 3
+77fdfe62
+All memory 16106127360
+Used memory 8389640 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+50cb2852
+All memory 16106127360
+Used memory 8389826 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 13x14
+0111110000000
+0188810011100
+0188810018100
+0111110011100
+0000000000000
+0022222200000
+0028888200000
+0028888203333
+0028888203883
+0028888203883
+0022222203883
+0000000003883
+0000000003883
+0000000003333
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 13x14
+        Image 11x12
+        Image 13x12
+    7ErosionILi3EtE
+        13NotBackgroundILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 13x14
+                Image 11x12
+                Image 13x12
+    6SourceILi3E3ColE
+        Col 8
+        Col 8
+        Col 8
+4c5c2cf0
+All memory 16106127360
+Used memory 8389666 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d5d6de2d
+All memory 16106127360
+Used memory 8389956 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 10x10
+0003333333
+0303333333
+0003333333
+3333333333
+3000000003
+3033333303
+3033333303
+3033333303
+3033333303
+3000000003
+Image 25x25
+0000000000000000000000000
+0000000000000000000000000
+0033333000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000333333300
+0000000000000000333333300
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+0033300000000000000000000
+0033300000000000000000000
+0033300000000000000000000
+0033300000000000000000000
+0000000000000000000000000
+0000000000000000000000000
+11OverlayMonoILi3EjE
+    11OverlayMonoILi3EjE
+        10ConstImageILi3EjE
+            11BoundsImageILi3EjE
+                6SourceILi3E5ImageIjEE
+                    Image 25x25
+                    Image 10x10
+                    Image 15x15
+            6SourceILi3E3ColE
+                Col 3
+                Col 3
+                Col 3
+        13NotBackgroundILi3EjE
+            6SourceILi3E5ImageIjEE
+                Image 25x25
+                Image 10x10
+                Image 15x15
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    12FloodFillPosILi3EjE
+        13NotBackgroundILi3EjE
+            6SourceILi3E5ImageIjEE
+                Image 25x25
+                Image 10x10
+                Image 15x15
+        5PosXYILi3EjE
+            6SourceILi3E3NumE
+                Num 0
+                Num 0
+                Num 0
+            6SourceILi3E3NumE
+                Num 0
+                Num 0
+                Num 0
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+b91ae062
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+d037b0a7
+All memory 16106127360
+Used memory 8389174 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+93b581b8
+All memory 16106127360
+Used memory 8389306 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+025d127b
+All memory 16106127360
+Used memory 8389304 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d2abd087
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+017c7c7b
+All memory 16106127360
+Used memory 8389300 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+28bf18c6
+All memory 16106127360
+Used memory 8389260 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9f236235
+All memory 16106127360
+Used memory 8390472 (0.0520949 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c3e719e8
+All memory 16106127360
+Used memory 8389438 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+264363fd
+All memory 16106127360
+Used memory 8392816 (0.0521095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6855a6e4
+All memory 16106127360
+Used memory 8389726 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f8c80d96
+All memory 16106127360
+Used memory 8389376 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7837ac64
+All memory 16106127360
+Used memory 8391652 (0.0521022 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a68b268e
+All memory 16106127360
+Used memory 8390180 (0.0520931 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5c0a986e
+All memory 16106127360
+Used memory 8389516 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+890034e9
+All memory 16106127360
+Used memory 8391448 (0.052101 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6773b310
+All memory 16106127360
+Used memory 8389514 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+49d1d64f
+All memory 16106127360
+Used memory 8389215 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6cdd2623
+All memory 16106127360
+Used memory 8390288 (0.0520938 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+36d67576
+All memory 16106127360
+Used memory 8390016 (0.0520921 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ed36ccf7
+All memory 16106127360
+Used memory 8389190 (0.0520869 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 3x3
+005
+005
+050
+20OverlayOriginalColorILi3EhE
+    10ConstImageILi3EhE
+        11BoundsImageILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 3x3
+                Image 3x3
+                Image 3x3
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    10RotateLeftILi3EhE
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 3x3
+                Image 3x3
+                Image 3x3
+d8c310e9
+All memory 16106127360
+Used memory 8389356 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1f876c06
+All memory 16106127360
+Used memory 8389776 (0.0520906 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b60334d2
+All memory 16106127360
+Used memory 8389248 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 9x9
+515000000
+101000000
+515515000
+000101000
+000515515
+000000101
+051500515
+010100000
+051500000
+20OverlayOriginalColorILi2EtE
+    11OverlayMonoILi2EtE
+        10ConstImageILi2EtE
+            11BoundsImageILi2EtE
+                6SourceILi2E5ImageItEE
+                    Image 9x9
+                    Image 9x9
+            6SourceILi2E3ColE
+                Col 0
+                Col 0
+        8DilationILi2EtE
+            13NotBackgroundILi2EtE
+                6SourceILi2E5ImageItEE
+                    Image 9x9
+                    Image 9x9
+        6SourceILi2E3ColE
+            Col 1
+            Col 1
+    7XorMonoILi2EtE
+        8DilationILi2EtE
+            13NotBackgroundILi2EtE
+                6SourceILi2E5ImageItEE
+                    Image 9x9
+                    Image 9x9
+        9Dilation2ILi2EtE
+            13NotBackgroundILi2EtE
+                6SourceILi2E5ImageItEE
+                    Image 9x9
+                    Image 9x9
+6c434453
+All memory 16106127360
+Used memory 8389272 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+810b9b61
+All memory 16106127360
+Used memory 8389534 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1c786137
+All memory 16106127360
+Used memory 8390916 (0.0520977 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+74dd1130
+All memory 16106127360
+Used memory 8389217 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ded97339
+All memory 16106127360
+Used memory 8389376 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 10x10
+0000000000
+0800000000
+0808000000
+0800000800
+0800000800
+0800000800
+0000000800
+0000000800
+0000888800
+0000000000
+20OverlayOriginalColorILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 10x10
+        Image 10x10
+        Image 10x10
+    6OrMonoILi3EtE
+        14JoinHorizontalILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 10x10
+                    Image 10x10
+        12JoinVerticalILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 10x10
+                    Image 10x10
+aedd82e4
+All memory 16106127360
+Used memory 8389221 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 4x5
+2201
+0200
+0010
+1000
+0022
+11OverlayMonoILi3EhE
+    6SourceILi3E5ImageIhEE
+        Image 4x5
+        Image 4x4
+        Image 4x5
+    10IsolatedHVILi3EhE
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 4x5
+                Image 4x4
+                Image 4x5
+    6SourceILi3E3ColE
+        Col 1
+        Col 1
+        Col 1
+5614dbcf
+All memory 16106127360
+Used memory 8389374 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d22278a0
+All memory 16106127360
+Used memory 8390472 (0.0520949 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d406998b
+All memory 16106127360
+Used memory 8389400 (0.0520883 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a5313dff
+All memory 16106127360
+Used memory 8389412 (0.0520883 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6150a2bd
+All memory 16106127360
+Used memory 8389104 (0.0520864 %)
+Generation 0
+Generation 1
+Generation 2
+97a05b5b
+All memory 16106127360
+Used memory 8391312 (0.0521001 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dbc1a6ce
+All memory 16106127360
+Used memory 8390088 (0.0520925 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3bd67248
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e9afcf9a
+All memory 16106127360
+Used memory 8389052 (0.0520861 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d364b489
+All memory 16106127360
+Used memory 8389392 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2013d3e2
+All memory 16106127360
+Used memory 8389398 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2dc579da
+All memory 16106127360
+Used memory 8389352 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ec883f72
+All memory 16106127360
+Used memory 8389628 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2281f1f4
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+68b16354
+All memory 16106127360
+Used memory 8389342 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a78176bb
+All memory 16106127360
+Used memory 8389456 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1a07d186
+All memory 16106127360
+Used memory 8390700 (0.0520963 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+32597951
+All memory 16106127360
+Used memory 8390728 (0.0520965 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+be94b721
+All memory 16106127360
+Used memory 8389476 (0.0520887 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cf98881b
+All memory 16106127360
+Used memory 8389568 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6455b5f5
+All memory 16106127360
+Used memory 8390560 (0.0520955 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+54d9e175
+All memory 16106127360
+Used memory 8389524 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+363442ee
+All memory 16106127360
+Used memory 8389888 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+91714a58
+All memory 16106127360
+Used memory 8392040 (0.0521046 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a1570a43
+All memory 16106127360
+Used memory 8389604 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a87f7484
+All memory 16106127360
+Used memory 8389622 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6430c8c4
+All memory 16106127360
+Used memory 8389560 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x4
+0000
+3000
+0300
+0003
+11OverlayMonoILi3EtE
+    12ReplaceColorILi3EtE
+        10ConstImageILi3EtE
+            6SourceILi3E4RectE
+                Rect 0,0 4,4
+                Rect 0,0 4,4
+                Rect 0,0 4,4
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 3
+            Col 3
+            Col 3
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x9
+                    Image 4x9
+                    Image 4x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x9
+                        Image 4x9
+                        Image 4x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x9
+                    Image 4x9
+                    Image 4x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x9
+                        Image 4x9
+                        Image 4x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+90f3ed37
+All memory 16106127360
+Used memory 8389606 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a5f85a15
+All memory 16106127360
+Used memory 8389314 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+95990924
+All memory 16106127360
+Used memory 8389716 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c909285e
+All memory 16106127360
+Used memory 8391860 (0.0521035 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a3325580
+All memory 16106127360
+Used memory 8389948 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b94a9452
+All memory 16106127360
+Used memory 8389444 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d631b094
+All memory 16106127360
+Used memory 8389170 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+539a4f51
+All memory 16106127360
+Used memory 8389446 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6d0aefbc
+All memory 16106127360
+Used memory 8389211 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e179c5f4
+All memory 16106127360
+Used memory 8389376 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+623ea044
+All memory 16106127360
+Used memory 8389824 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a8c38be5
+All memory 16106127360
+Used memory 8391364 (0.0521004 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+72322fa7
+All memory 16106127360
+Used memory 8391020 (0.0520983 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+29623171
+All memory 16106127360
+Used memory 8389558 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d13f3404
+All memory 16106127360
+Used memory 8389216 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+6e82a1ae
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b548a754
+All memory 16106127360
+Used memory 8389690 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7ddcd7ec
+All memory 16106127360
+Used memory 8389376 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7468f01a
+All memory 16106127360
+Used memory 8389848 (0.052091 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+29c11459
+All memory 16106127360
+Used memory 8389222 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2dd70a9a
+All memory 16106127360
+Used memory 8390744 (0.0520966 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+db3e9e38
+All memory 16106127360
+Used memory 8389188 (0.0520869 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8f2ea7aa
+All memory 16106127360
+Used memory 8389348 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6fa7a44f
+All memory 16106127360
+Used memory 8389283 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+776ffc46
+All memory 16106127360
+Used memory 8392016 (0.0521045 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cbded52d
+All memory 16106127360
+Used memory 8389512 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+97999447
+All memory 16106127360
+Used memory 8389576 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+846bdb03
+All memory 16106127360
+Used memory 8389832 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8d510a79
+All memory 16106127360
+Used memory 8389432 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f25ffba3
+All memory 16106127360
+Used memory 8389492 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c1d99e64
+All memory 16106127360
+Used memory 8390132 (0.0520928 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+25d487eb
+All memory 16106127360
+Used memory 8390176 (0.0520931 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+484b58aa
+All memory 16106127360
+Used memory 8394548 (0.0521202 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ddf7fa4f
+All memory 16106127360
+Used memory 8389736 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3906de3d
+All memory 16106127360
+Used memory 8389516 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 10x10
+0111111111
+0121111121
+0121212121
+0121220121
+0001020021
+0000020020
+0000020020
+0000000000
+0000000000
+0000000000
+11OverlayMonoILi3EtE
+    12ReplaceColorILi3EtE
+        6SourceILi3E5ImageItEE
+            Image 10x10
+            Image 10x10
+            Image 10x10
+        8MaxColorILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 10x10
+                Image 10x10
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    7XorMonoILi3EtE
+        12ColorChannelILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 10x10
+                Image 10x10
+            8MinColorILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 10x10
+                    Image 10x10
+        9BaloonsUpILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 10x10
+                    Image 10x10
+    8MaxColorILi3EtE
+        6SourceILi3E5ImageItEE
+            Image 10x10
+            Image 10x10
+            Image 10x10
+7447852a
+All memory 16106127360
+Used memory 8389300 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c9f8e694
+All memory 16106127360
+Used memory 8389488 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e3497940
+All memory 16106127360
+Used memory 8389596 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+46442a0e
+All memory 16106127360
+Used memory 8389162 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c3f564a4
+All memory 16106127360
+Used memory 8392168 (0.0521054 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d0f5fe59
+All memory 16106127360
+Used memory 8389576 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4290ef0e
+All memory 16106127360
+Used memory 8391184 (0.0520993 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d6ad076f
+All memory 16106127360
+Used memory 8389576 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+db93a21d
+All memory 16106127360
+Used memory 8390936 (0.0520978 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67a423a3
+All memory 16106127360
+Used memory 8389420 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 12x12
+000000005000
+000000005000
+000000005000
+000000005000
+000000005000
+000000044400
+333333345433
+000000044400
+000000005000
+000000005000
+000000005000
+000000005000
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 12x12
+        Image 8x8
+        Image 6x6
+    9Dilation2ILi3EtE
+        7ErosionILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 12x12
+                    Image 8x8
+                    Image 6x6
+    6SourceILi3E3ColE
+        Col 4
+        Col 4
+        Col 4
+1190e5a7
+All memory 16106127360
+Used memory 8389740 (0.0520904 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6e02f1e3
+All memory 16106127360
+Used memory 8389242 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b190f7f5
+All memory 16106127360
+Used memory 8389920 (0.0520915 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f76d97a5
+All memory 16106127360
+Used memory 8389158 (0.0520867 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 5x5
+00030
+03000
+03303
+00030
+33300
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        11BoundsImageILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 5x5
+                Image 5x5
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    12ColorChannelILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 5x5
+            Image 5x5
+            Image 5x5
+        6SourceILi3E3ColE
+            Col 5
+            Col 5
+            Col 5
+    8MaxColorILi3EhE
+        12ReplaceColorILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 5x5
+                Image 5x5
+            6SourceILi3E3ColE
+                Col 5
+                Col 5
+                Col 5
+            8MinColorILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 5x5
+                    Image 5x5
+                    Image 5x5
+3af2c5a8
+All memory 16106127360
+Used memory 8389216 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+239be575
+All memory 16106127360
+Used memory 8389548 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b8cdaf2b
+All memory 16106127360
+Used memory 8389430 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dc0a314f
+All memory 16106127360
+Used memory 8391084 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dc433765
+All memory 16106127360
+Used memory 8389888 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1e0a9b12
+All memory 16106127360
+Used memory 8389276 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+10fcaaa3
+All memory 16106127360
+Used memory 8389384 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+56dc2b01
+All memory 16106127360
+Used memory 8390208 (0.0520933 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4093f84a
+All memory 16106127360
+Used memory 8389600 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+508bd3b6
+All memory 16106127360
+Used memory 8389672 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+62c24649
+All memory 16106127360
+Used memory 8389216 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+de1cd16c
+All memory 16106127360
+Used memory 8390684 (0.0520962 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+913fb3ed
+All memory 16106127360
+Used memory 8390672 (0.0520961 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+662c240a
+All memory 16106127360
+Used memory 8389724 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fafffa47
+All memory 16106127360
+Used memory 8389314 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 3x3
+000
+200
+020
+11OverlayMonoILi3EhE
+    11OverlayMonoILi3EhE
+        10ConstImageILi3EhE
+            6SourceILi3E4RectE
+                Rect 0,0 3,3
+                Rect 0,0 3,3
+                Rect 0,0 3,3
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        9Square3x3ILi3EhE
+            Mono 3x3 color 0
+            Mono 3x3 color 0
+            Mono 3x3 color 0
+        6SourceILi3E3ColE
+            Col 2
+            Col 2
+            Col 2
+    6OrMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 3x6
+                    Image 3x6
+                    Image 3x6
+            7DivideHILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 3x6
+                        Image 3x6
+                        Image 3x6
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 3x6
+                    Image 3x6
+                    Image 3x6
+            7DivideHILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 3x6
+                        Image 3x6
+                        Image 3x6
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+7e0986d6
+All memory 16106127360
+Used memory 8389696 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+941d9a10
+All memory 16106127360
+Used memory 8389556 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6b9890af
+All memory 16106127360
+Used memory 8390368 (0.0520943 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ff28f65a
+All memory 16106127360
+Used memory 8389700 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+80af3007
+All memory 16106127360
+Used memory 8389832 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b27ca6d3
+All memory 16106127360
+Used memory 8389768 (0.0520905 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f8b3ba0a
+All memory 16106127360
+Used memory 8390620 (0.0520958 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+150deff5
+All memory 16106127360
+Used memory 8389378 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+952a094c
+All memory 16106127360
+Used memory 8389936 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1b2d62fb
+All memory 16106127360
+Used memory 8389316 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 3x5
+008
+800
+008
+000
+800
+11OverlayMonoILi3EhE
+    12ReplaceColorILi3EhE
+        10ConstImageILi3EhE
+            6SourceILi3E4RectE
+                Rect 0,0 3,5
+                Rect 0,0 3,5
+                Rect 0,0 3,5
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    6OrMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x5
+                    Image 7x5
+                    Image 7x5
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x5
+                        Image 7x5
+                        Image 7x5
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x5
+                    Image 7x5
+                    Image 7x5
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x5
+                        Image 7x5
+                        Image 7x5
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+928ad970
+All memory 16106127360
+Used memory 8389690 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d89b689b
+All memory 16106127360
+Used memory 8389876 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3de23699
+All memory 16106127360
+Used memory 8389980 (0.0520919 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e21d9049
+All memory 16106127360
+Used memory 8390416 (0.0520946 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ba26e723
+All memory 16106127360
+Used memory 8389500 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6a1e5592
+All memory 16106127360
+Used memory 8389332 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+39a8645d
+All memory 16106127360
+Used memory 8389524 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+56ff96f3
+All memory 16106127360
+Used memory 8389522 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a2fd1cf0
+All memory 16106127360
+Used memory 8390276 (0.0520937 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a9f96cdd
+All memory 16106127360
+Used memory 8389211 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ae4f1146
+All memory 16106127360
+Used memory 8389454 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+22233c11
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+780d0b14
+All memory 16106127360
+Used memory 8391272 (0.0520999 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3e980e27
+All memory 16106127360
+Used memory 8390098 (0.0520926 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1e32b0e9
+All memory 16106127360
+Used memory 8390524 (0.0520952 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7f4411dc
+All memory 16106127360
+Used memory 8389768 (0.0520905 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4347f46a
+All memory 16106127360
+Used memory 8390616 (0.0520958 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 19x17
+0000000000000000000
+0888888000066660000
+0800008000060060000
+0888888000066660000
+0000000000000000000
+0044444400000000000
+0040000400111111110
+0040000400100000010
+0040000400100000010
+0040000400100000010
+0040000400100000010
+0044444400111111110
+0000000000000000000
+0000033333000000000
+0000030003000000000
+0000033333000000000
+0000000000000000000
+11OverlayMonoILi3EjE
+    6SourceILi3E5ImageIjEE
+        Image 19x17
+        Image 7x8
+        Image 12x11
+    7ErosionILi3EjE
+        13NotBackgroundILi3EjE
+            6SourceILi3E5ImageIjEE
+                Image 19x17
+                Image 7x8
+                Image 12x11
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+6aa20dc0
+All memory 16106127360
+Used memory 8391400 (0.0521007 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+253bf280
+All memory 16106127360
+Used memory 8389978 (0.0520918 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 13x12
+0000000000000
+0083333333800
+0000000000000
+0000000000000
+0000000000000
+0000008333338
+0000000000000
+0800000000000
+0300000000000
+0300000080000
+0800000000000
+0000000000000
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 13x12
+        Image 11x10
+        Image 11x12
+    7XorMonoILi3EtE
+        14JoinHorizontalILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 13x12
+                    Image 11x10
+                    Image 11x12
+        12JoinVerticalILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 13x12
+                    Image 11x10
+                    Image 11x12
+    6SourceILi3E3ColE
+        Col 3
+        Col 3
+        Col 3
+a8d7556c
+All memory 16106127360
+Used memory 8390320 (0.052094 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1f85a75f
+All memory 16106127360
+Used memory 8390536 (0.0520953 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ce4f8723
+All memory 16106127360
+Used memory 8389560 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x4
+3330
+3030
+0303
+3330
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 4,4
+            Rect 0,0 4,4
+            Rect 0,0 4,4
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x9
+                    Image 4x9
+                    Image 4x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x9
+                        Image 4x9
+                        Image 4x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x9
+                    Image 4x9
+                    Image 4x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x9
+                        Image 4x9
+                        Image 4x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 3
+        Col 3
+        Col 3
+05f2a901
+All memory 16106127360
+Used memory 8389570 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3c9b0459
+All memory 16106127360
+Used memory 8389211 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+90c28cc7
+All memory 16106127360
+Used memory 8391372 (0.0521005 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2dee498d
+All memory 16106127360
+Used memory 8389260 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3ac3eb23
+All memory 16106127360
+Used memory 8389200 (0.052087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5168d44c
+All memory 16106127360
+Used memory 8389828 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f1cefba8
+All memory 16106127360
+Used memory 8390524 (0.0520952 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a3df8b1e
+All memory 16106127360
+Used memory 8389376 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e6721834
+All memory 16106127360
+Used memory 8391076 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6d0160f0
+All memory 16106127360
+Used memory 8390522 (0.0520952 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6cf79266
+All memory 16106127360
+Used memory 8390456 (0.0520948 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cce03e0d
+All memory 16106127360
+Used memory 8389330 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7b6016b9
+All memory 16106127360
+Used memory 8390652 (0.052096 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6d75e8bb
+All memory 16106127360
+Used memory 8389432 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e9614598
+All memory 16106127360
+Used memory 8389340 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+08ed6ac7
+All memory 16106127360
+Used memory 8389320 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67385a82
+All memory 16106127360
+Used memory 8389226 (0.0520872 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 5x5
+80803
+88800
+00003
+08800
+08800
+20OverlayOriginalColorILi3EhE
+    11OverlayMonoILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 5x5
+            Image 6x4
+            Image 4x4
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 6x4
+                Image 4x4
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    10IsolatedHVILi3EhE
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 6x4
+                Image 4x4
+22eb0ac0
+All memory 16106127360
+Used memory 8389896 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+25d8a9c8
+All memory 16106127360
+Used memory 8389208 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bda2d7a6
+All memory 16106127360
+Used memory 8389440 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b775ac94
+All memory 16106127360
+Used memory 8392824 (0.0521095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d43fd935
+All memory 16106127360
+Used memory 8389616 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cdecee7f
+All memory 16106127360
+Used memory 8389822 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c9e6f938
+All memory 16106127360
+Used memory 8389138 (0.0520866 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9565186b
+All memory 16106127360
+Used memory 8389208 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1b60fb0c
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fcc82909
+All memory 16106127360
+Used memory 8390076 (0.0520924 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+178fcbfb
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+72ca375d
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4be741c5
+All memory 16106127360
+Used memory 8389884 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3bdb4ada
+All memory 16106127360
+Used memory 8389592 (0.0520894 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+27a28665
+All memory 16106127360
+Used memory 8389363 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0520fde7
+All memory 16106127360
+Used memory 8389150 (0.0520867 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 3x3
+202
+000
+000
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        6SourceILi3E4RectE
+            Rect 0,0 3,3
+            Rect 0,0 3,3
+            Rect 0,0 3,3
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    7AndMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x3
+                    Image 7x3
+                    Image 7x3
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x3
+                        Image 7x3
+                        Image 7x3
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x3
+                    Image 7x3
+                    Image 7x3
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x3
+                        Image 7x3
+                        Image 7x3
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+f5b8619d
+All memory 16106127360
+Used memory 8389288 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a61f2674
+All memory 16106127360
+Used memory 8389248 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5521c0d9
+All memory 16106127360
+Used memory 8389936 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1caeab9d
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3befdf3e
+All memory 16106127360
+Used memory 8389528 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ea32f347
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e8dc4411
+All memory 16106127360
+Used memory 8390200 (0.0520932 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4c4377d9
+All memory 16106127360
+Used memory 8389214 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+91413438
+All memory 16106127360
+Used memory 8389688 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b2862040
+All memory 16106127360
+Used memory 8390204 (0.0520932 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+469497ad
+All memory 16106127360
+Used memory 8390396 (0.0520944 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d10ecb37
+All memory 16106127360
+Used memory 8389356 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1f0c79e5
+All memory 16106127360
+Used memory 8389550 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+eb281b96
+All memory 16106127360
+Used memory 8389304 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c8f0f002
+All memory 16106127360
+Used memory 8389159 (0.0520868 %)
+Generation 0
+Generation 1
+FOUND SOLUTION
+Image 5x3
+15515
+81555
+85158
+12ReplaceColorILi3EhE
+    6SourceILi3E5ImageIhEE
+        Image 5x3
+        Image 4x3
+        Image 5x3
+    6SourceILi3E3ColE
+        Col 7
+        Col 7
+        Col 7
+    6SourceILi3E3ColE
+        Col 5
+        Col 5
+        Col 5
+e76a88a6
+All memory 16106127360
+Used memory 8389392 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bc1d5164
+All memory 16106127360
+Used memory 8389266 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+88a10436
+All memory 16106127360
+Used memory 8389682 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6d58a25d
+All memory 16106127360
+Used memory 8390776 (0.0520968 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+eb5a1d5d
+All memory 16106127360
+Used memory 8390496 (0.0520951 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+760b3cac
+All memory 16106127360
+Used memory 8389348 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ce22a75a
+All memory 16106127360
+Used memory 8389212 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 9x9
+000000111
+000000111
+000000111
+111000111
+111000111
+111000111
+111000000
+111000000
+111000000
+11OverlayMonoILi2EtE
+    12ReplaceColorILi2EtE
+        6SourceILi2E5ImageItEE
+            Image 9x9
+            Image 9x9
+        8MinColorILi2EtE
+            6SourceILi2E5ImageItEE
+                Image 9x9
+                Image 9x9
+        6SourceILi2E3ColE
+            Col 1
+            Col 1
+    9Dilation2ILi2EtE
+        13NotBackgroundILi2EtE
+            6SourceILi2E5ImageItEE
+                Image 9x9
+                Image 9x9
+    6SourceILi2E3ColE
+        Col 1
+        Col 1
+a65b410d
+All memory 16106127360
+Used memory 8389396 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5582e5ca
+All memory 16106127360
+Used memory 8389168 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0b148d64
+All memory 16106127360
+Used memory 8390180 (0.0520931 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e98196ab
+All memory 16106127360
+Used memory 8389538 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+73251a56
+All memory 16106127360
+Used memory 8393716 (0.052115 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0a938d79
+All memory 16106127360
+Used memory 8390780 (0.0520968 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e48d4e1a
+All memory 16106127360
+Used memory 8389596 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c0f76784
+All memory 16106127360
+Used memory 8389624 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4522001f
+All memory 16106127360
+Used memory 8389158 (0.0520867 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d4469b4b
+All memory 16106127360
+Used memory 8389408 (0.0520883 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+caa06a1f
+All memory 16106127360
+Used memory 8389884 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7fe24cdd
+All memory 16106127360
+Used memory 8389219 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+447fd412
+All memory 16106127360
+Used memory 8390308 (0.0520939 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d23f8c26
+All memory 16106127360
+Used memory 8389265 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+321b1fc6
+All memory 16106127360
+Used memory 8389472 (0.0520887 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4938f0c2
+All memory 16106127360
+Used memory 8390320 (0.052094 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+82819916
+All memory 16106127360
+Used memory 8390316 (0.0520939 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e8593010
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+85c4e7cd
+All memory 16106127360
+Used memory 8390020 (0.0520921 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+445eab21
+All memory 16106127360
+Used memory 8389348 (0.0520879 %)
+Generation 0
+Generation 1
+FOUND SOLUTION
+Image 2x2
+99
+99
+12ReplaceColorILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 2,2
+            Rect 0,0 2,2
+            Rect 0,0 2,2
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+    8MaxColorILi3EtE
+        6SourceILi3E5ImageItEE
+            Image 10x10
+            Image 10x10
+            Image 10x10
+42a50994
+All memory 16106127360
+Used memory 8390168 (0.052093 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 14x17
+03000000003003
+30000003333003
+30000030000000
+00300000033300
+00300000003000
+00000000000000
+00000000000000
+00003300000000
+00000000003300
+00000000000000
+00003030000000
+00030300000000
+00033303300000
+30030030000030
+30300000000300
+30000300000000
+00330030000033
+11OverlayMonoILi3EjE
+    6SourceILi3E5ImageIjEE
+        Image 14x17
+        Image 18x12
+        Image 19x11
+    8IsolatedILi3EjE
+        13NotBackgroundILi3EjE
+            6SourceILi3E5ImageIjEE
+                Image 14x17
+                Image 18x12
+                Image 19x11
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+bd4472b8
+All memory 16106127360
+Used memory 8389712 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+28e73c20
+All memory 16106127360
+Used memory 8389872 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+54d82841
+All memory 16106127360
+Used memory 8389352 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b230c067
+All memory 16106127360
+Used memory 8389272 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67a3c6ac
+All memory 16106127360
+Used memory 8389244 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a48eeaf7
+All memory 16106127360
+Used memory 8389332 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ce9e57f2
+All memory 16106127360
+Used memory 8389380 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+855e0971
+All memory 16106127360
+Used memory 8391156 (0.0520992 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5ad4f10b
+All memory 16106127360
+Used memory 8390224 (0.0520934 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+feca6190
+All memory 16106127360
+Used memory 8389936 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+234bbc79
+All memory 16106127360
+Used memory 8389364 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7df24a62
+All memory 16106127360
+Used memory 8391620 (0.052102 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a416b8f3
+All memory 16106127360
+Used memory 8389358 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a740d043
+All memory 16106127360
+Used memory 8389192 (0.052087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ef135b50
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+681b3aeb
+All memory 16106127360
+Used memory 8389372 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+50846271
+All memory 16106127360
+Used memory 8391296 (0.0521 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+794b24be
+All memory 16106127360
+Used memory 8389660 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+75b8110e
+All memory 16106127360
+Used memory 8389832 (0.0520909 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+09629e4f
+All memory 16106127360
+Used memory 8390434 (0.0520947 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b7249182
+All memory 16106127360
+Used memory 8390140 (0.0520928 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1f642eb9
+All memory 16106127360
+Used memory 8390016 (0.0520921 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ac0a08a4
+All memory 16106127360
+Used memory 8389492 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+8efcae92
+All memory 16106127360
+Used memory 8390208 (0.0520933 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9ecd008a
+All memory 16106127360
+Used memory 8391480 (0.0521012 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5daaa586
+All memory 16106127360
+Used memory 8390956 (0.0520979 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1fad071e
+All memory 16106127360
+Used memory 8389324 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a61ba2ce
+All memory 16106127360
+Used memory 8389502 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ce602527
+All memory 16106127360
+Used memory 8390672 (0.0520961 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+543a7ed5
+All memory 16106127360
+Used memory 8389452 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3eda0437
+All memory 16106127360
+Used memory 8389452 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d07ae81c
+All memory 16106127360
+Used memory 8390840 (0.0520972 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f8ff0b80
+All memory 16106127360
+Used memory 8389534 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+83302e8f
+All memory 16106127360
+Used memory 8390752 (0.0520966 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b1948b0a
+All memory 16106127360
+Used memory 8389152 (0.0520867 %)
+Generation 0
+Generation 1
+FOUND SOLUTION
+Image 4x4
+2772
+2727
+7772
+7272
+12ReplaceColorILi3EhE
+    6SourceILi3E5ImageIhEE
+        Image 4x4
+        Image 4x6
+        Image 6x3
+    8MinColorILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 4x4
+            Image 4x6
+            Image 6x3
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+1cf80156
+All memory 16106127360
+Used memory 8389324 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 6x4
+006666
+006000
+606000
+666600
+11MonoToImageILi3EtE
+    9TrimBlackILi3EtE
+        13NotBackgroundILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 12x12
+                Image 12x11
+                Image 12x12
+963e52fc
+All memory 16106127360
+Used memory 8389516 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3618c87e
+All memory 16106127360
+Used memory 8389201 (0.052087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 5x5
+00000
+00000
+00000
+00505
+55151
+11OverlayMonoILi3EhE
+    12ReplaceColorILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 5x5
+            Image 5x5
+            Image 5x5
+        8MinColorILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 5x5
+                Image 5x5
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    8MoveDownILi3EhE
+        12ColorChannelILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 5x5
+                Image 5x5
+            8MaxColorILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 5x5
+                    Image 5x5
+                    Image 5x5
+    8MinColorILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 5x5
+            Image 5x5
+            Image 5x5
+d9fac9be
+All memory 16106127360
+Used memory 8389420 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 1x1
+1
+12ReplaceColorILi3EtE
+    12ReplaceColorILi3EtE
+        10ConstImageILi3EtE
+            6SourceILi3E4RectE
+                Rect 0,0 1,1
+                Rect 0,0 1,1
+                Rect 0,0 1,1
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        8MinColorILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 12x12
+                Image 9x7
+                Image 9x11
+    6SourceILi3E3ColE
+        Col 3
+        Col 3
+        Col 3
+    8MaxColorILi3EtE
+        6SourceILi3E5ImageItEE
+            Image 12x12
+            Image 9x7
+            Image 9x11
+007bbfb7
+All memory 16106127360
+Used memory 8389428 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b8825c91
+All memory 16106127360
+Used memory 8393872 (0.052116 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6f8cd79b
+All memory 16106127360
+Used memory 8389194 (0.052087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 6x7
+888888
+800008
+800008
+800008
+800008
+800008
+888888
+20OverlayOriginalColorILi3EhE
+    10ConstImageILi3EhE
+        11BoundsImageILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 6x7
+                Image 3x4
+                Image 4x5
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    7ErosionILi3EhE
+        12ColorChannelILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 6x7
+                Image 3x4
+                Image 4x5
+            8MinColorILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 6x7
+                    Image 3x4
+                    Image 4x5
+47c1f68c
+All memory 16106127360
+Used memory 8389432 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d90796e8
+All memory 16106127360
+Used memory 8389446 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dc1df850
+All memory 16106127360
+Used memory 8389430 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 10x10
+0111000070
+0121000000
+0111001110
+0000001210
+0000001110
+0700000000
+0000111000
+0000121000
+0000111000
+0000000005
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 10x10
+        Image 8x8
+        Image 5x4
+    9Dilation2ILi3EtE
+        12ColorChannelILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 8x8
+                Image 5x4
+            8MinColorILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 8x8
+                    Image 5x4
+    6SourceILi3E3ColE
+        Col 1
+        Col 1
+        Col 1
+af902bf9
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2c608aff
+All memory 16106127360
+Used memory 8390492 (0.052095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+834ec97d
+All memory 16106127360
+Used memory 8389314 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8eb1be9a
+All memory 16106127360
+Used memory 8389544 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e50d258f
+All memory 16106127360
+Used memory 8389500 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+48d8fb45
+All memory 16106127360
+Used memory 8389372 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3aa6fb7a
+All memory 16106127360
+Used memory 8389116 (0.0520865 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 7x7
+0000088
+8800018
+8100000
+0008100
+0008800
+1800000
+8800000
+11OverlayMonoILi2EhE
+    6SourceILi2E5ImageIhEE
+        Image 7x7
+        Image 7x7
+    7XorMonoILi2EhE
+        13NotBackgroundILi2EhE
+            6SourceILi2E5ImageIhEE
+                Image 7x7
+                Image 7x7
+        17CompleteSquare2x2ILi2EhE
+            13NotBackgroundILi2EhE
+                6SourceILi2E5ImageIhEE
+                    Image 7x7
+                    Image 7x7
+    6SourceILi2E3ColE
+        Col 1
+        Col 1
+0ca9ddb6
+All memory 16106127360
+Used memory 8389690 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+05269061
+All memory 16106127360
+Used memory 8389271 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c59eb873
+All memory 16106127360
+Used memory 8389404 (0.0520883 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0dfd9992
+All memory 16106127360
+Used memory 8393044 (0.0521109 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+868de0fa
+All memory 16106127360
+Used memory 8390920 (0.0520977 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ff805c23
+All memory 16106127360
+Used memory 8390944 (0.0520978 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+40853293
+All memory 16106127360
+Used memory 8391912 (0.0521038 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+63613498
+All memory 16106127360
+Used memory 8389956 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b0c4d837
+All memory 16106127360
+Used memory 8389612 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+36fdfd69
+All memory 16106127360
+Used memory 8390616 (0.0520958 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5117e062
+All memory 16106127360
+Used memory 8389704 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d4a91cb9
+All memory 16106127360
+Used memory 8389588 (0.0520894 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+746b3537
+All memory 16106127360
+Used memory 8389418 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3428a4f5
+All memory 16106127360
+Used memory 8389720 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 5x6
+30303
+00030
+00003
+30033
+33030
+03000
+Image 5x6
+03303
+33030
+00300
+00330
+33033
+03303
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 5,6
+            Rect 0,0 5,6
+            Rect 0,0 5,6
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    7XorMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 5x13
+                    Image 5x13
+                    Image 5x13
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 5x13
+                        Image 5x13
+                        Image 5x13
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 5x13
+                    Image 5x13
+                    Image 5x13
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 5x13
+                        Image 5x13
+                        Image 5x13
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 3
+        Col 3
+        Col 3
+bb43febb
+All memory 16106127360
+Used memory 8389272 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 10x10
+5555550000
+5222250000
+5555550000
+0000000000
+0005555555
+0005222225
+0005222225
+0005222225
+0005222225
+0005555555
+11OverlayMonoILi2EtE
+    6SourceILi2E5ImageItEE
+        Image 10x10
+        Image 10x10
+    7ErosionILi2EtE
+        13NotBackgroundILi2EtE
+            6SourceILi2E5ImageItEE
+                Image 10x10
+                Image 10x10
+    6SourceILi2E3ColE
+        Col 2
+        Col 2
+60b61512
+All memory 16106127360
+Used memory 8389248 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ea786f4a
+All memory 16106127360
+Used memory 8389260 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9dfd6313
+All memory 16106127360
+Used memory 8389232 (0.0520872 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d511f180
+All memory 16106127360
+Used memory 8389296 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 4x4
+5548
+3578
+3719
+6455
+11OverlayMonoILi3EhE
+    12ReplaceColorILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 4x4
+            Image 3x3
+            Image 3x3
+        6SourceILi3E3ColE
+            Col 5
+            Col 5
+            Col 5
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    12ColorChannelILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 4x4
+            Image 3x3
+            Image 3x3
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    6SourceILi3E3ColE
+        Col 5
+        Col 5
+        Col 5
+9edfc990
+All memory 16106127360
+Used memory 8393256 (0.0521122 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aba27056
+All memory 16106127360
+Used memory 8389356 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ae3edfdc
+All memory 16106127360
+Used memory 8390146 (0.0520929 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+beb8660c
+All memory 16106127360
+Used memory 8389802 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0d3d703e
+All memory 16106127360
+Used memory 8389217 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b9b7f026
+All memory 16106127360
+Used memory 8390660 (0.0520961 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f35d900a
+All memory 16106127360
+Used memory 8391160 (0.0520992 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fcb5c309
+All memory 16106127360
+Used memory 8389952 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b527c5c6
+All memory 16106127360
+Used memory 8391056 (0.0520985 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6ecd11f4
+All memory 16106127360
+Used memory 8393016 (0.0521107 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5bd6f4ac
+All memory 16106127360
+Used memory 8390132 (0.0520928 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+272f95fa
+All memory 16106127360
+Used memory 8390248 (0.0520935 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4612dd53
+All memory 16106127360
+Used memory 8389478 (0.0520887 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e5062a87
+All memory 16106127360
+Used memory 8389516 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+06df4c85
+All memory 16106127360
+Used memory 8392256 (0.052106 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+694f12f3
+All memory 16106127360
+Used memory 8389312 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+41e4d17e
+All memory 16106127360
+Used memory 8389392 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c444b776
+All memory 16106127360
+Used memory 8391084 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a79310a0
+All memory 16106127360
+Used memory 8389158 (0.0520867 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 5x5
+00000
+00200
+02200
+00200
+00000
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        11BoundsImageILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 3x3
+                Image 5x5
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    9CycleDownILi3EhE
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 5x5
+                Image 3x3
+                Image 5x5
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+1bfc4729
+All memory 16106127360
+Used memory 8389332 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e509e548
+All memory 16106127360
+Used memory 8390240 (0.0520935 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+53b68214
+All memory 16106127360
+Used memory 8389364 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d687bc17
+All memory 16106127360
+Used memory 8391176 (0.0520993 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e73095fd
+All memory 16106127360
+Used memory 8390024 (0.0520921 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+496994bd
+All memory 16106127360
+Used memory 8389332 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f2829549
+All memory 16106127360
+Used memory 8389312 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 3x4
+303
+000
+033
+000
+11OverlayMonoILi3EhE
+    12ReplaceColorILi3EhE
+        10ConstImageILi3EhE
+            6SourceILi3E4RectE
+                Rect 0,0 3,4
+                Rect 0,0 3,4
+                Rect 0,0 3,4
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 3
+            Col 3
+            Col 3
+    6OrMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x4
+                    Image 7x4
+                    Image 7x4
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x4
+                        Image 7x4
+                        Image 7x4
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x4
+                    Image 7x4
+                    Image 7x4
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x4
+                        Image 7x4
+                        Image 7x4
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+f15e1fac
+All memory 16106127360
+Used memory 8390272 (0.0520937 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aabf363d
+All memory 16106127360
+Used memory 8389123 (0.0520865 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 7x7
+0000000
+0000000
+0000000
+0000000
+0000000
+0000000
+8000000
+11OverlayMonoILi2EhE
+    10ConstImageILi2EhE
+        11BoundsImageILi2EhE
+            6SourceILi2E5ImageIhEE
+                Image 7x7
+                Image 7x7
+        6SourceILi2E3ColE
+            Col 0
+            Col 0
+    12ColorChannelILi2EhE
+        6SourceILi2E5ImageIhEE
+            Image 7x7
+            Image 7x7
+        8MinColorILi2EhE
+            6SourceILi2E5ImageIhEE
+                Image 7x7
+                Image 7x7
+    8MaxColorILi2EhE
+        6SourceILi2E5ImageIhEE
+            Image 7x7
+            Image 7x7
+8d5021e8
+All memory 16106127360
+Used memory 8389252 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3345333e
+All memory 16106127360
+Used memory 8389864 (0.0520911 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8a004b2b
+All memory 16106127360
+Used memory 8391016 (0.0520983 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b6afb2da
+All memory 16106127360
+Used memory 8389312 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+045e512c
+All memory 16106127360
+Used memory 8391532 (0.0521015 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+673ef223
+All memory 16106127360
+Used memory 8391000 (0.0520982 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+88a62173
+All memory 16106127360
+Used memory 8389148 (0.0520867 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+99fa7670
+All memory 16106127360
+Used memory 8389472 (0.0520887 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+11852cab
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bbc9ae5d
+All memory 16106127360
+Used memory 8389272 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+444801d8
+All memory 16106127360
+Used memory 8389616 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+995c5fa3
+All memory 16106127360
+Used memory 8389282 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9d9215db
+All memory 16106127360
+Used memory 8391528 (0.0521015 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f8a8fe49
+All memory 16106127360
+Used memory 8389726 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3631a71a
+All memory 16106127360
+Used memory 8399456 (0.0521507 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9172f3a0
+All memory 16106127360
+Used memory 8389218 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3f7978a0
+All memory 16106127360
+Used memory 8389450 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0962bcdd
+All memory 16106127360
+Used memory 8389392 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2204b7a8
+All memory 16106127360
+Used memory 8389596 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b782dc8a
+All memory 16106127360
+Used memory 8390040 (0.0520922 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9af7a82c
+All memory 16106127360
+Used memory 8389304 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+31aa019c
+All memory 16106127360
+Used memory 8389976 (0.0520918 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0e206a2e
+All memory 16106127360
+Used memory 8391336 (0.0521003 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7c008303
+All memory 16106127360
+Used memory 8389750 (0.0520904 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+00d62c1b
+All memory 16106127360
+Used memory 8390456 (0.0520948 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d4f3cd78
+All memory 16106127360
+Used memory 8389272 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8e5a5113
+All memory 16106127360
+Used memory 8389288 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+44d8ac46
+All memory 16106127360
+Used memory 8389640 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+23b5c85d
+All memory 16106127360
+Used memory 8390844 (0.0520972 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+29ec7d0e
+All memory 16106127360
+Used memory 8393888 (0.0521161 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d9f24cd1
+All memory 16106127360
+Used memory 8389332 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f25fbde4
+All memory 16106127360
+Used memory 8389320 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+137eaa0f
+All memory 16106127360
+Used memory 8389670 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e26a3af2
+All memory 16106127360
+Used memory 8391716 (0.0521026 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+57aa92db
+All memory 16106127360
+Used memory 8391888 (0.0521037 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9aec4887
+All memory 16106127360
+Used memory 8390944 (0.0520978 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2bcee788
+All memory 16106127360
+Used memory 8389596 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e40b9e2f
+All memory 16106127360
+Used memory 8389516 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+46f33fce
+All memory 16106127360
+Used memory 8391256 (0.0520998 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a64e4611
+All memory 16106127360
+Used memory 8391136 (0.052099 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+22168020
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+228f6490
+All memory 16106127360
+Used memory 8389796 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7b7f7511
+All memory 16106127360
+Used memory 8389298 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8be77c9e
+All memory 16106127360
+Used memory 8389156 (0.0520867 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dae9d2b5
+All memory 16106127360
+Used memory 8389289 (0.0520876 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 3x3
+666
+660
+660
+Image 3x3
+066
+666
+600
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        6SourceILi3E4RectE
+            Rect 0,0 3,3
+            Rect 0,0 3,3
+            Rect 0,0 3,3
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 6x3
+                    Image 6x3
+                    Image 6x3
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 6x3
+                        Image 6x3
+                        Image 6x3
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 6x3
+                    Image 6x3
+                    Image 6x3
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 6x3
+                        Image 6x3
+                        Image 6x3
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 6
+        Col 6
+        Col 6
+2bee17df
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+98cf29f8
+All memory 16106127360
+Used memory 8390320 (0.052094 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+output_id,output
+a85d4709_0,|0|
+c8cbb738_0,|0|
+8e1813be_0,|0|
+a699fb00_0,|0121000000|0000000000|0012121210|0000000000|0121000000|0000012100|0000000000|0001210000|0000000000|0000000000|
+5c2c9af4_0,|0|
+44f52bb0_0,|0|
+44f52bb0_1,|0|
+23581191_0,|0|
+94f9d214_0,|2000|0000|2020|0002|
+f9012d9b_0,|0|
+4258a5f9_0,|111000000|151000111|111000151|001110111|001510000|001110000|111011100|151015100|111011100|
+bdad9b1f_0,|0|
+d06dbe63_0,|0|
+8403a5d5_0,|0|
+67e8384a_0,|0|
+8731374e_0,|0|
+25ff71a9_0,|000|200|200|
+25ff71a9_1,|000|000|010|
+ecdecbb3_0,|0|
+6e19193c_0,|0|
+39e1d7f9_0,|0|
+ba97ae07_0,|0|
+99b1bc43_0,|0330|0303|3033|3330|
+77fdfe62_0,|0|
+50cb2852_0,|0111110000000|0188810011100|0188810018100|0111110011100|0000000000000|0022222200000|0028888200000|0028888203333|0028888203883|0028888203883|0022222203883|0000000003883|0000000003883|0000000003333|
+4c5c2cf0_0,|0|
+d5d6de2d_0,|0003333333|0303333333|0003333333|3333333333|3000000003|3033333303|3033333303|3033333303|3033333303|3000000003|
+d5d6de2d_1,|0000000000000000000000000|0000000000000000000000000|0033333000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000333333300|0000000000000000333333300|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0000000000000000000000000|0033300000000000000000000|0033300000000000000000000|0033300000000000000000000|0033300000000000000000000|0000000000000000000000000|0000000000000000000000000|
+b91ae062_0,|0|
+d037b0a7_0,|0|
+93b581b8_0,|0|
+025d127b_0,|0|
+d2abd087_0,|0|
+017c7c7b_0,|0|
+28bf18c6_0,|0|
+9f236235_0,|0|
+c3e719e8_0,|0|
+264363fd_0,|0|
+6855a6e4_0,|0|
+f8c80d96_0,|0|
+7837ac64_0,|0|
+a68b268e_0,|0|
+5c0a986e_0,|0|
+890034e9_0,|0|
+6773b310_0,|0|
+49d1d64f_0,|0|
+6cdd2623_0,|0|
+36d67576_0,|0|
+ed36ccf7_0,|005|005|050|
+d8c310e9_0,|0|
+1f876c06_0,|0|
+b60334d2_0,|515000000|101000000|515515000|000101000|000515515|000000101|051500515|010100000|051500000|
+6c434453_0,|0|
+810b9b61_0,|0|
+1c786137_0,|0|
+74dd1130_0,|0|
+ded97339_0,|0000000000|0800000000|0808000000|0800000800|0800000800|0800000800|0000000800|0000000800|0000888800|0000000000|
+aedd82e4_0,|2201|0200|0010|1000|0022|
+5614dbcf_0,|0|
+d22278a0_0,|0|
+d406998b_0,|0|
+a5313dff_0,|0|
+6150a2bd_0,|0|
+97a05b5b_0,|0|
+dbc1a6ce_0,|0|
+3bd67248_0,|0|
+e9afcf9a_0,|0|
+d364b489_0,|0|
+2013d3e2_0,|0|
+2dc579da_0,|0|
+ec883f72_0,|0|
+2281f1f4_0,|0|
+68b16354_0,|0|
+a78176bb_0,|0|
+1a07d186_0,|0|
+32597951_0,|0|
+be94b721_0,|0|
+cf98881b_0,|0|
+6455b5f5_0,|0|
+54d9e175_0,|0|
+363442ee_0,|0|
+91714a58_0,|0|
+a1570a43_0,|0|
+a87f7484_0,|0|
+6430c8c4_0,|0000|3000|0300|0003|
+90f3ed37_0,|0|
+a5f85a15_0,|0|
+95990924_0,|0|
+c909285e_0,|0|
+a3325580_0,|0|
+b94a9452_0,|0|
+d631b094_0,|0|
+539a4f51_0,|0|
+6d0aefbc_0,|0|
+e179c5f4_0,|0|
+623ea044_0,|0|
+a8c38be5_0,|0|
+72322fa7_0,|0|
+29623171_0,|0|
+d13f3404_0,|0|
+6e82a1ae_0,|0|
+b548a754_0,|0|
+7ddcd7ec_0,|0|
+7468f01a_0,|0|
+29c11459_0,|0|
+2dd70a9a_0,|0|
+db3e9e38_0,|0|
+8f2ea7aa_0,|0|
+6fa7a44f_0,|0|
+776ffc46_0,|0|
+cbded52d_0,|0|
+97999447_0,|0|
+846bdb03_0,|0|
+8d510a79_0,|0|
+f25ffba3_0,|0|
+c1d99e64_0,|0|
+25d487eb_0,|0|
+484b58aa_0,|0|
+ddf7fa4f_0,|0|
+3906de3d_0,|0111111111|0121111121|0121212121|0121220121|0001020021|0000020020|0000020020|0000000000|0000000000|0000000000|
+7447852a_0,|0|
+c9f8e694_0,|0|
+e3497940_0,|0|
+46442a0e_0,|0|
+c3f564a4_0,|0|
+d0f5fe59_0,|0|
+4290ef0e_0,|0|
+d6ad076f_0,|0|
+db93a21d_0,|0|
+67a423a3_0,|000000005000|000000005000|000000005000|000000005000|000000005000|000000044400|333333345433|000000044400|000000005000|000000005000|000000005000|000000005000|
+1190e5a7_0,|0|
+6e02f1e3_0,|0|
+b190f7f5_0,|0|
+f76d97a5_0,|00030|03000|03303|00030|33300|
+3af2c5a8_0,|0|
+239be575_0,|0|
+239be575_1,|0|
+b8cdaf2b_0,|0|
+dc0a314f_0,|0|
+dc433765_0,|0|
+dc433765_1,|0|
+1e0a9b12_0,|0|
+10fcaaa3_0,|0|
+56dc2b01_0,|0|
+4093f84a_0,|0|
+508bd3b6_0,|0|
+62c24649_0,|0|
+de1cd16c_0,|0|
+913fb3ed_0,|0|
+662c240a_0,|0|
+fafffa47_0,|000|200|020|
+7e0986d6_0,|0|
+941d9a10_0,|0|
+6b9890af_0,|0|
+ff28f65a_0,|0|
+ff28f65a_1,|0|
+ff28f65a_2,|0|
+80af3007_0,|0|
+b27ca6d3_0,|0|
+f8b3ba0a_0,|0|
+150deff5_0,|0|
+952a094c_0,|0|
+1b2d62fb_0,|008|800|008|000|800|
+928ad970_0,|0|
+d89b689b_0,|0|
+3de23699_0,|0|
+e21d9049_0,|0|
+ba26e723_0,|0|
+6a1e5592_0,|0|
+39a8645d_0,|0|
+56ff96f3_0,|0|
+a2fd1cf0_0,|0|
+a9f96cdd_0,|0|
+ae4f1146_0,|0|
+22233c11_0,|0|
+780d0b14_0,|0|
+3e980e27_0,|0|
+1e32b0e9_0,|0|
+7f4411dc_0,|0|
+4347f46a_0,|0000000000000000000|0888888000066660000|0800008000060060000|0888888000066660000|0000000000000000000|0044444400000000000|0040000400111111110|0040000400100000010|0040000400100000010|0040000400100000010|0040000400100000010|0044444400111111110|0000000000000000000|0000033333000000000|0000030003000000000|0000033333000000000|0000000000000000000|
+6aa20dc0_0,|0|
+253bf280_0,|0000000000000|0083333333800|0000000000000|0000000000000|0000000000000|0000008333338|0000000000000|0800000000000|0300000000000|0300000080000|0800000000000|0000000000000|
+a8d7556c_0,|0|
+1f85a75f_0,|0|
+ce4f8723_0,|3330|3030|0303|3330|
+05f2a901_0,|0|
+3c9b0459_0,|0|
+90c28cc7_0,|0|
+2dee498d_0,|0|
+3ac3eb23_0,|0|
+5168d44c_0,|0|
+f1cefba8_0,|0|
+a3df8b1e_0,|0|
+e6721834_0,|0|
+6d0160f0_0,|0|
+6cf79266_0,|0|
+cce03e0d_0,|0|
+7b6016b9_0,|0|
+6d75e8bb_0,|0|
+e9614598_0,|0|
+e9614598_1,|0|
+08ed6ac7_0,|0|
+67385a82_0,|80803|88800|00003|08800|08800|
+22eb0ac0_0,|0|
+25d8a9c8_0,|0|
+bda2d7a6_0,|0|
+bda2d7a6_1,|0|
+b775ac94_0,|0|
+d43fd935_0,|0|
+cdecee7f_0,|0|
+c9e6f938_0,|0|
+9565186b_0,|0|
+1b60fb0c_0,|0|
+fcc82909_0,|0|
+178fcbfb_0,|0|
+72ca375d_0,|0|
+4be741c5_0,|0|
+3bdb4ada_0,|0|
+27a28665_0,|0|
+27a28665_1,|0|
+27a28665_2,|0|
+0520fde7_0,|202|000|000|
+f5b8619d_0,|0|
+a61f2674_0,|0|
+5521c0d9_0,|0|
+1caeab9d_0,|0|
+3befdf3e_0,|0|
+ea32f347_0,|0|
+e8dc4411_0,|0|
+4c4377d9_0,|0|
+91413438_0,|0|
+b2862040_0,|0|
+469497ad_0,|0|
+d10ecb37_0,|0|
+1f0c79e5_0,|0|
+eb281b96_0,|0|
+c8f0f002_0,|15515|81555|85158|
+e76a88a6_0,|0|
+bc1d5164_0,|0|
+88a10436_0,|0|
+6d58a25d_0,|0|
+eb5a1d5d_0,|0|
+760b3cac_0,|0|
+ce22a75a_0,|000000111|000000111|000000111|111000111|111000111|111000111|111000000|111000000|111000000|
+a65b410d_0,|0|
+5582e5ca_0,|0|
+0b148d64_0,|0|
+e98196ab_0,|0|
+73251a56_0,|0|
+0a938d79_0,|0|
+e48d4e1a_0,|0|
+c0f76784_0,|0|
+4522001f_0,|0|
+d4469b4b_0,|0|
+d4469b4b_1,|0|
+caa06a1f_0,|0|
+7fe24cdd_0,|0|
+447fd412_0,|0|
+d23f8c26_0,|0|
+321b1fc6_0,|0|
+4938f0c2_0,|0|
+82819916_0,|0|
+e8593010_0,|0|
+85c4e7cd_0,|0|
+445eab21_0,|99|99|
+42a50994_0,|03000000003003|30000003333003|30000030000000|00300000033300|00300000003000|00000000000000|00000000000000|00003300000000|00000000003300|00000000000000|00003030000000|00030300000000|00033303300000|30030030000030|30300000000300|30000300000000|00330030000033|
+bd4472b8_0,|0|
+28e73c20_0,|0|
+54d82841_0,|0|
+b230c067_0,|0|
+67a3c6ac_0,|0|
+a48eeaf7_0,|0|
+ce9e57f2_0,|0|
+855e0971_0,|0|
+5ad4f10b_0,|0|
+feca6190_0,|0|
+234bbc79_0,|0|
+7df24a62_0,|0|
+a416b8f3_0,|0|
+a740d043_0,|0|
+ef135b50_0,|0|
+681b3aeb_0,|0|
+50846271_0,|0|
+794b24be_0,|0|
+794b24be_1,|0|
+75b8110e_0,|0|
+09629e4f_0,|0|
+b7249182_0,|0|
+1f642eb9_0,|0|
+ac0a08a4_0,|0|
+8efcae92_0,|0|
+9ecd008a_0,|0|
+5daaa586_0,|0|
+1fad071e_0,|0|
+a61ba2ce_0,|0|
+ce602527_0,|0|
+543a7ed5_0,|0|
+3eda0437_0,|0|
+d07ae81c_0,|0|
+f8ff0b80_0,|0|
+83302e8f_0,|0|
+b1948b0a_0,|2772|2727|7772|7272|
+1cf80156_0,|006666|006000|606000|666600|
+963e52fc_0,|0|
+3618c87e_0,|00000|00000|00000|00505|55151|
+d9fac9be_0,|1|
+007bbfb7_0,|0|
+b8825c91_0,|0|
+6f8cd79b_0,|888888|800008|800008|800008|800008|800008|888888|
+47c1f68c_0,|0|
+d90796e8_0,|0|
+dc1df850_0,|0111000070|0121000000|0111001110|0000001210|0000001110|0700000000|0000111000|0000121000|0000111000|0000000005|
+af902bf9_0,|0|
+2c608aff_0,|0|
+834ec97d_0,|0|
+8eb1be9a_0,|0|
+e50d258f_0,|0|
+48d8fb45_0,|0|
+3aa6fb7a_0,|0000088|8800018|8100000|0008100|0008800|1800000|8800000|
+0ca9ddb6_0,|0|
+05269061_0,|0|
+c59eb873_0,|0|
+0dfd9992_0,|0|
+868de0fa_0,|0|
+ff805c23_0,|0|
+40853293_0,|0|
+63613498_0,|0|
+b0c4d837_0,|0|
+36fdfd69_0,|0|
+5117e062_0,|0|
+d4a91cb9_0,|0|
+746b3537_0,|0|
+3428a4f5_0,|30303|00030|00003|30033|33030|03000|
+3428a4f5_1,|03303|33030|00300|00330|33033|03303|
+bb43febb_0,|5555550000|5222250000|5555550000|0000000000|0005555555|0005222225|0005222225|0005222225|0005222225|0005555555|
+60b61512_0,|0|
+ea786f4a_0,|0|
+9dfd6313_0,|0|
+d511f180_0,|5548|3578|3719|6455|
+9edfc990_0,|0|
+aba27056_0,|0|
+ae3edfdc_0,|0|
+beb8660c_0,|0|
+0d3d703e_0,|0|
+b9b7f026_0,|0|
+f35d900a_0,|0|
+fcb5c309_0,|0|
+b527c5c6_0,|0|
+6ecd11f4_0,|0|
+5bd6f4ac_0,|0|
+272f95fa_0,|0|
+4612dd53_0,|0|
+e5062a87_0,|0|
+06df4c85_0,|0|
+694f12f3_0,|0|
+41e4d17e_0,|0|
+c444b776_0,|0|
+a79310a0_0,|00000|00200|02200|00200|00000|
+1bfc4729_0,|0|
+e509e548_0,|0|
+53b68214_0,|0|
+53b68214_1,|0|
+d687bc17_0,|0|
+e73095fd_0,|0|
+496994bd_0,|0|
+f2829549_0,|303|000|033|000|
+f15e1fac_0,|0|
+aabf363d_0,|0000000|0000000|0000000|0000000|0000000|0000000|8000000|
+8d5021e8_0,|0|
+3345333e_0,|0|
+8a004b2b_0,|0|
+b6afb2da_0,|0|
+045e512c_0,|0|
+673ef223_0,|0|
+88a62173_0,|0|
+99fa7670_0,|0|
+11852cab_0,|0|
+bbc9ae5d_0,|0|
+444801d8_0,|0|
+995c5fa3_0,|0|
+9d9215db_0,|0|
+f8a8fe49_0,|0|
+3631a71a_0,|0|
+9172f3a0_0,|0|
+3f7978a0_0,|0|
+0962bcdd_0,|0|
+2204b7a8_0,|0|
+b782dc8a_0,|0|
+9af7a82c_0,|0|
+31aa019c_0,|0|
+0e206a2e_0,|0|
+7c008303_0,|0|
+00d62c1b_0,|0|
+d4f3cd78_0,|0|
+8e5a5113_0,|0|
+44d8ac46_0,|0|
+23b5c85d_0,|0|
+29ec7d0e_0,|0|
+d9f24cd1_0,|0|
+f25fbde4_0,|0|
+137eaa0f_0,|0|
+e26a3af2_0,|0|
+57aa92db_0,|0|
+9aec4887_0,|0|
+2bcee788_0,|0|
+e40b9e2f_0,|0|
+46f33fce_0,|0|
+a64e4611_0,|0|
+22168020_0,|0|
+228f6490_0,|0|
+7b7f7511_0,|0|
+8be77c9e_0,|0|
+dae9d2b5_0,|666|660|660|
+dae9d2b5_1,|066|666|600|
+2bee17df_0,|0|
+98cf29f8_0,|0|
+Solved 40 tasks
+f0afb749
+All memory 16106127360
+Used memory 8389316 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+94414823
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dc2e9a9d
+All memory 16106127360
+Used memory 8390928 (0.0520977 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f83cb3f6
+All memory 16106127360
+Used memory 8390272 (0.0520937 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+baf41dbf
+All memory 16106127360
+Used memory 8390104 (0.0520926 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+93b4f4b3
+All memory 16106127360
+Used memory 8390268 (0.0520936 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ff72ca3e
+All memory 16106127360
+Used memory 8390588 (0.0520956 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+50f325b5
+All memory 16106127360
+Used memory 8392304 (0.0521063 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+da515329
+All memory 16106127360
+Used memory 8390104 (0.0520926 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+60a26a3e
+All memory 16106127360
+Used memory 8389888 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+14754a24
+All memory 16106127360
+Used memory 8391156 (0.0520992 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4ff4c9da
+All memory 16106127360
+Used memory 8391480 (0.0521012 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f9d67f8b
+All memory 16106127360
+Used memory 8398376 (0.052144 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5ffb2104
+All memory 16106127360
+Used memory 8389716 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2037f2c7
+All memory 16106127360
+Used memory 8391344 (0.0521003 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+00dbd492
+All memory 16106127360
+Used memory 8390288 (0.0520938 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9c1e755f
+All memory 16106127360
+Used memory 8390096 (0.0520926 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6a11f6da
+All memory 16106127360
+Used memory 8390096 (0.0520926 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e760a62e
+All memory 16106127360
+Used memory 8392032 (0.0521046 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7bb29440
+All memory 16106127360
+Used memory 8391344 (0.0521003 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+19bb5feb
+All memory 16106127360
+Used memory 8390328 (0.052094 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6ad5bdfd
+All memory 16106127360
+Used memory 8389916 (0.0520915 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+891232d6
+All memory 16106127360
+Used memory 8393300 (0.0521125 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+292dd178
+All memory 16106127360
+Used memory 8389430 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67b4a34d
+All memory 16106127360
+Used memory 8391352 (0.0521004 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+94be5b80
+All memory 16106127360
+Used memory 8390728 (0.0520965 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+df8cc377
+All memory 16106127360
+Used memory 8391712 (0.0521026 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ce8d95cc
+All memory 16106127360
+Used memory 8390046 (0.0520923 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+72a961c9
+All memory 16106127360
+Used memory 8389788 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6f473927
+All memory 16106127360
+Used memory 8389424 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+18419cfa
+All memory 16106127360
+Used memory 8390824 (0.0520971 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+45bbe264
+All memory 16106127360
+Used memory 8390644 (0.052096 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7c8af763
+All memory 16106127360
+Used memory 8389596 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f8be4b64
+All memory 16106127360
+Used memory 8392224 (0.0521058 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e7dd8335
+All memory 16106127360
+Used memory 8389372 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+103eff5b
+All memory 16106127360
+Used memory 8391376 (0.0521005 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a57f2f04
+All memory 16106127360
+Used memory 8391576 (0.0521018 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+52fd389e
+All memory 16106127360
+Used memory 8392076 (0.0521049 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7d1f7ee8
+All memory 16106127360
+Used memory 8392136 (0.0521052 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+95a58926
+All memory 16106127360
+Used memory 8390824 (0.0520971 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8dae5dfc
+All memory 16106127360
+Used memory 8393272 (0.0521123 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2753e76c
+All memory 16106127360
+Used memory 8390456 (0.0520948 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c6e1b8da
+All memory 16106127360
+Used memory 8392136 (0.0521052 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+516b51b7
+All memory 16106127360
+Used memory 8390152 (0.0520929 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+351d6448
+All memory 16106127360
+Used memory 8389392 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c48954c1
+All memory 16106127360
+Used memory 8389402 (0.0520883 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dc2aa30b
+All memory 16106127360
+Used memory 8389558 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+712bf12e
+All memory 16106127360
+Used memory 8389630 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cb227835
+All memory 16106127360
+Used memory 8389508 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cd3c21df
+All memory 16106127360
+Used memory 8389558 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+20981f0e
+All memory 16106127360
+Used memory 8390356 (0.0520942 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+03560426
+All memory 16106127360
+Used memory 8389716 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ca8de6ea
+All memory 16106127360
+Used memory 8389261 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e2092e0c
+All memory 16106127360
+Used memory 8391196 (0.0520994 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+195ba7dc
+All memory 16106127360
+Used memory 8389366 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 6x5
+111001
+110101
+111101
+111100
+011111
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 6,5
+            Rect 0,0 6,5
+            Rect 0,0 6,5
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 13x5
+                    Image 13x5
+                    Image 13x5
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 13x5
+                        Image 13x5
+                        Image 13x5
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 13x5
+                    Image 13x5
+                    Image 13x5
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 13x5
+                        Image 13x5
+                        Image 13x5
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 1
+        Col 1
+        Col 1
+fc754716
+All memory 16106127360
+Used memory 8389316 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 7x9
+8888888
+8000008
+8000008
+8000008
+8000008
+8000008
+8000008
+8000008
+8888888
+20OverlayOriginalColorILi3EtE
+    12ReplaceColorILi3EtE
+        6SourceILi3E5ImageItEE
+            Image 7x9
+            Image 3x5
+            Image 7x5
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        8MinColorILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 7x9
+                Image 3x5
+                Image 7x5
+    7ErosionILi3EtE
+        12ColorChannelILi3EtE
+            10ConstImageILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 7x9
+                        Image 3x5
+                        Image 7x5
+                6SourceILi3E3ColE
+                    Col 0
+                    Col 0
+                    Col 0
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+09c534e7
+All memory 16106127360
+Used memory 8392176 (0.0521055 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ac0c5833
+All memory 16106127360
+Used memory 8391364 (0.0521004 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+27a77e38
+All memory 16106127360
+Used memory 8389716 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7e02026e
+All memory 16106127360
+Used memory 8389504 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a680ac02
+All memory 16106127360
+Used memory 8391284 (0.0520999 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ac605cbb
+All memory 16106127360
+Used memory 8390274 (0.0520937 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5b6cbef5
+All memory 16106127360
+Used memory 8390008 (0.052092 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+17b80ad2
+All memory 16106127360
+Used memory 8392952 (0.0521103 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4acc7107
+All memory 16106127360
+Used memory 8389676 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67c52801
+All memory 16106127360
+Used memory 8389674 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ce039d91
+All memory 16106127360
+Used memory 8389576 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 10x10
+0100000010
+0000500000
+0000500000
+0500000500
+0000110000
+0000050000
+0101111010
+0000110000
+0001111500
+0051111000
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 10x10
+        Image 10x10
+        Image 10x10
+    7AndMonoILi3EtE
+        13NotBackgroundILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 10x10
+                Image 10x10
+        14HorizontalFlipILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 10x10
+                    Image 10x10
+                    Image 10x10
+    6SourceILi3E3ColE
+        Col 1
+        Col 1
+        Col 1
+506d28a5
+All memory 16106127360
+Used memory 8389560 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 5x4
+03333
+00033
+33033
+33303
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 5,4
+            Rect 0,0 5,4
+            Rect 0,0 5,4
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 5x9
+                    Image 5x9
+                    Image 5x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 5x9
+                        Image 5x9
+                        Image 5x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 5x9
+                    Image 5x9
+                    Image 5x9
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 5x9
+                        Image 5x9
+                        Image 5x9
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 3
+        Col 3
+        Col 3
+5a5a2103
+All memory 16106127360
+Used memory 8391404 (0.0521007 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0c9aba6e
+All memory 16106127360
+Used memory 8389752 (0.0520904 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x6
+0080
+0008
+0880
+0000
+0800
+8800
+11OverlayMonoILi3EtE
+    12ReplaceColorILi3EtE
+        10ConstImageILi3EtE
+            6SourceILi3E4RectE
+                Rect 0,0 4,6
+                Rect 0,0 4,6
+                Rect 0,0 4,6
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x13
+                    Image 4x13
+                    Image 4x13
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x13
+                        Image 4x13
+                        Image 4x13
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x13
+                    Image 4x13
+                    Image 4x13
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x13
+                        Image 4x13
+                        Image 4x13
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+55783887
+All memory 16106127360
+Used memory 8390676 (0.0520962 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ecaa0ec1
+All memory 16106127360
+Used memory 8389928 (0.0520915 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+929ab4e9
+All memory 16106127360
+Used memory 8396240 (0.0521307 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ae58858e
+All memory 16106127360
+Used memory 8389520 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c658a4bd
+All memory 16106127360
+Used memory 8390440 (0.0520947 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+477d2879
+All memory 16106127360
+Used memory 8390240 (0.0520935 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+281123b4
+All memory 16106127360
+Used memory 8390304 (0.0520939 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+12422b43
+All memory 16106127360
+Used memory 8390216 (0.0520933 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+47996f11
+All memory 16106127360
+Used memory 8398376 (0.052144 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+73c3b0d8
+All memory 16106127360
+Used memory 8389628 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+137f0df0
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+94133066
+All memory 16106127360
+Used memory 8391780 (0.052103 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ed98d772
+All memory 16106127360
+Used memory 8389272 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fea12743
+All memory 16106127360
+Used memory 8390376 (0.0520943 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e69241bd
+All memory 16106127360
+Used memory 8389650 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+64a7c07e
+All memory 16106127360
+Used memory 8389360 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7d419a02
+All memory 16106127360
+Used memory 8390628 (0.0520959 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9772c176
+All memory 16106127360
+Used memory 8390152 (0.0520929 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b457fec5
+All memory 16106127360
+Used memory 8391872 (0.0521036 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+310f3251
+All memory 16106127360
+Used memory 8389460 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c92b942c
+All memory 16106127360
+Used memory 8389944 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+140c817e
+All memory 16106127360
+Used memory 8389548 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b7999b51
+All memory 16106127360
+Used memory 8390296 (0.0520938 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ac3e2b04
+All memory 16106127360
+Used memory 8390812 (0.052097 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3d31c5b3
+All memory 16106127360
+Used memory 8390200 (0.0520932 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2546ccf6
+All memory 16106127360
+Used memory 8390568 (0.0520955 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+626c0bcc
+All memory 16106127360
+Used memory 8389257 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+de493100
+All memory 16106127360
+Used memory 8395112 (0.0521237 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+90347967
+All memory 16106127360
+Used memory 8389612 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+88207623
+All memory 16106127360
+Used memory 8390680 (0.0520962 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+45737921
+All memory 16106127360
+Used memory 8389956 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fb791726
+All memory 16106127360
+Used memory 8389368 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c3202e5a
+All memory 16106127360
+Used memory 8393120 (0.0521113 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+642d658d
+All memory 16106127360
+Used memory 8391592 (0.0521019 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+456873bc
+All memory 16106127360
+Used memory 8390308 (0.0520939 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+782b5218
+All memory 16106127360
+Used memory 8389516 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9b365c51
+All memory 16106127360
+Used memory 8390132 (0.0520928 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b9630600
+All memory 16106127360
+Used memory 8390776 (0.0520968 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c7d4e6ad
+All memory 16106127360
+Used memory 8389472 (0.0520887 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c35c1b4c
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+60c09cac
+All memory 16106127360
+Used memory 8389188 (0.0520869 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d19f7514
+All memory 16106127360
+Used memory 8389592 (0.0520894 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x6
+4404
+4404
+0044
+4404
+4444
+4444
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 4,6
+            Rect 0,0 4,6
+            Rect 0,0 4,6
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x12
+                    Image 4x12
+                    Image 4x12
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x12
+                        Image 4x12
+                        Image 4x12
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 4x12
+                    Image 4x12
+                    Image 4x12
+            7DivideHILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 4x12
+                        Image 4x12
+                        Image 4x12
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 4
+        Col 4
+        Col 4
+8ba14f53
+All memory 16106127360
+Used memory 8389492 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0c786b71
+All memory 16106127360
+Used memory 8389276 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a04b2602
+All memory 16106127360
+Used memory 8390688 (0.0520962 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e6de6e8f
+All memory 16106127360
+Used memory 8389368 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7039b2d7
+All memory 16106127360
+Used memory 8389728 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7d18a6fb
+All memory 16106127360
+Used memory 8391424 (0.0521008 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4c177718
+All memory 16106127360
+Used memory 8390272 (0.0520937 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c97c0139
+All memory 16106127360
+Used memory 8389920 (0.0520915 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1e81d6f9
+All memory 16106127360
+Used memory 8391136 (0.052099 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4364c1c4
+All memory 16106127360
+Used memory 8390472 (0.0520949 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+72207abc
+All memory 16106127360
+Used memory 8389384 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e4075551
+All memory 16106127360
+Used memory 8391768 (0.052103 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+31d5ba1a
+All memory 16106127360
+Used memory 8389352 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 5x3
+00666
+60060
+66066
+Image 5x3
+60060
+00606
+00600
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        6SourceILi3E4RectE
+            Rect 0,0 5,3
+            Rect 0,0 5,3
+            Rect 0,0 5,3
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    7XorMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 5x6
+                    Image 5x6
+                    Image 5x6
+            7DivideHILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 5x6
+                        Image 5x6
+                        Image 5x6
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 5x6
+                    Image 5x6
+                    Image 5x6
+            7DivideHILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 5x6
+                        Image 5x6
+                        Image 5x6
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 6
+        Col 6
+        Col 6
+896d5239
+All memory 16106127360
+Used memory 8390480 (0.052095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4e45f183
+All memory 16106127360
+Used memory 8390692 (0.0520963 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+009d5c81
+All memory 16106127360
+Used memory 8389960 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a406ac07
+All memory 16106127360
+Used memory 8389896 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5af49b42
+All memory 16106127360
+Used memory 8392216 (0.0521057 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b942fd60
+All memory 16106127360
+Used memory 8390352 (0.0520942 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+11e1fe23
+All memory 16106127360
+Used memory 8389524 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b7cb93ac
+All memory 16106127360
+Used memory 8389470 (0.0520887 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cfb2ce5a
+All memory 16106127360
+Used memory 8390256 (0.0520936 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+62b74c02
+All memory 16106127360
+Used memory 8389276 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7953d61e
+All memory 16106127360
+Used memory 8389688 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c663677b
+All memory 16106127360
+Used memory 8393524 (0.0521139 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+96a8c0cd
+All memory 16106127360
+Used memory 8391552 (0.0521016 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a8610ef7
+All memory 16106127360
+Used memory 8389268 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 6x6
+000502
+525052
+255502
+200052
+020002
+555052
+12OverlayImageILi3EhE
+    11OverlayMonoILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 6x6
+            Image 6x6
+            Image 6x6
+        13NotBackgroundILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 6x6
+                Image 6x6
+                Image 6x6
+        6SourceILi3E3ColE
+            Col 2
+            Col 2
+            Col 2
+    11OverlayMonoILi3EhE
+        11OverlayMonoILi3EhE
+            6SourceILi3E5ImageIhEE
+                Image 6x6
+                Image 6x6
+                Image 6x6
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 6x6
+                    Image 6x6
+                    Image 6x6
+            6SourceILi3E3ColE
+                Col 5
+                Col 5
+                Col 5
+        12VerticalFlipILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 6x6
+                    Image 6x6
+                    Image 6x6
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+0a1d4ef5
+All memory 16106127360
+Used memory 8393216 (0.0521119 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+69889d6e
+All memory 16106127360
+Used memory 8389596 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a934301b
+All memory 16106127360
+Used memory 8389666 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+97239e3d
+All memory 16106127360
+Used memory 8390864 (0.0520973 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4f537728
+All memory 16106127360
+Used memory 8390232 (0.0520934 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a096bf4d
+All memory 16106127360
+Used memory 8392552 (0.0521078 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+575b1a71
+All memory 16106127360
+Used memory 8389556 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+13713586
+All memory 16106127360
+Used memory 8391512 (0.0521014 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8719f442
+All memory 16106127360
+Used memory 8389324 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+40f6cd08
+All memory 16106127360
+Used memory 8392696 (0.0521087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+12eac192
+All memory 16106127360
+Used memory 8389652 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+770cc55f
+All memory 16106127360
+Used memory 8389874 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bc4146bd
+All memory 16106127360
+Used memory 8389536 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0b17323b
+All memory 16106127360
+Used memory 8389392 (0.0520882 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ca8f78db
+All memory 16106127360
+Used memory 8393896 (0.0521162 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e9bb6954
+All memory 16106127360
+Used memory 8394728 (0.0521213 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+639f5a19
+All memory 16106127360
+Used memory 8390688 (0.0520962 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+85b81ff1
+All memory 16106127360
+Used memory 8389604 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+551d5bf1
+All memory 16106127360
+Used memory 8390200 (0.0520932 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+55059096
+All memory 16106127360
+Used memory 8390032 (0.0520922 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5783df64
+All memory 16106127360
+Used memory 8389858 (0.0520911 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3a301edc
+All memory 16106127360
+Used memory 8391084 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+22a4bbc2
+All memory 16106127360
+Used memory 8391304 (0.0521001 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4aab4007
+All memory 16106127360
+Used memory 8395256 (0.0521246 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f9a67cb5
+All memory 16106127360
+Used memory 8390044 (0.0520922 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f823c43c
+All memory 16106127360
+Used memory 8389764 (0.0520905 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+642248e4
+All memory 16106127360
+Used memory 8390568 (0.0520955 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+705a3229
+All memory 16106127360
+Used memory 8390540 (0.0520953 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ad7e01d0
+All memory 16106127360
+Used memory 8390224 (0.0520934 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+73182012
+All memory 16106127360
+Used memory 8389712 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e99362f0
+All memory 16106127360
+Used memory 8390410 (0.0520945 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c64f1187
+All memory 16106127360
+Used memory 8390792 (0.0520969 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4e469f39
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e5c44e8f
+All memory 16106127360
+Used memory 8389514 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ccd554ac
+All memory 16106127360
+Used memory 8389864 (0.0520911 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7ee1c6ea
+All memory 16106127360
+Used memory 8389656 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e5790162
+All memory 16106127360
+Used memory 8389800 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+29700607
+All memory 16106127360
+Used memory 8389792 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9ddd00f0
+All memory 16106127360
+Used memory 8389440 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 19x19
+0111010110110100000
+1111011110111100000
+1111011110111100000
+1111011110111100000
+0000000000000000000
+1111011110111101111
+0111010110110101110
+1111011110111101111
+1111011110111101111
+0000000000000000000
+0000011110111101111
+0000011110111101111
+0000010110110101110
+0000011110111101111
+0000000000000000000
+1111011110111101111
+1111011110111101111
+1111011110111101111
+0111010110110101110
+20OverlayOriginalColorILi2EjE
+    6SourceILi2E5ImageIjEE
+        Image 19x19
+        Image 5x5
+    6OrMonoILi2EjE
+        10RotateLeftILi2EjE
+            13NotBackgroundILi2EjE
+                6SourceILi2E5ImageIjEE
+                    Image 19x19
+                    Image 5x5
+        11RotateRightILi2EjE
+            13NotBackgroundILi2EjE
+                6SourceILi2E5ImageIjEE
+                    Image 19x19
+                    Image 5x5
+3194b014
+All memory 16106127360
+Used memory 8391292 (0.0521 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aa18de87
+All memory 16106127360
+Used memory 8389322 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 9x4
+006222226
+062622260
+622262600
+000006000
+11OverlayMonoILi3EtE
+    6SourceILi3E5ImageItEE
+        Image 9x4
+        Image 8x3
+        Image 12x5
+    7XorMonoILi3EtE
+        13NotBackgroundILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 9x4
+                Image 8x3
+                Image 12x5
+        14JoinHorizontalILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 9x4
+                    Image 8x3
+                    Image 12x5
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+af24b4cc
+All memory 16106127360
+Used memory 8389878 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e1baa8a4
+All memory 16106127360
+Used memory 8390194 (0.0520932 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+414297c0
+All memory 16106127360
+Used memory 8391752 (0.0521029 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e133d23d
+All memory 16106127360
+Used memory 8389278 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 3x3
+022
+222
+202
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        6SourceILi3E4RectE
+            Rect 0,0 3,3
+            Rect 0,0 3,3
+            Rect 0,0 3,3
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EhE
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x3
+                    Image 7x3
+                    Image 7x3
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x3
+                        Image 7x3
+                        Image 7x3
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 7x3
+                    Image 7x3
+                    Image 7x3
+            7DivideWILi3EhE
+                11BoundsImageILi3EhE
+                    6SourceILi3E5ImageIhEE
+                        Image 7x3
+                        Image 7x3
+                        Image 7x3
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+1d398264
+All memory 16106127360
+Used memory 8391900 (0.0521038 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e88171ec
+All memory 16106127360
+Used memory 8390416 (0.0520946 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 21x21
+770007770007007707077
+707770000777777007700
+777770700777770077770
+700707770070000700770
+777707707077770777777
+770777707777707777777
+077700777700700777777
+700700777707077770777
+777070777077777770007
+777077770707777707777
+077070700777770700077
+777777777070777777000
+770007707700000007077
+077007007708888077007
+777077077708888007070
+707707070708888077700
+777777007708000077077
+007707007700077007007
+707777077777707000000
+077007707000070777777
+077077700770077077077
+11OverlayMonoILi3EjE
+    6SourceILi3E5ImageIjEE
+        Image 21x21
+        Image 15x15
+        Image 16x16
+    13FindSquare3x3ILi3EjE
+        12ColorChannelILi3EjE
+            6SourceILi3E5ImageIjEE
+                Image 21x21
+                Image 15x15
+                Image 16x16
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+    6SourceILi3E3ColE
+        Col 8
+        Col 8
+        Col 8
+0e671a1a
+All memory 16106127360
+Used memory 8390176 (0.0520931 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8e2edd66
+All memory 16106127360
+Used memory 8389252 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+15696249
+All memory 16106127360
+Used memory 8389514 (0.052089 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e7b06bea
+All memory 16106127360
+Used memory 8390092 (0.0520925 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+48f8583b
+All memory 16106127360
+Used memory 8389768 (0.0520905 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+7c9b52a0
+All memory 16106127360
+Used memory 8390612 (0.0520958 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3391f8c0
+All memory 16106127360
+Used memory 8390180 (0.0520931 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f5c89df1
+All memory 16106127360
+Used memory 8389668 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+42918530
+All memory 16106127360
+Used memory 8393832 (0.0521158 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c074846d
+All memory 16106127360
+Used memory 8389696 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5207a7b5
+All memory 16106127360
+Used memory 8389624 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bf32578f
+All memory 16106127360
+Used memory 8389304 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8b28cd80
+All memory 16106127360
+Used memory 8389460 (0.0520886 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fe9372f3
+All memory 16106127360
+Used memory 8389804 (0.0520908 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a59b95c0
+All memory 16106127360
+Used memory 8389536 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+93c31fbe
+All memory 16106127360
+Used memory 8390968 (0.052098 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1c56ad9f
+All memory 16106127360
+Used memory 8389660 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bf89d739
+All memory 16106127360
+Used memory 8390508 (0.0520951 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e78887d1
+All memory 16106127360
+Used memory 8389650 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bd14c3bf
+All memory 16106127360
+Used memory 8390472 (0.0520949 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c87289bb
+All memory 16106127360
+Used memory 8389664 (0.0520899 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2a5f8217
+All memory 16106127360
+Used memory 8389716 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f21745ec
+All memory 16106127360
+Used memory 8392228 (0.0521058 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+59341089
+All memory 16106127360
+Used memory 8389286 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+833dafe3
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+505fff84
+All memory 16106127360
+Used memory 8389600 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+79369cc6
+All memory 16106127360
+Used memory 8391576 (0.0521018 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+af22c60d
+All memory 16106127360
+Used memory 8395856 (0.0521283 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aab50785
+All memory 16106127360
+Used memory 8392776 (0.0521092 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b4a43f3b
+All memory 16106127360
+Used memory 8391764 (0.0521029 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b0722778
+All memory 16106127360
+Used memory 8389768 (0.0520905 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+85fa5666
+All memory 16106127360
+Used memory 8390216 (0.0520933 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fd4b2b02
+All memory 16106127360
+Used memory 8390524 (0.0520952 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b1fc8b8e
+All memory 16106127360
+Used memory 8389330 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d56f2372
+All memory 16106127360
+Used memory 8391088 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1a2e2828
+All memory 16106127360
+Used memory 8389748 (0.0520904 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+358ba94e
+All memory 16106127360
+Used memory 8389920 (0.0520915 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b20f7c8b
+All memory 16106127360
+Used memory 8392696 (0.0521087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8ee62060
+All memory 16106127360
+Used memory 8389588 (0.0520894 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bbb1b8b6
+All memory 16106127360
+Used memory 8389676 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9b2a60aa
+All memory 16106127360
+Used memory 8391340 (0.0521003 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+25094a63
+All memory 16106127360
+Used memory 8392272 (0.0521061 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d5c634a2
+All memory 16106127360
+Used memory 8389706 (0.0520902 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0692e18c
+All memory 16106127360
+Used memory 8389252 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d304284e
+All memory 16106127360
+Used memory 8390136 (0.0520928 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0f63c0b9
+All memory 16106127360
+Used memory 8390306 (0.0520939 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9def23fe
+All memory 16106127360
+Used memory 8390800 (0.0520969 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9b4c17c4
+All memory 16106127360
+Used memory 8389870 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+27f8ce4f
+All memory 16106127360
+Used memory 8389646 (0.0520898 %)
+Generation 0
+Generation 1
+Generation 2
+05a7bcf2
+All memory 16106127360
+Used memory 8392816 (0.0521095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+42a15761
+All memory 16106127360
+Used memory 8389584 (0.0520894 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c62e2108
+All memory 16106127360
+Used memory 8390624 (0.0520959 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+817e6c09
+All memory 16106127360
+Used memory 8389932 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ba9d41b8
+All memory 16106127360
+Used memory 8390588 (0.0520956 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ea9794b1
+All memory 16106127360
+Used memory 8390196 (0.0520932 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8cb8642d
+All memory 16106127360
+Used memory 8390908 (0.0520976 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+845d6e51
+All memory 16106127360
+Used memory 8391240 (0.0520997 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e345f17b
+All memory 16106127360
+Used memory 8389364 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x4
+0400
+0000
+0000
+0004
+Image 4x4
+4040
+4040
+0044
+0040
+11OverlayMonoILi3EtE
+    12ReplaceColorILi3EtE
+        10ConstImageILi3EtE
+            6SourceILi3E4RectE
+                Rect 0,0 4,4
+                Rect 0,0 4,4
+                Rect 0,0 4,4
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 4
+            Col 4
+            Col 4
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 8x4
+                    Image 8x4
+                    Image 8x4
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 8x4
+                        Image 8x4
+                        Image 8x4
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 8x4
+                    Image 8x4
+                    Image 8x4
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 8x4
+                        Image 8x4
+                        Image 8x4
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+e95e3d8e
+All memory 16106127360
+Used memory 8392440 (0.0521071 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9110e3c5
+All memory 16106127360
+Used memory 8389773 (0.0520906 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e9b4f6fc
+All memory 16106127360
+Used memory 8390160 (0.052093 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d2acf2cb
+All memory 16106127360
+Used memory 8389508 (0.0520889 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0934a4d8
+All memory 16106127360
+Used memory 8394988 (0.0521229 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e9c9d9a1
+All memory 16106127360
+Used memory 8391088 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+070dd51e
+All memory 16106127360
+Used memory 8391912 (0.0521038 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+762cd429
+All memory 16106127360
+Used memory 8390568 (0.0520955 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+da2b0fe3
+All memory 16106127360
+Used memory 8389496 (0.0520888 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5289ad53
+All memory 16106127360
+Used memory 8389920 (0.0520915 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e21a174a
+All memory 16106127360
+Used memory 8390064 (0.0520924 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+79fb03f4
+All memory 16106127360
+Used memory 8391016 (0.0520983 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c1990cce
+All memory 16106127360
+Used memory 8389428 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+20818e16
+All memory 16106127360
+Used memory 8390484 (0.052095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bcb3040b
+All memory 16106127360
+Used memory 8390376 (0.0520943 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2685904e
+All memory 16106127360
+Used memory 8390936 (0.0520978 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3490cc26
+All memory 16106127360
+Used memory 8392032 (0.0521046 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+58743b76
+All memory 16106127360
+Used memory 8389728 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+15113be4
+All memory 16106127360
+Used memory 8391672 (0.0521024 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d017b73f
+All memory 16106127360
+Used memory 8389334 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cad67732
+All memory 16106127360
+Used memory 8390084 (0.0520925 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+12997ef3
+All memory 16106127360
+Used memory 8389942 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fd096ab6
+All memory 16106127360
+Used memory 8392320 (0.0521064 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5b692c0f
+All memory 16106127360
+Used memory 8390488 (0.052095 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3f23242b
+All memory 16106127360
+Used memory 8389896 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+992798f6
+All memory 16106127360
+Used memory 8390980 (0.0520981 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1d0a4b61
+All memory 16106127360
+Used memory 8392096 (0.052105 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aa300dc3
+All memory 16106127360
+Used memory 8389576 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e74e1818
+All memory 16106127360
+Used memory 8389882 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4b6b68e5
+All memory 16106127360
+Used memory 8392360 (0.0521066 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b15fca0b
+All memory 16106127360
+Used memory 8389684 (0.05209 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f5aa3634
+All memory 16106127360
+Used memory 8390062 (0.0520924 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3b4c2228
+All memory 16106127360
+Used memory 8389538 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aa4ec2a5
+All memory 16106127360
+Used memory 8391292 (0.0521 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2b01abd0
+All memory 16106127360
+Used memory 8390504 (0.0520951 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+21f83797
+All memory 16106127360
+Used memory 8389344 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1acc24af
+All memory 16106127360
+Used memory 8389880 (0.0520912 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+15663ba9
+All memory 16106127360
+Used memory 8390152 (0.0520929 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f3b10344
+All memory 16106127360
+Used memory 8391956 (0.0521041 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6ea4a07e
+All memory 16106127360
+Used memory 8389320 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0bb8deee
+All memory 16106127360
+Used memory 8390824 (0.0520971 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+54db823b
+All memory 16106127360
+Used memory 8389946 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ef26cbf6
+All memory 16106127360
+Used memory 8389560 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f3cdc58f
+All memory 16106127360
+Used memory 8389796 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+423a55dc
+All memory 16106127360
+Used memory 8389604 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2697da3f
+All memory 16106127360
+Used memory 8389864 (0.0520911 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+08573cc6
+All memory 16106127360
+Used memory 8389744 (0.0520904 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0a2355a6
+All memory 16106127360
+Used memory 8390528 (0.0520953 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+256b0a75
+All memory 16106127360
+Used memory 8395168 (0.0521241 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+50aad11f
+All memory 16106127360
+Used memory 8390288 (0.0520938 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f45f5ca7
+All memory 16106127360
+Used memory 8389796 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e66aafb8
+All memory 16106127360
+Used memory 8395232 (0.0521245 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1da012fc
+All memory 16106127360
+Used memory 8391204 (0.0520995 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1e97544e
+All memory 16106127360
+Used memory 8394156 (0.0521178 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d931c21c
+All memory 16106127360
+Used memory 8390552 (0.0520954 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+68b67ca3
+All memory 16106127360
+Used memory 8389243 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+58e15b12
+All memory 16106127360
+Used memory 8391228 (0.0520996 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e7a25a18
+All memory 16106127360
+Used memory 8389696 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b0f4d537
+All memory 16106127360
+Used memory 8390000 (0.052092 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+332efdb3
+All memory 16106127360
+Used memory 8389244 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+16b78196
+All memory 16106127360
+Used memory 8392752 (0.0521091 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9c56f360
+All memory 16106127360
+Used memory 8389426 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+4cd1b7b2
+All memory 16106127360
+Used memory 8389224 (0.0520872 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0607ce86
+All memory 16106127360
+Used memory 8391760 (0.0521029 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5b526a93
+All memory 16106127360
+Used memory 8390020 (0.0520921 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+136b0064
+All memory 16106127360
+Used memory 8391256 (0.0520998 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+92e50de0
+All memory 16106127360
+Used memory 8391244 (0.0520997 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+81c0276b
+All memory 16106127360
+Used memory 8390628 (0.0520959 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3979b1a8
+All memory 16106127360
+Used memory 8389242 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d37a1ef5
+All memory 16106127360
+Used memory 8389558 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bb52a14b
+All memory 16106127360
+Used memory 8391560 (0.0521017 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9bebae7a
+All memory 16106127360
+Used memory 8389742 (0.0520904 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+66e6c45b
+All memory 16106127360
+Used memory 8389132 (0.0520866 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+604001fa
+All memory 16106127360
+Used memory 8390444 (0.0520947 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+981571dc
+All memory 16106127360
+Used memory 8399216 (0.0521492 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0becf7df
+All memory 16106127360
+Used memory 8389796 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9356391f
+All memory 16106127360
+Used memory 8390952 (0.0520979 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+695367ec
+All memory 16106127360
+Used memory 8389304 (0.0520877 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+50a16a69
+All memory 16106127360
+Used memory 8390300 (0.0520938 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ac2e8ecf
+All memory 16106127360
+Used memory 8390992 (0.0520981 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+a3f84088
+All memory 16106127360
+Used memory 8390432 (0.0520947 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+212895b5
+All memory 16106127360
+Used memory 8391076 (0.0520987 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ea959feb
+All memory 16106127360
+Used memory 8393584 (0.0521142 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+62ab2642
+All memory 16106127360
+Used memory 8389536 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+319f2597
+All memory 16106127360
+Used memory 8394696 (0.0521211 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+0d87d2a6
+All memory 16106127360
+Used memory 8390404 (0.0520945 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+dd2401ed
+All memory 16106127360
+Used memory 8389640 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+c8b7cc0f
+All memory 16106127360
+Used memory 8389336 (0.0520879 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5d2a5c43
+All memory 16106127360
+Used memory 8389568 (0.0520893 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x6
+0080
+8888
+8808
+8880
+8888
+8808
+Image 4x6
+8888
+8808
+8808
+0888
+0888
+0880
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 4,6
+            Rect 0,0 4,6
+            Rect 0,0 4,6
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 9x6
+                    Image 9x6
+                    Image 9x6
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 9x6
+                        Image 9x6
+                        Image 9x6
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 9x6
+                    Image 9x6
+                    Image 9x6
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 9x6
+                        Image 9x6
+                        Image 9x6
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 8
+        Col 8
+        Col 8
+4852f2fa
+All memory 16106127360
+Used memory 8389634 (0.0520897 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+17cae0c1
+All memory 16106127360
+Used memory 8389268 (0.0520874 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+696d4842
+All memory 16106127360
+Used memory 8392296 (0.0521062 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3ed85e70
+All memory 16106127360
+Used memory 8394616 (0.0521206 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+692cd3b6
+All memory 16106127360
+Used memory 8389816 (0.0520908 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d47aa2ff
+All memory 16106127360
+Used memory 8390536 (0.0520953 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e619ca6e
+All memory 16106127360
+Used memory 8390656 (0.052096 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1c02dbbe
+All memory 16106127360
+Used memory 8389996 (0.052092 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+37d3e8b2
+All memory 16106127360
+Used memory 8390504 (0.0520951 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+b7fb29bc
+All memory 16106127360
+Used memory 8389696 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+48131b3c
+All memory 16106127360
+Used memory 8389220 (0.0520871 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2c737e39
+All memory 16106127360
+Used memory 8389936 (0.0520916 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f4081712
+All memory 16106127360
+Used memory 8393768 (0.0521154 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+67636eac
+All memory 16106127360
+Used memory 8390248 (0.0520935 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e1d2900e
+All memory 16106127360
+Used memory 8391136 (0.052099 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2c0b0aff
+All memory 16106127360
+Used memory 8390764 (0.0520967 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+f0df5ff0
+All memory 16106127360
+Used memory 8390716 (0.0520964 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d492a647
+All memory 16106127360
+Used memory 8389836 (0.052091 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d94c3b52
+All memory 16106127360
+Used memory 8390728 (0.0520965 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e9ac8c9e
+All memory 16106127360
+Used memory 8389996 (0.052092 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e0fb7511
+All memory 16106127360
+Used memory 8389538 (0.0520891 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 13x13
+1118811111881
+0111811111188
+1188811011018
+0118111110101
+1111101111111
+1810118111018
+1881018111118
+1810111188818
+1111110111818
+1018811118811
+0118111101811
+1111011111810
+1111110101111
+20OverlayOriginalColorILi3EtE
+    12ReplaceColorILi3EtE
+        6SourceILi3E5ImageItEE
+            Image 13x13
+            Image 13x13
+            Image 13x13
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 8
+            Col 8
+            Col 8
+    10IsolatedHVILi3EtE
+        12ColorChannelILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 13x13
+                Image 13x13
+                Image 13x13
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+2072aba6
+All memory 16106127360
+Used memory 8389174 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+99306f82
+All memory 16106127360
+Used memory 8391296 (0.0521 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+6df30ad6
+All memory 16106127360
+Used memory 8389956 (0.0520917 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+ed74f2f2
+All memory 16106127360
+Used memory 8389428 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1a6449f1
+All memory 16106127360
+Used memory 8393240 (0.0521121 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e872b94a
+All memory 16106127360
+Used memory 8389324 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e41c6fd3
+All memory 16106127360
+Used memory 8391180 (0.0520993 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+31adaf00
+All memory 16106127360
+Used memory 8389436 (0.0520885 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+73ccf9c2
+All memory 16106127360
+Used memory 8389888 (0.0520913 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+903d1b4a
+All memory 16106127360
+Used memory 8393104 (0.0521112 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1990f7a8
+All memory 16106127360
+Used memory 8389856 (0.0520911 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8597cfd7
+All memory 16106127360
+Used memory 8389560 (0.0520892 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+3ee1011a
+All memory 16106127360
+Used memory 8390960 (0.0520979 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+917bccba
+All memory 16106127360
+Used memory 8389600 (0.0520895 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9f27f097
+All memory 16106127360
+Used memory 8389696 (0.0520901 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8a371977
+All memory 16106127360
+Used memory 8390676 (0.0520962 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+32e9702f
+All memory 16106127360
+Used memory 8389280 (0.0520875 %)
+Generation 0
+Generation 1
+Generation 2
+FOUND SOLUTION
+Image 10x10
+5666665555
+5555555555
+5555566555
+5555555555
+6665555555
+5555555555
+5555555555
+5556666665
+5555555555
+5555555555
+20OverlayOriginalColorILi3EtE
+    10ConstImageILi3EtE
+        11BoundsImageILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 8x8
+                Image 7x7
+        6SourceILi3E3ColE
+            Col 5
+            Col 5
+            Col 5
+    8MoveLeftILi3EtE
+        13NotBackgroundILi3EtE
+            6SourceILi3E5ImageItEE
+                Image 10x10
+                Image 8x8
+                Image 7x7
+9caba7c3
+All memory 16106127360
+Used memory 8391148 (0.0520991 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e633a9e5
+All memory 16106127360
+Used memory 8389250 (0.0520873 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e681b708
+All memory 16106127360
+Used memory 8392696 (0.0521087 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+184a9768
+All memory 16106127360
+Used memory 8393236 (0.0521121 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+1c0d0a4b
+All memory 16106127360
+Used memory 8389332 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+84f2aca1
+All memory 16106127360
+Used memory 8390848 (0.0520972 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+00576224
+All memory 16106127360
+Used memory 8389096 (0.0520864 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+84db8fc4
+All memory 16106127360
+Used memory 8389756 (0.0520905 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+2f0c5170
+All memory 16106127360
+Used memory 8390624 (0.0520959 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d4c90558
+All memory 16106127360
+Used memory 8390968 (0.052098 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+33b52de3
+All memory 16106127360
+Used memory 8391332 (0.0521002 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+be03b35f
+All memory 16106127360
+Used memory 8389168 (0.0520868 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 2x2
+11
+10
+11OverlayMonoILi3EhE
+    10ConstImageILi3EhE
+        6SourceILi3E4RectE
+            Rect 0,0 2,2
+            Rect 0,0 2,2
+            Rect 0,0 2,2
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    11CutRectMonoILi3EhE
+        11RotateRightILi3EhE
+            13NotBackgroundILi3EhE
+                6SourceILi3E5ImageIhEE
+                    Image 5x5
+                    Image 5x5
+                    Image 5x5
+        11BoundsImageILi3EhE
+            10ConstImageILi3EhE
+                6SourceILi3E4RectE
+                    Rect 0,0 2,2
+                    Rect 0,0 2,2
+                    Rect 0,0 2,2
+                6SourceILi3E3ColE
+                    Col 0
+                    Col 0
+                    Col 0
+    8MinColorILi3EhE
+        6SourceILi3E5ImageIhEE
+            Image 5x5
+            Image 5x5
+            Image 5x5
+b7f8a4d8
+All memory 16106127360
+Used memory 8392408 (0.0521069 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+8fbca751
+All memory 16106127360
+Used memory 8389358 (0.052088 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+cf133acc
+All memory 16106127360
+Used memory 8390476 (0.0520949 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+aee291af
+All memory 16106127360
+Used memory 8390016 (0.0520921 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+fafd9572
+All memory 16106127360
+Used memory 8390064 (0.0520924 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+963f59bc
+All memory 16106127360
+Used memory 8390736 (0.0520965 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+bf699163
+All memory 16106127360
+Used memory 8390344 (0.0520941 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+759f3fd3
+All memory 16106127360
+Used memory 8389728 (0.0520903 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+d282b262
+All memory 16106127360
+Used memory 8390806 (0.052097 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+5833af48
+All memory 16106127360
+Used memory 8390352 (0.0520942 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+34b99a2b
+All memory 16106127360
+Used memory 8389416 (0.0520884 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 4x5
+2200
+2000
+2220
+0200
+2002
+11OverlayMonoILi3EtE
+    10ConstImageILi3EtE
+        6SourceILi3E4RectE
+            Rect 0,0 4,5
+            Rect 0,0 4,5
+            Rect 0,0 4,5
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+    7XorMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 9x5
+                    Image 9x5
+                    Image 9x5
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 9x5
+                        Image 9x5
+                        Image 9x5
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 9x5
+                    Image 9x5
+                    Image 9x5
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 9x5
+                        Image 9x5
+                        Image 9x5
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 2
+        Col 2
+        Col 2
+f3e62deb
+All memory 16106127360
+Used memory 8389796 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+9a4bb226
+All memory 16106127360
+Used memory 8390320 (0.052094 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e7639916
+All memory 16106127360
+Used memory 8389788 (0.0520907 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+66f2d22f
+All memory 16106127360
+Used memory 8389320 (0.0520878 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+FOUND SOLUTION
+Image 7x4
+0500500
+0555005
+5000500
+5055000
+11OverlayMonoILi3EtE
+    12ReplaceColorILi3EtE
+        10ConstImageILi3EtE
+            6SourceILi3E4RectE
+                Rect 0,0 7,4
+                Rect 0,0 7,4
+                Rect 0,0 7,4
+            6SourceILi3E3ColE
+                Col 0
+                Col 0
+                Col 0
+        6SourceILi3E3ColE
+            Col 0
+            Col 0
+            Col 0
+        6SourceILi3E3ColE
+            Col 5
+            Col 5
+            Col 5
+    6OrMonoILi3EtE
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 14x4
+                    Image 14x4
+                    Image 14x4
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 14x4
+                        Image 14x4
+                        Image 14x4
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 0
+                    Num 0
+                    Num 0
+        11CutRectMonoILi3EtE
+            13NotBackgroundILi3EtE
+                6SourceILi3E5ImageItEE
+                    Image 14x4
+                    Image 14x4
+                    Image 14x4
+            7DivideWILi3EtE
+                11BoundsImageILi3EtE
+                    6SourceILi3E5ImageItEE
+                        Image 14x4
+                        Image 14x4
+                        Image 14x4
+                6SourceILi3E3NumE
+                    Num 2
+                    Num 2
+                    Num 2
+                6SourceILi3E3NumE
+                    Num 1
+                    Num 1
+                    Num 1
+    6SourceILi3E3ColE
+        Col 0
+        Col 0
+        Col 0
+d4b1c2b1
+All memory 16106127360
+Used memory 8389610 (0.0520896 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+e57337a4
+All memory 16106127360
+Used memory 8389372 (0.0520881 %)
+Generation 0
+Generation 1
+Generation 2
+Generation 3
+output_id,output
+f0afb749_0,|0|
+94414823_0,|0|
+dc2e9a9d_0,|0|
+f83cb3f6_0,|0|
+baf41dbf_0,|0|
+93b4f4b3_0,|0|
+ff72ca3e_0,|0|
+50f325b5_0,|0|
+da515329_0,|0|
+60a26a3e_0,|0|
+14754a24_0,|0|
+4ff4c9da_0,|0|
+f9d67f8b_0,|0|
+5ffb2104_0,|0|
+2037f2c7_0,|0|
+00dbd492_0,|0|
+9c1e755f_0,|0|
+6a11f6da_0,|0|
+e760a62e_0,|0|
+7bb29440_0,|0|
+19bb5feb_0,|0|
+6ad5bdfd_0,|0|
+891232d6_0,|0|
+292dd178_0,|0|
+67b4a34d_0,|0|
+94be5b80_0,|0|
+df8cc377_0,|0|
+ce8d95cc_0,|0|
+72a961c9_0,|0|
+6f473927_0,|0|
+18419cfa_0,|0|
+45bbe264_0,|0|
+7c8af763_0,|0|
+f8be4b64_0,|0|
+e7dd8335_0,|0|
+103eff5b_0,|0|
+a57f2f04_0,|0|
+52fd389e_0,|0|
+7d1f7ee8_0,|0|
+95a58926_0,|0|
+8dae5dfc_0,|0|
+2753e76c_0,|0|
+c6e1b8da_0,|0|
+516b51b7_0,|0|
+351d6448_0,|0|
+c48954c1_0,|0|
+dc2aa30b_0,|0|
+712bf12e_0,|0|
+cb227835_0,|0|
+cd3c21df_0,|0|
+20981f0e_0,|0|
+03560426_0,|0|
+ca8de6ea_0,|0|
+e2092e0c_0,|0|
+195ba7dc_0,|111001|110101|111101|111100|011111|
+fc754716_0,|8888888|8000008|8000008|8000008|8000008|8000008|8000008|8000008|8888888|
+09c534e7_0,|0|
+ac0c5833_0,|0|
+27a77e38_0,|0|
+7e02026e_0,|0|
+a680ac02_0,|0|
+ac605cbb_0,|0|
+5b6cbef5_0,|0|
+17b80ad2_0,|0|
+4acc7107_0,|0|
+67c52801_0,|0|
+ce039d91_0,|0100000010|0000500000|0000500000|0500000500|0000110000|0000050000|0101111010|0000110000|0001111500|0051111000|
+506d28a5_0,|03333|00033|33033|33303|
+5a5a2103_0,|0|
+0c9aba6e_0,|0080|0008|0880|0000|0800|8800|
+55783887_0,|0|
+ecaa0ec1_0,|0|
+929ab4e9_0,|0|
+ae58858e_0,|0|
+c658a4bd_0,|0|
+477d2879_0,|0|
+281123b4_0,|0|
+12422b43_0,|0|
+47996f11_0,|0|
+73c3b0d8_0,|0|
+137f0df0_0,|0|
+94133066_0,|0|
+ed98d772_0,|0|
+fea12743_0,|0|
+e69241bd_0,|0|
+64a7c07e_0,|0|
+7d419a02_0,|0|
+9772c176_0,|0|
+b457fec5_0,|0|
+310f3251_0,|0|
+c92b942c_0,|0|
+140c817e_0,|0|
+b7999b51_0,|0|
+ac3e2b04_0,|0|
+3d31c5b3_0,|0|
+2546ccf6_0,|0|
+626c0bcc_0,|0|
+de493100_0,|0|
+90347967_0,|0|
+88207623_0,|0|
+45737921_0,|0|
+fb791726_0,|0|
+c3202e5a_0,|0|
+642d658d_0,|0|
+456873bc_0,|0|
+782b5218_0,|0|
+9b365c51_0,|0|
+b9630600_0,|0|
+c7d4e6ad_0,|0|
+c35c1b4c_0,|0|
+60c09cac_0,|0|
+d19f7514_0,|4404|4404|0044|4404|4444|4444|
+8ba14f53_0,|0|
+0c786b71_0,|0|
+a04b2602_0,|0|
+e6de6e8f_0,|0|
+7039b2d7_0,|0|
+7d18a6fb_0,|0|
+4c177718_0,|0|
+4c177718_1,|0|
+c97c0139_0,|0|
+1e81d6f9_0,|0|
+4364c1c4_0,|0|
+72207abc_0,|0|
+e4075551_0,|0|
+31d5ba1a_0,|00666|60060|66066|
+31d5ba1a_1,|60060|00606|00600|
+896d5239_0,|0|
+4e45f183_0,|0|
+009d5c81_0,|0|
+a406ac07_0,|0|
+5af49b42_0,|0|
+b942fd60_0,|0|
+11e1fe23_0,|0|
+b7cb93ac_0,|0|
+cfb2ce5a_0,|0|
+62b74c02_0,|0|
+7953d61e_0,|0|
+c663677b_0,|0|
+96a8c0cd_0,|0|
+a8610ef7_0,|000502|525052|255502|200052|020002|555052|
+0a1d4ef5_0,|0|
+69889d6e_0,|0|
+a934301b_0,|0|
+97239e3d_0,|0|
+4f537728_0,|0|
+a096bf4d_0,|0|
+575b1a71_0,|0|
+13713586_0,|0|
+8719f442_0,|0|
+40f6cd08_0,|0|
+12eac192_0,|0|
+770cc55f_0,|0|
+bc4146bd_0,|0|
+0b17323b_0,|0|
+ca8f78db_0,|0|
+e9bb6954_0,|0|
+639f5a19_0,|0|
+85b81ff1_0,|0|
+551d5bf1_0,|0|
+55059096_0,|0|
+5783df64_0,|0|
+3a301edc_0,|0|
+22a4bbc2_0,|0|
+4aab4007_0,|0|
+f9a67cb5_0,|0|
+f823c43c_0,|0|
+642248e4_0,|0|
+705a3229_0,|0|
+ad7e01d0_0,|0|
+73182012_0,|0|
+e99362f0_0,|0|
+c64f1187_0,|0|
+4e469f39_0,|0|
+e5c44e8f_0,|0|
+ccd554ac_0,|0|
+7ee1c6ea_0,|0|
+e5790162_0,|0|
+29700607_0,|0|
+9ddd00f0_0,|0111010110110100000|1111011110111100000|1111011110111100000|1111011110111100000|0000000000000000000|1111011110111101111|0111010110110101110|1111011110111101111|1111011110111101111|0000000000000000000|0000011110111101111|0000011110111101111|0000010110110101110|0000011110111101111|0000000000000000000|1111011110111101111|1111011110111101111|1111011110111101111|0111010110110101110|
+3194b014_0,|0|
+aa18de87_0,|006222226|062622260|622262600|000006000|
+af24b4cc_0,|0|
+e1baa8a4_0,|0|
+414297c0_0,|0|
+e133d23d_0,|022|222|202|
+1d398264_0,|0|
+1d398264_1,|0|
+e88171ec_0,|770007770007007707077|707770000777777007700|777770700777770077770|700707770070000700770|777707707077770777777|770777707777707777777|077700777700700777777|700700777707077770777|777070777077777770007|777077770707777707777|077070700777770700077|777777777070777777000|770007707700000007077|077007007708888077007|777077077708888007070|707707070708888077700|777777007708000077077|007707007700077007007|707777077777707000000|077007707000070777777|077077700770077077077|
+0e671a1a_0,|0|
+8e2edd66_0,|0|
+15696249_0,|0|
+e7b06bea_0,|0|
+48f8583b_0,|0|
+7c9b52a0_0,|0|
+3391f8c0_0,|0|
+f5c89df1_0,|0|
+42918530_0,|0|
+c074846d_0,|0|
+c074846d_1,|0|
+5207a7b5_0,|0|
+bf32578f_0,|0|
+8b28cd80_0,|0|
+8b28cd80_1,|0|
+fe9372f3_0,|0|
+a59b95c0_0,|0|
+93c31fbe_0,|0|
+1c56ad9f_0,|0|
+bf89d739_0,|0|
+e78887d1_0,|0|
+bd14c3bf_0,|0|
+c87289bb_0,|0|
+2a5f8217_0,|0|
+f21745ec_0,|0|
+59341089_0,|0|
+833dafe3_0,|0|
+505fff84_0,|0|
+79369cc6_0,|0|
+af22c60d_0,|0|
+aab50785_0,|0|
+b4a43f3b_0,|0|
+b0722778_0,|0|
+85fa5666_0,|0|
+fd4b2b02_0,|0|
+b1fc8b8e_0,|0|
+b1fc8b8e_1,|0|
+d56f2372_0,|0|
+1a2e2828_0,|0|
+358ba94e_0,|0|
+b20f7c8b_0,|0|
+8ee62060_0,|0|
+bbb1b8b6_0,|0|
+bbb1b8b6_1,|0|
+9b2a60aa_0,|0|
+25094a63_0,|0|
+d5c634a2_0,|0|
+d5c634a2_1,|0|
+0692e18c_0,|0|
+d304284e_0,|0|
+0f63c0b9_0,|0|
+9def23fe_0,|0|
+9b4c17c4_0,|0|
+9b4c17c4_1,|0|
+27f8ce4f_0,|0|
+05a7bcf2_0,|0|
+42a15761_0,|0|
+c62e2108_0,|0|
+817e6c09_0,|0|
+ba9d41b8_0,|0|
+ea9794b1_0,|0|
+8cb8642d_0,|0|
+845d6e51_0,|0|
+e345f17b_0,|0400|0000|0000|0004|
+e345f17b_1,|4040|4040|0044|0040|
+e95e3d8e_0,|0|
+9110e3c5_0,|0|
+9110e3c5_1,|0|
+e9b4f6fc_0,|0|
+d2acf2cb_0,|0|
+0934a4d8_0,|0|
+e9c9d9a1_0,|0|
+070dd51e_0,|0|
+762cd429_0,|0|
+da2b0fe3_0,|0|
+da2b0fe3_1,|0|
+5289ad53_0,|0|
+e21a174a_0,|0|
+e21a174a_1,|0|
+79fb03f4_0,|0|
+c1990cce_0,|0|
+20818e16_0,|0|
+bcb3040b_0,|0|
+2685904e_0,|0|
+3490cc26_0,|0|
+58743b76_0,|0|
+15113be4_0,|0|
+d017b73f_0,|0|
+cad67732_0,|0|
+12997ef3_0,|0|
+12997ef3_1,|0|
+fd096ab6_0,|0|
+5b692c0f_0,|0|
+3f23242b_0,|0|
+992798f6_0,|0|
+1d0a4b61_0,|0|
+aa300dc3_0,|0|
+e74e1818_0,|0|
+4b6b68e5_0,|0|
+b15fca0b_0,|0|
+f5aa3634_0,|0|
+3b4c2228_0,|0|
+3b4c2228_1,|0|
+aa4ec2a5_0,|0|
+2b01abd0_0,|0|
+21f83797_0,|0|
+1acc24af_0,|0|
+15663ba9_0,|0|
+f3b10344_0,|0|
+6ea4a07e_0,|0|
+6ea4a07e_1,|0|
+0bb8deee_0,|0|
+54db823b_0,|0|
+ef26cbf6_0,|0|
+f3cdc58f_0,|0|
+423a55dc_0,|0|
+2697da3f_0,|0|
+08573cc6_0,|0|
+0a2355a6_0,|0|
+256b0a75_0,|0|
+50aad11f_0,|0|
+f45f5ca7_0,|0|
+e66aafb8_0,|0|
+1da012fc_0,|0|
+1e97544e_0,|0|
+d931c21c_0,|0|
+68b67ca3_0,|0|
+58e15b12_0,|0|
+e7a25a18_0,|0|
+b0f4d537_0,|0|
+332efdb3_0,|0|
+16b78196_0,|0|
+9c56f360_0,|0|
+4cd1b7b2_0,|0|
+0607ce86_0,|0|
+5b526a93_0,|0|
+136b0064_0,|0|
+92e50de0_0,|0|
+81c0276b_0,|0|
+3979b1a8_0,|0|
+d37a1ef5_0,|0|
+bb52a14b_0,|0|
+9bebae7a_0,|0|
+66e6c45b_0,|0|
+604001fa_0,|0|
+981571dc_0,|0|
+0becf7df_0,|0|
+9356391f_0,|0|
+695367ec_0,|0|
+50a16a69_0,|0|
+ac2e8ecf_0,|0|
+a3f84088_0,|0|
+212895b5_0,|0|
+ea959feb_0,|0|
+62ab2642_0,|0|
+319f2597_0,|0|
+0d87d2a6_0,|0|
+dd2401ed_0,|0|
+c8b7cc0f_0,|0|
+5d2a5c43_0,|0080|8888|8808|8880|8888|8808|
+5d2a5c43_1,|8888|8808|8808|0888|0888|0880|
+4852f2fa_0,|0|
+4852f2fa_1,|0|
+17cae0c1_0,|0|
+696d4842_0,|0|
+3ed85e70_0,|0|
+692cd3b6_0,|0|
+d47aa2ff_0,|0|
+e619ca6e_0,|0|
+1c02dbbe_0,|0|
+37d3e8b2_0,|0|
+b7fb29bc_0,|0|
+48131b3c_0,|0|
+2c737e39_0,|0|
+f4081712_0,|0|
+67636eac_0,|0|
+e1d2900e_0,|0|
+2c0b0aff_0,|0|
+f0df5ff0_0,|0|
+d492a647_0,|0|
+d94c3b52_0,|0|
+e9ac8c9e_0,|0|
+e0fb7511_0,|1118811111881|0111811111188|1188811011018|0118111110101|1111101111111|1810118111018|1881018111118|1810111188818|1111110111818|1018811118811|0118111101811|1111011111810|1111110101111|
+2072aba6_0,|0|
+99306f82_0,|0|
+6df30ad6_0,|0|
+ed74f2f2_0,|0|
+1a6449f1_0,|0|
+e872b94a_0,|0|
+e41c6fd3_0,|0|
+31adaf00_0,|0|
+73ccf9c2_0,|0|
+903d1b4a_0,|0|
+1990f7a8_0,|0|
+8597cfd7_0,|0|
+3ee1011a_0,|0|
+917bccba_0,|0|
+9f27f097_0,|0|
+8a371977_0,|0|
+32e9702f_0,|5666665555|5555555555|5555566555|5555555555|6665555555|5555555555|5555555555|5556666665|5555555555|5555555555|
+9caba7c3_0,|0|
+e633a9e5_0,|0|
+e681b708_0,|0|
+184a9768_0,|0|
+1c0d0a4b_0,|0|
+84f2aca1_0,|0|
+00576224_0,|0|
+84db8fc4_0,|0|
+2f0c5170_0,|0|
+d4c90558_0,|0|
+33b52de3_0,|0|
+be03b35f_0,|11|10|
+b7f8a4d8_0,|0|
+8fbca751_0,|0|
+cf133acc_0,|0|
+aee291af_0,|0|
+fafd9572_0,|0|
+963f59bc_0,|0|
+bf699163_0,|0|
+759f3fd3_0,|0|
+d282b262_0,|0|
+5833af48_0,|0|
+34b99a2b_0,|2200|2000|2220|0200|2002|
+f3e62deb_0,|0|
+f3e62deb_1,|0|
+9a4bb226_0,|0|
+e7639916_0,|0|
+66f2d22f_0,|0500500|0555005|5000500|5055000|
+d4b1c2b1_0,|0|
+e57337a4_0,|0|
+Solved 19 tasks
+All memory 16106127360
+Used memory 0 (0 %)
+Time 1200
+(base) WRW-ML-00035170:iq matyja$

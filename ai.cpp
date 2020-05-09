@@ -2635,6 +2635,66 @@ public:
     virtual ~CompleteSquare2x2() {};
 };
 
+template<typename R> Rect getWhiteRect(const R* bitmap, num_t height) {
+    int y = 0;
+    int y1 = -1;
+    int y2;
+    if (bitmap != NULL) {
+        for (; y < height; y++) {
+            if (bitmap[y] != ((R) 0)) {
+                y1 = y;
+                break;
+            }
+        }
+    }
+    if (y1 < 0) {
+        Rect rect;
+        rect.x1 = 0;
+        rect.x2 = 0;
+        rect.y1 = 0;
+        rect.y2 = 0;
+        return rect;
+    }
+    R o = 0;
+    for (; y < height; y++) {
+        const R cur = bitmap[y];
+        o |= cur;
+        if (cur != (R)0) {
+            y2 = y;
+        }
+    }
+    int x1, width;
+    for (x1 = 0; !(o & 1); x1++) {
+        o >>= 1;
+    }
+    for (width = 0; o; width++) {
+        o >>= 1;
+    }
+
+    Rect rect;
+    rect.x1 = x1;
+    rect.x2 = x1 + width;
+    rect.y1 = y1;
+    rect.y2 = y2 + 1;
+    return rect;
+};
+
+template<int WORLDS, typename R> class BoundsWhite: public Transform1<WORLDS, Rect, Mono<R> > {
+public:
+    virtual void recalc(int world) {
+        Mono<R> &c1 = this->s1->r[world];
+        this->r[world] = getWhiteRect<R>(c1.bitmap, c1.height);
+    }
+
+    static BoundsWhite<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        BoundsWhite<WORLDS, R> *obj = memory.allocate<BoundsWhite<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~BoundsWhite() {};
+};
+
 template<int WORLDS, typename R> class TrimBlack: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
@@ -2644,49 +2704,22 @@ public:
 
     virtual void recalc(int world) {
         Mono<R> &c1 = this->s1->r[world];
-        const int width = c1.width;
-        const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
-        if (!c1Bitmap) {
+        Rect rect = getWhiteRect<R>(c1Bitmap, c1.height);
+        if (rect.isEmpty()) {
             this->r[world].prepareEmpty(0, 0, c1.color);
+            return;
+        }
+
+        const int width = rect.x2 - rect.x1;
+        const int height = rect.y2 - rect.y1;
+        R* res = this->r[world].prepare(width, height, c1.color);
+        if (rect.x1) {
+            for (int y = 0; y < height; y++) {
+                res[y] = c1Bitmap[y + rect.y1] >> rect.x1;
+            }
         } else {
-            int y = 0;
-            int y1 = -1;
-            int y2;
-            for (; y < height; y++) {
-                if (c1Bitmap[y] != ((R) 0)) {
-                    y1 = y;
-                    break;
-                }
-            }
-            if (y1 < 0) {
-                this->r[world].prepareEmpty(0, 0, c1.color);
-                return;
-            }
-            R o = 0;
-            for (; y < height; y++) {
-                R cur = c1Bitmap[y];
-                o |= cur;
-                if (cur)
-                    y2 = y;
-            }
-            int x1, width;
-            for (x1 = 0; !(o & 1); x1++) {
-                o >>= 1;
-            }
-            for (width = 0; o; width++) {
-                o >>= 1;
-            }
-            int height = y2 - y1 + 1;
-            
-            R* res = this->r[world].prepare(width, height, c1.color);
-            if (x1) {
-                for (y = 0; y < height; y++) {
-                    res[y] = c1Bitmap[y + y1] >> x1;
-                }
-            } else {
-                memcpy(res, c1Bitmap + y1, height * sizeof(R));
-            }
+            memcpy(res, c1Bitmap + rect.y1, height * sizeof(R));
         }
     }
 
@@ -2815,6 +2848,21 @@ public:
     virtual ~BoundsMono() {};
 };
 
+template<int WORLDS, typename R> class OriginalColor: public Transform1<WORLDS, Col, Mono<R> > {
+public:
+    virtual void recalc(int world) {
+        this->r[world].v = this->s1->r[world].color;
+    }
+
+    static OriginalColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        OriginalColor<WORLDS, R> *obj = memory.allocate<OriginalColor<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~OriginalColor() {};
+};
+
 template<int WORLDS, typename R> class RectWidth: public Transform1<WORLDS, Num, Rect> {
 public:
     virtual void recalc(int world) {
@@ -2843,6 +2891,87 @@ public:
     }
 
     virtual ~RectHeight() {};
+};
+
+template<int WORLDS, typename R> class CornerTL: public Transform1<WORLDS, Pos, Rect> {
+public:
+    virtual void recalc(int world) {
+        this->r[world].x = this->s1->r[world].x1;
+        this->r[world].y = this->s1->r[world].y1;
+    }
+
+    static CornerTL<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CornerTL<WORLDS, R> *obj = memory.allocate<CornerTL<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~CornerTL() {};
+};
+
+template<int WORLDS, typename R> class CornerTR: public Transform1<WORLDS, Pos, Rect> {
+public:
+    virtual void recalc(int world) {
+        this->r[world].x = this->s1->r[world].x2 - 1;
+        this->r[world].y = this->s1->r[world].y1;
+    }
+
+    static CornerTR<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CornerTR<WORLDS, R> *obj = memory.allocate<CornerTR<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~CornerTR() {};
+};
+
+template<int WORLDS, typename R> class CornerBL: public Transform1<WORLDS, Pos, Rect> {
+public:
+    virtual void recalc(int world) {
+        this->r[world].x = this->s1->r[world].x1;
+        this->r[world].y = this->s1->r[world].y2 - 1;
+    }
+
+    static CornerBL<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CornerBL<WORLDS, R> *obj = memory.allocate<CornerBL<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~CornerBL() {};
+};
+
+template<int WORLDS, typename R> class CornerBR: public Transform1<WORLDS, Pos, Rect> {
+public:
+    virtual void recalc(int world) {
+        this->r[world].x = this->s1->r[world].x2 - 1;
+        this->r[world].y = this->s1->r[world].y2 - 1;
+    }
+
+    static CornerBR<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CornerBR<WORLDS, R> *obj = memory.allocate<CornerBR<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~CornerBR() {};
+};
+
+template<int WORLDS, typename R> class RectCenter: public Transform1<WORLDS, Pos, Rect> {
+public:
+    virtual void recalc(int world) {
+        const Rect rect = this->s1->r[world];
+        this->r[world].x = (rect.x1 + rect.x2) >> 1;
+        this->r[world].y = (rect.y1 + rect.y2) >> 1;
+    }
+
+    static RectCenter<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectCenter<WORLDS, R> *obj = memory.allocate<RectCenter<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectCenter() {};
 };
 
 template<int WORLDS, typename R> class Minus: public Transform2<WORLDS, Num, Num, Num> {
@@ -3017,8 +3146,8 @@ public:
         num_t y2 = this->s2->r[world].y;
         res.x1 = min(x1, x2);
         res.y1 = min(y1, y2);
-        res.x2 = max(x1, x2);
-        res.y2 = max(y1, y2);
+        res.x2 = max(x1, x2) + 1;
+        res.y2 = max(y1, y2) + 1;
     }
 
     static RectPosPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -3702,13 +3831,20 @@ template<int WORLDS, typename R> void testAll(int width, int height) {
     TEST(FindCross3x3)
     TEST(FindSkew3x3)
     TEST(CompleteSquare2x2)
+    TEST(BoundsWhite)
     TEST(TrimBlack)
     TEST(ConstImage)
     TEST(MonoToImage)
     TEST(BoundsImage)
     TEST(BoundsMono)
+    TEST(OriginalColor)
     TEST(RectWidth)
     TEST(RectHeight)
+    TEST(CornerTL)
+    TEST(CornerTR)
+    TEST(CornerBL)
+    TEST(CornerBR)
+    TEST(RectCenter)
     TEST(Minus)
     TEST(DivideW)
     TEST(DivideH)
@@ -3958,7 +4094,7 @@ public:
 
 class Task {
 public:
-    virtual bool solve(clock_t maxTime = 10 * CLOCKS_PER_SEC) {
+    virtual bool solve(clock_t maxTime = 0) {
         return false;
     }
 
@@ -4012,6 +4148,8 @@ public:
     Image<R>** testInput;
     Image<R>* foundSolution;
     Image<R>** testOutput;
+
+    Source<WORLDS, Num> * nums[11];
 
     HashSet<Transform> *set;
     Queue<TransformTempl<WORLDS, Bool> > *boolQueue;
@@ -4161,10 +4299,9 @@ public:
     }
 
     void addConstants() {
-        memory.print();
+        //memory.print();
         addObject<Image<R> >(imageQueue, input);
 
-        Source<WORLDS, Num> * nums[11];
         for (num_t n = 0; n <= 10; n++) {
             nums[n] = addConstant<Num, num_t>(numQueue, n);
         }
@@ -4198,6 +4335,7 @@ public:
         newObject(PosXY, posQueue, Pos, nums[0], nums[0]);
         PosXY<WORLDS, R>* posW_H = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width, height);
+        newObject(PosXY, posQueue, Pos, width1, height1);
         PosXY<WORLDS, R>* posW_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width, nums[0]);
         PosXY<WORLDS, R>* pos0_H = (PosXY<WORLDS, R> *)memory.allocate(0);
@@ -4208,12 +4346,14 @@ public:
         newObject(PosXY, posQueue, Pos, width1, nums[0]);
         PosXY<WORLDS, R>* posW_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width, nums[1]);
+        newObject(PosXY, posQueue, Pos, width1, nums[1]);
         PosXY<WORLDS, R>* posW_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width, height1);
         PosXY<WORLDS, R>* posW1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, width1, height);
         PosXY<WORLDS, R>* pos1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, nums[1], height);
+        newObject(PosXY, posQueue, Pos, nums[1], height1);
         PosXY<WORLDS, R>* pos0_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
         newObject(PosXY, posQueue, Pos, nums[0], height1);
         PosXY<WORLDS, R>* pos0_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
@@ -4293,7 +4433,7 @@ public:
             forEach(Image<R>, img2, imageQueue) {
                 bool img12_new = img1_new || img2_new;
                 if (img12_new) {
-                    newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
+                    //newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
                 }
                 /*forEach(Rect, rect, rectQueue) {
                     if (img12_new || rect_new) {
@@ -4330,6 +4470,8 @@ public:
             if (mono_new) {
                 newObject(MonoToImage, imageQueue, Image<R>, mono);
                 newObject(BoundsMono, rectQueue, Rect, mono);
+                newObject(OriginalColor, colQueue, Col, mono);
+                newObject(BoundsWhite, rectQueue, Rect, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -4394,6 +4536,17 @@ public:
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
+                newObject(CornerTL, posQueue, Pos, rect);
+                newObject(CornerTR, posQueue, Pos, rect);
+                newObject(RectCenter, posQueue, Pos, rect);
+                newObject(CornerBL, posQueue, Pos, rect);
+                newObject(CornerBR, posQueue, Pos, rect);
+                for (num_t a = 2; a <= 10; a++) {
+                    for (num_t b = 0; b < a; b++) {
+                        newObject(DivideW, rectQueue, Rect, rect, nums[a], nums[b]);
+                        newObject(DivideH, rectQueue, Rect, rect, nums[a], nums[b]);
+                    }
+                }
             }
             forEach(Col, col, colQueue) {
                 if (rect_new || col_new) {
@@ -4413,9 +4566,9 @@ public:
         printQueues();
     }
 
-    virtual bool solve(clock_t maxTime = 10 * CLOCKS_PER_SEC) {
+    virtual bool solve(clock_t maxTime = 0) {
         try {
-            end = clock() + maxTime;
+            end = maxTime ? clock() + maxTime : (clock_t)(((uint64_t)(((clock_t) -1) << 1)) >> 1);
 
             boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
@@ -4474,8 +4627,8 @@ public:
             for (std::map<std::string, Counter>::const_iterator it = statistics.begin(); it != statistics.end(); ++it) {
                 cout << it->first << "\t" << it->second.added << "\t" << it->second.all << endl;
             }
-            memory.print();
         #endif
+        memory.print();
     }
 
     virtual void print() const {
@@ -4606,8 +4759,8 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
                 task = new TaskParameterized<2, uint64_t>(id, json, loadSolutions);
             }
             break;
-        default:
-        //case 3:
+        //default:
+        case 3:
             if (maxSize <= 7) {
                 task = new TaskParameterized<3, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
@@ -4618,7 +4771,7 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
                 task = new TaskParameterized<3, uint64_t>(id, json, loadSolutions);
             }
             break;
-/*        case 4:
+        case 4:
             if (maxSize <= 7) {
                 task = new TaskParameterized<4, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
@@ -4672,7 +4825,7 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
             } else {
                 task = new TaskParameterized<8, uint64_t>(id, json, loadSolutions);
             }
-            break;*/
+            break;
     }
     delete json;
     return task;
@@ -4855,8 +5008,8 @@ int main() {
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
         #ifdef DEBUG
