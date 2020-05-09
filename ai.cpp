@@ -1,3 +1,4 @@
+//%%writefile main.cpp
 #include <vector>
 #include <set>
 #include <string>
@@ -14,7 +15,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -996,6 +997,19 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 };
 
+#ifdef DEBUG
+    struct Counter {
+        int all;
+        int added;
+
+        Counter(): all(0), added(0) {
+        }
+    };
+
+    std::map<std::string, Counter> recipeStats;
+#endif
+
+
 template<int WORLDS, typename R> struct TestData;
 
 class Transform {
@@ -1021,7 +1035,11 @@ public:
     virtual bool operator == (const Transform *obj) const = 0;
 
     virtual void printRecipe(std::string indent = "") {
-        cout << indent << typeid(*this).name() << endl;
+        const char* name = typeid(*this).name();
+        cout << indent << name << endl;
+        #ifdef DEBUG
+            recipeStats[name].added++;
+        #endif
     };
 
     virtual ~Transform() {};
@@ -4025,14 +4043,6 @@ public:
     for (TransformTempl<WORLDS, V>* var = queue->first; var && var != queue->lastInGeneration->next; (var = var->next),(var##_new |= (var == queue->firstInGeneration)))
 
 #ifdef DEBUG
-    struct Counter {
-        int all;
-        int added;
-
-        Counter(): all(0), added(0) {
-        }
-    };
-
     #define saveStat1(Type) this->statistics[#Type].all++;
     #define saveStat2(Type) else { \
         this->statistics[#Type].added++; \
@@ -4730,6 +4740,14 @@ Task* readTask(std::string id, bool loadSolutions) {
     return readTask(id, jsonStr, loadSolutions);
 }
 
+#ifdef DEBUG
+    void printRecipeStats() {
+        for (std::map<std::string, Counter>::const_iterator it = recipeStats.begin(); it != recipeStats.end(); ++it) {
+            cout << it->first << "\t" << it->second.added << endl;
+        }
+    }
+#endif
+
 std::string solveDir(std::string path, clock_t maxTime) {
     clock_t end = clock() + maxTime * CLOCKS_PER_SEC;
 
@@ -4770,6 +4788,12 @@ std::string solveDir(std::string path, clock_t maxTime) {
     closedir(dir);
     cout << output;
     cout << "Solved " << solved << " tasks" << endl;
+
+    ofstream subm;
+    subm.open("submission.csv");
+    subm << output;
+    subm.close();
+
     return output;
 }
 
@@ -4859,27 +4883,37 @@ void testSolving() {
 }
 
 int main() {
-    clock_t begin = clock();
+    try {
+        clock_t begin = clock();
 
-    //testTask("00d62c1b"); //flood
-    //testTask("253bf280"); //joins - works
-    //testTask("0520fde7"); //divideW, Xor - works
-    //testTask("06df4c85");
-    //testTask("1cf80156"); //works
-    //testTask("1f85a75f");
-    //test2();
-    testOperations();
-    //testHash();
-    //testSolving();
-    //solveDir("../ARC/data/training", 600);
-    //solveDir("../ARC/data/evaluation", 3600 * 9 - 1);
+        //testTask("00d62c1b"); //flood
+        //testTask("253bf280"); //joins - works
+        //testTask("0520fde7"); //divideW, Xor - works
+        //testTask("06df4c85");
+        //testTask("1cf80156"); //works
+        //testTask("1f85a75f");
+        //test2();
+        //testOperations();
+        //testHash();
+        //testSolving();
 
-    clock_t end = clock();
-    double elapsed = double(end - begin) / CLOCKS_PER_SEC;
-    memory.print();
-    cout << "Time " << elapsed << endl;
-    #ifdef DEBUG
-        cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
-    #endif
-    return 0;
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
+
+        #ifdef DEBUG
+            printRecipeStats();
+        #endif
+
+        clock_t end = clock();
+        double elapsed = double(end - begin) / CLOCKS_PER_SEC;
+        memory.print();
+        cout << "Time " << elapsed << endl;
+        #ifdef DEBUG
+            cout << "Objects per second " << memory.getObjectsNum() / elapsed << endl;
+        #endif
+        return 0;
+    } catch(char const* ex) {
+        cout << ex << endl;
+    }
 }
