@@ -783,6 +783,10 @@ static struct ColorTables {
     }
 } colorTables;
 
+inline col_t ensureCol(const col_t color) {
+    return color >= 0 ? color : 0;
+}
+
 template<typename R> struct Image: public Bitmap<R> {
     uint16_t colors;
     R* bitmaps;
@@ -821,7 +825,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     inline bool isColor(const col_t color) const {
-        return (colors >> color) & 1;
+        return color >= 0 && (colors >> color) & 1;
     }
 
     const R* getBackground() const {
@@ -1277,7 +1281,7 @@ public:
     virtual void recalc(int world) {
         const Image<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
-        const col_t col = this->s3->r[world];
+        const col_t col = ensureCol(this->s3->r[world]);
         Image<R> &res = this->r[world];
         overlayMono<R>(res, c1, c2, col);
     }
@@ -1310,7 +1314,7 @@ public:
     virtual void recalc(int world) {
         const Image<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
-        const col_t col =  c2.color;
+        const col_t col =  ensureCol(c2.color);
         /*cout << "WORLD " << world << endl;
         c1.print();
         c2.print();
@@ -1450,7 +1454,7 @@ public:
         const Image<R>* c1 = this->s1->r;
         for (int world = 0; world < WORLDS; world++) {
             const col_t col2 = c2[world];
-            const col_t col3 = c3[world];
+            const col_t col3 = ensureCol(c3[world]);
             if (col2 != col3 && c1[world].isColor(col2)) {
                 return true;
             }
@@ -1460,8 +1464,8 @@ public:
 
     virtual void recalc(int world) {
         const Image<R>& c1 = this->s1->r[world];
-        const col_t c2 = this->s2->r[world];
-        const col_t c3 = this->s3->r[world];
+        const col_t c2 = ensureCol(this->s2->r[world]);
+        const col_t c3 = ensureCol(this->s3->r[world]);
         Image<R> &res = this->r[world];
         const int height = c1.height;
         res.prepare(c1.width, height);
@@ -2750,7 +2754,7 @@ public:
 
     virtual void recalc(int world) {
         const Rect c1 = this->s1->r[world];
-        col_t c2 = this->s2->r[world];
+        const col_t c2 = ensureCol(this->s2->r[world]);
         const int width = c1.width();
         const int height = c1.height();
         Image<R> &img = this->r[world];
@@ -2790,7 +2794,7 @@ public:
         const Mono<R> &c1 = this->s1->r[world];
         const int width = c1.width;
         const int height = c1.height;
-        const col_t col = c1.color;
+        const col_t col = ensureCol(c1.color);
         Image<R> &img = this->r[world];
         img.prepare(width, height);
         R* background = memory.allocate<R>(height);
@@ -4173,7 +4177,21 @@ public:
             saveStat1(Type)\
             if (!obj->isReasonable() || !addObject<V>(queue, obj)) { \
                 memory.restore(save); \
-            } \
+            }\
+            saveStat2(Type)\
+        }
+#define newObject2(obj, Type, queue, V, ...) \
+        Type<WORLDS, R> *obj;\
+        { \
+            checkTime(); \
+            const MemState save = memory.save(); \
+            obj = memory.allocate<Type<WORLDS, R> >(); \
+            obj->setData(__VA_ARGS__); \
+            saveStat1(Type)\
+            if (!obj->isReasonable() || !addObject<V>(queue, obj)) { \
+                memory.restore(save); \
+                obj = NULL;\
+            }\
             saveStat2(Type)\
         }
 
@@ -4345,20 +4363,11 @@ public:
             nums[n] = addConstant<Num, num_t>(numQueue, n);
         }
 
-        BoundsImage<WORLDS, R> *bounds = (BoundsImage<WORLDS, R> *)memory.allocate(0);
-        newObject(BoundsImage, rectQueue, Rect, input);
-
-        RectWidth<WORLDS, R> *width = (RectWidth<WORLDS, R> *)memory.allocate(0);
-        newObject(RectWidth, numQueue, Num, bounds);
-
-        Minus<WORLDS, R> *width1 = (Minus<WORLDS, R> *)memory.allocate(0);
-        newObject(Minus, numQueue, Num, width, nums[1]);
-
-        RectHeight<WORLDS, R> *height = (RectHeight<WORLDS, R> *)memory.allocate(0);
-        newObject(RectHeight, numQueue, Num, bounds);
-
-        Minus<WORLDS, R> *height1 = (Minus<WORLDS, R> *)memory.allocate(0);
-        newObject(Minus, numQueue, Num, height, nums[1]);
+        newObject2(bounds, BoundsImage, rectQueue, Rect, input);
+        newObject2(width, RectWidth, numQueue, Num, bounds);
+        newObject2(width1, Minus, numQueue, Num, width, nums[1]);
+        newObject2(height, RectHeight, numQueue, Num, bounds);
+        newObject2(height1, Minus, numQueue, Num, height, nums[1]);
 
         addConstant<Bool, bool>(boolQueue, false);
         addConstant<Bool, bool>(boolQueue, true);
@@ -4370,54 +4379,43 @@ public:
             }
         }
 
-        PosXY<WORLDS, R>* pos0_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, nums[0], nums[0]);
-        //PosXY<WORLDS, R>* posW_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, width, height);
-        PosXY<WORLDS, R>* posW1_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width1, height1);
-        //PosXY<WORLDS, R>* posW_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, width, nums[0]);
-        //PosXY<WORLDS, R>* pos0_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, nums[0], height);
-        //PosXY<WORLDS, R>* pos1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, nums[1], nums[0]);
-        PosXY<WORLDS, R>* posW1_0 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, width1, nums[0]);
-        //PosXY<WORLDS, R>* posW_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, width, nums[1]);
-        //newObject(PosXY, posQueue, Pos, width1, nums[1]);
-        //PosXY<WORLDS, R>* posW_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, width, height1);
-        //PosXY<WORLDS, R>* posW1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, width1, height);
-        //PosXY<WORLDS, R>* pos1_H = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, nums[1], height);
-        //newObject(PosXY, posQueue, Pos, nums[1], height1);
-        PosXY<WORLDS, R>* pos0_H1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        newObject(PosXY, posQueue, Pos, nums[0], height1);
-        //PosXY<WORLDS, R>* pos0_1 = (PosXY<WORLDS, R> *)memory.allocate(0);
-        //newObject(PosXY, posQueue, Pos, nums[0], nums[1]);
+        newObject2(pos0_0, PosXY, posQueue, Pos, nums[0], nums[0]);
+        //newObject2(posW_H, PosXY, posQueue, Pos, width, height);
+        newObject2(posW1_H1, PosXY, posQueue, Pos, width1, height1);
+        //newObject2(posW_0, PosXY, posQueue, Pos, width, nums[0]);
+        //newObject2(pos0_H, PosXY, posQueue, Pos, nums[0], height);
+        //newObject2(pos1_0, PosXY, posQueue, Pos, nums[1], nums[0]);
+        newObject2(posW1_0, PosXY, posQueue, Pos, width1, nums[0]);
+        //newObject2(posW_1, PosXY, posQueue, Pos, width, nums[1]);
+        //newObject2(posW1_1, PosXY, posQueue, Pos, width1, nums[1]);
+        //newObject2(posW_H1, PosXY, posQueue, Pos, width, height1);
+        //newObject2(posW1_H, PosXY, posQueue, Pos, width1, height);
+        //newObject2(pos1_H, PosXY, posQueue, Pos, nums[1], height);
+        //newObject2(pos1_H1, PosXY, posQueue, Pos, nums[1], height1);
+        newObject2(pos0_H1, PosXY, posQueue, Pos, nums[0], height1);
+        //newObject(pos0_1, PosXY, posQueue, Pos, nums[0], nums[1]);
 
         newObject(RectPosPos, rectQueue, Rect, pos0_0, posW1_0);
         newObject(RectPosPos, rectQueue, Rect, posW1_0, posW1_H1);
         newObject(RectPosPos, rectQueue, Rect, pos0_H1, posW1_H1);
         newObject(RectPosPos, rectQueue, Rect, pos0_0, pos0_H1);
 
-        MostPopularColor<WORLDS, Col> *mostPopularCol = (MostPopularColor<WORLDS, Col> *)memory.allocate(0);
-        newObject(MostPopularColor, colQueue, Col, input);
-        newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
-        newObject(ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
+        newObject2(mostPopularCol, MostPopularColor, colQueue, Col, input);
+        if (mostPopularCol) {
+            newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
+            newObject(ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
+        }
 
-        MinColor<WORLDS, Col> *minColor = (MinColor<WORLDS, Col> *)memory.allocate(0);
-        newObject(MinColor, colQueue, Col, input);
-        newObject(ConstImage, imageQueue, Image<R>, bounds, minColor);
-        newObject(ColorChannel, monoQueue, Mono<R>, input, minColor);
-
-        MaxColor<WORLDS, Col> *maxColor = (MaxColor<WORLDS, Col> *)memory.allocate(0);
-        newObject(MaxColor, colQueue, Col, input);
-        newObject(ConstImage, imageQueue, Image<R>, bounds, maxColor);
-        newObject(ColorChannel, monoQueue, Mono<R>, input, maxColor);
+        newObject2(minColor, MinColor, colQueue, Col, input);
+        if (minColor) {
+            newObject(ConstImage, imageQueue, Image<R>, bounds, minColor);
+            newObject(ColorChannel, monoQueue, Mono<R>, input, minColor);
+        }
+        newObject2(maxColor, MaxColor, colQueue, Col, input);
+        if (maxColor) {
+            newObject(ConstImage, imageQueue, Image<R>, bounds, maxColor);
+            newObject(ColorChannel, monoQueue, Mono<R>, input, maxColor);
+        }
 
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
@@ -4622,6 +4620,7 @@ public:
     virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)3600) {
         try {
             end = clock() + maxTime;
+            cout << "max time = " << maxTime / CLOCKS_PER_SEC << " " << end << endl;
 
             boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
@@ -4925,7 +4924,7 @@ std::string solveDir(std::string path, clock_t maxTime) {
         cout << id << endl;
         Task * task = readTask(id, jsonStr, false);
         try {
-            if (task->solve((end - clock()) / files)) {
+            if (task->solve((end - clock()) / (clock_t) files)) {
                 solved++;
             }
         } catch(char const *ex) {
@@ -5062,7 +5061,7 @@ int main() {
         //testSolving();
 
         solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
         #ifdef DEBUG
