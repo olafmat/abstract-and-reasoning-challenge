@@ -1,4 +1,5 @@
 clear
 clear
+#g++ -std=c++17 -g -rdynamic -fstack-protector-all *.cpp
 g++ -Ofast -march=native -flto -funroll-loops -std=c++17 -g -rdynamic -fstack-protector-all *.cpp
 #-fno-tree-loop-vectorize

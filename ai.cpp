@@ -152,24 +152,27 @@ template<class T> class HashSet {
     int bits;
     int mask;
     int length;
-    const T** table;
+    T** table;
     #ifdef DEBUG
         uint64_t count;
     #endif
 public:
+    long lastHash;
+
     HashSet(const int bits = 20) {
         this-> bits = bits;
         length = 1 << bits;
         mask = length - 1;
-        table = memory.allocate<const T*>(length);
+        table = memory.allocate<T*>(length);
         memset(table, 0, length * sizeof(T));
         #ifdef DEBUG
             count = 0;
         #endif
     }
 
-    long addIfAbsent(const T *item) {
+    template<class T2> T2* addIfAbsent(T2 *item) {
         long hash = item->hash();
+        lastHash = hash;
         int ptr = (hash ^ (hash >> this->bits)) & mask;
         while (true) {
             if (!table[ptr]) {
@@ -177,10 +180,10 @@ public:
                 #ifdef DEBUG
                     count++;
                 #endif
-                return hash;
+                return item;
             }
             if (*item == table[ptr]) {
-                return 0;
+                return (T2*)table[ptr];
             }
             ptr++;
             if (ptr >= length) {
@@ -1012,7 +1015,8 @@ public:
     }
 
     virtual void setAllData(const V* r) {
-        cout << "setAllData called not for Source" << endl;
+        cout << "ERROR: setAllData called not for Source" << endl;
+        throw "ERROR: setAllData called not for Source";
     }
 
     void recalcAll() {
@@ -4181,22 +4185,24 @@ public:
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
-            if (!obj->isReasonable() || !addObject<V>(queue, obj)) { \
+            if (!obj->isReasonable() || addObject<V>(queue, obj) != obj) { \
                 memory.restore(save); \
             }\
             saveStat2(Type)\
         }
 #define newObject2(obj, Type, queue, V, ...) \
-        Type<WORLDS, R> *obj;\
+        TransformTempl<WORLDS, V> *obj;\
         { \
             checkTime(); \
             const MemState save = memory.save(); \
-            obj = memory.allocate<Type<WORLDS, R> >(); \
-            obj->setData(__VA_ARGS__); \
+            Type<WORLDS, R>* obj2 = memory.allocate<Type<WORLDS, R> >(); \
+            obj2->setData(__VA_ARGS__); \
             saveStat1(Type)\
-            if (!obj->isReasonable() || !addObject<V>(queue, obj)) { \
+            TransformTempl<WORLDS, V> *obj3 = addObject<V>(queue, obj2); \
+            obj = obj2;\
+            if (obj3 != obj2) { \
                 memory.restore(save); \
-                obj = NULL;\
+                obj = obj3;\
             }\
             saveStat2(Type)\
         }
@@ -4205,7 +4211,8 @@ public:
     if (obj == NULL) {\
         cout << "ERROR Null object " #Type " " #obj; \
         throw "Null object " #Type " " #obj; \
-    }
+    };\
+    obj->print(0);
 
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
@@ -4317,11 +4324,11 @@ public:
         }
     }
 
-    template<class T>bool addObject(Queue<TransformTempl<WORLDS, T> >* queue, TransformTempl<WORLDS, T> *obj) {
+    template<class T>TransformTempl<WORLDS, T>* addObject(Queue<TransformTempl<WORLDS, T> >* queue, TransformTempl<WORLDS, T> *obj) {
         obj->recalcAll();
-        long hash = set->addIfAbsent(obj);
-        if (!hash) {
-            return false;
+        TransformTempl<WORLDS, T>* obj2 = set->addIfAbsent<TransformTempl<WORLDS, T> >(obj);
+        if (obj2 != obj) {
+            return obj2;
         }
         #ifdef DEBUG
             if (!obj->verify()) {
@@ -4333,6 +4340,7 @@ public:
                 throw "error";
             }
         #endif
+
         queue->add(obj);
         //obj->print(0);
         /*cout << "hash " << obj->hash() << endl;
@@ -4341,10 +4349,12 @@ public:
             obj->print(world);
         }
         cout << endl;*/
-        if (hash == outputHash && *obj == output) {
+
+        if (set->lastHash == outputHash && *obj == output) {
             throw obj;
         }
-        return true;
+
+        return obj;
     }
 
     uint16_t getUsedColors() const {
@@ -4490,7 +4500,7 @@ public:
             if (img1_new) {
                 newObject(NotBackground, monoQueue, Mono<R>, img1);
                 newObject(BoundsImage, rectQueue, Rect, img1);
-                newObject(MostPopularColor, colQueue, Col, img1);
+                //newObject(MostPopularColor, colQueue, Col, img1);
                 newObject(MinColor, colQueue, Col, img1);
                 newObject(MaxColor, colQueue, Col, img1);
             }
@@ -4534,8 +4544,8 @@ public:
             if (mono_new) {
                 newObject(MonoToImage, imageQueue, Image<R>, mono);
                 newObject(BoundsMono, rectQueue, Rect, mono);
-                newObject(OriginalColor, colQueue, Col, mono);
-                newObject(BoundsWhite, rectQueue, Rect, mono);
+                //newObject(OriginalColor, colQueue, Col, mono);
+                //newObject(BoundsWhite, rectQueue, Rect, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -4600,7 +4610,7 @@ public:
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
-                newObject(CornerTL, posQueue, Pos, rect);
+                /*newObject(CornerTL, posQueue, Pos, rect);
                 newObject(CornerTR, posQueue, Pos, rect);
                 newObject(RectCenter, posQueue, Pos, rect);
                 newObject(CornerBL, posQueue, Pos, rect);
@@ -4610,7 +4620,7 @@ public:
                         newObject(DivideW, rectQueue, Rect, rect, nums[a], nums[b]);
                         newObject(DivideH, rectQueue, Rect, rect, nums[a], nums[b]);
                     }
-                }
+                }*/
             }
             /*forEach(Col, col, colQueue) {
                 if (rect_new || col_new) {
@@ -4682,6 +4692,9 @@ public:
 
     void printQueues() const {
         #ifdef DEBUG
+            for (std::map<std::string, Counter>::const_iterator it = statistics.begin(); it != statistics.end(); ++it) {
+                cout << it->first << "\t" << it->second.added << "\t" << it->second.all << endl;
+            }
             cout << "bool " << boolQueue->size << endl;
             cout << "num " << numQueue->size << endl;
             cout << "col " << colQueue->size << endl;
@@ -4689,9 +4702,6 @@ public:
             cout << "rect " << rectQueue->size << endl;
             cout << "mono " << monoQueue->size << endl;
             cout << "image " << imageQueue->size << endl;
-            for (std::map<std::string, Counter>::const_iterator it = statistics.begin(); it != statistics.end(); ++it) {
-                cout << it->first << "\t" << it->second.added << "\t" << it->second.all << endl;
-            }
         #endif
         memory.print();
     }
@@ -5000,14 +5010,14 @@ void testHash() {
         "0000000000001"
     };
     TransformTempl<1, Image<uint16_t> > * img = (TransformTempl<1, Image<uint16_t> >*) text2source(10, dataA);
-    cout << "img " << set.addIfAbsent(img) << " " << true << endl;
-    cout << "img " << set.addIfAbsent(img) << " " << false << endl;
+    cout << "img " << set.addIfAbsent<TransformTempl<1, Image<uint16_t> > >(img) << " " << true << endl;
+    cout << "img " << set.addIfAbsent<TransformTempl<1, Image<uint16_t> > >(img) << " " << false << endl;
 
     NotBackground<1, uint16_t> *mono = memory.allocate<NotBackground<1, uint16_t> >();
     mono->setData(img);
     mono->recalc(0);
-    cout << "mono " << set.addIfAbsent(mono) << " " << true << endl;
-    cout << "mono " << set.addIfAbsent(mono) << " " << false << endl;
+    cout << "mono " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(mono) << " " << true << endl;
+    cout << "mono " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(mono) << " " << false << endl;
 
     CycleDown<1, uint16_t> *down1 = memory.allocate<CycleDown<1, uint16_t> >();
     down1->setData(mono);
@@ -5023,14 +5033,14 @@ void testHash() {
     down2->setData(up2);
     down2->recalc(0);
 
-    cout << "down1 " << set.addIfAbsent(down1) << " " << true << endl;
-    cout << "up1 " << set.addIfAbsent(up1) << " " << false << endl;
-    cout << "down1 " << set.addIfAbsent(down1) << " " << false << endl;
-    cout << "up1 " << set.addIfAbsent(up1) << " " << false << endl;
-    cout << "up2 " << set.addIfAbsent(up2) << " " << true << endl;
-    cout << "down2 " << set.addIfAbsent(down2) << " " << false << endl;
-    cout << "up2 " << set.addIfAbsent(up2) << " " << false << endl;
-    cout << "down2 " << set.addIfAbsent(down2) << " " << false << endl;
+    cout << "down1 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(down1) << " " << true << endl;
+    cout << "up1 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(up1) << " " << false << endl;
+    cout << "down1 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(down1) << " " << false << endl;
+    cout << "up1 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(up1) << " " << false << endl;
+    cout << "up2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(up2) << " " << true << endl;
+    cout << "down2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(down2) << " " << false << endl;
+    cout << "up2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(up2) << " " << false << endl;
+    cout << "down2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(down2) << " " << false << endl;
     #ifdef DEBUG
         cout << "count " << set.getCount() << endl;
     #endif
@@ -5062,19 +5072,19 @@ int main() {
     try {
         clock_t begin = clock();
 
-        testTask("253bf280"); //joins - works
-        testTask("0520fde7"); //divideW, Xor - works
+        //testTask("253bf280"); //joins - works
+        //testTask("0520fde7"); //divideW, Xor - works
         //testTask("06df4c85");
-        testTask("1cf80156"); //works
-        testTask("00d62c1b"); //flood
+        //testTask("1cf80156"); //works
+        //testTask("00d62c1b"); //flood
         //testTask("1f85a75f");
         //test2();
         //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
         #ifdef DEBUG
