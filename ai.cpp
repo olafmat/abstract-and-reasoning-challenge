@@ -40,7 +40,7 @@ class MemPool {
     MemState state;
 
 public:
-    MemPool(size_t size) {
+    MemPool(const size_t size) {
         pool = new uint8_t[size];
         #ifdef DEBUG
             memset(pool, 0xCD, size);
@@ -49,7 +49,7 @@ public:
         this->clear();
     }
 
-    void* allocate(size_t size) {
+    void* allocate(const size_t size) {
         uint8_t* res = pool + state.cur;
         state.cur += size;
         if (state.cur <= allocated) {
@@ -66,7 +66,7 @@ public:
         throw "Out of memory";
     }
 
-    template<typename T> T* allocate(size_t size) {
+    template<typename T> T* allocate(const size_t size) {
         try {
             #ifdef DEBUG
                 if (size) {
@@ -157,7 +157,7 @@ template<class T> class HashSet {
         uint64_t count;
     #endif
 public:
-    HashSet(int bits = 20) {
+    HashSet(const int bits = 20) {
         this-> bits = bits;
         length = 1 << bits;
         mask = length - 1;
@@ -397,12 +397,12 @@ template<typename R> inline R bitmask(int width) {
     return width < 64 ? (R)((((uint64_t) 1) << width) - 1) : ((R)0) - 1;
 }
 
-template<typename R> R* andMask(R* res, const R* a, const R* b, int height) {
+template<typename R> R* andMask(R* res, const R* a, const R* b, const int height) {
     R* bres = res;
     const R* ba = a;
     const R* bb = b;
 
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         *bres = *ba & *bb;
         bres++;
         ba++;
@@ -412,12 +412,12 @@ template<typename R> R* andMask(R* res, const R* a, const R* b, int height) {
     return res;
 };
 
-template<typename R> R* andNotMask(R* res, const R* a, const R* b, int height) {
+template<typename R> R* andNotMask(R* res, const R* a, const R* b, const int height) {
     R* bres = res;
     const R* ba = a;
     const R* bb = b;
 
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         *bres = *ba &~ *bb;
         bres++;
         ba++;
@@ -427,12 +427,12 @@ template<typename R> R* andNotMask(R* res, const R* a, const R* b, int height) {
     return res;
 };
 
-template<typename R> R* orMask(R* res, const R* a, const R* b, int height) {
+template<typename R> R* orMask(R* res, const R* a, const R* b, const int height) {
     R* bres = res;
     const R* ba = a;
     const R* bb = b;
 
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         *bres = *ba | *bb;
         bres++;
         ba++;
@@ -442,12 +442,12 @@ template<typename R> R* orMask(R* res, const R* a, const R* b, int height) {
     return res;
 };
 
-template<typename R> R* xorMask(R* res, const R* a, const R* b, int height) {
+template<typename R> R* xorMask(R* res, const R* a, const R* b, const int height) {
     R* bres = res;
     const R* ba = a;
     const R* bb = b;
 
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         *bres = *ba ^ *bb;
         bres++;
         ba++;
@@ -457,35 +457,35 @@ template<typename R> R* xorMask(R* res, const R* a, const R* b, int height) {
     return res;
 };
 
-template<typename R> R* notMask(R* res, const R* a, int width, int height) {
+template<typename R> R* notMask(R* res, const R* a, const int width, const int height) {
     const R mask = bitmask<R>(width);
-    for(int i = 0; i < height; i ++) {
+    for (int i = 0; i < height; i ++) {
         res[i] = a[i] ^ mask;
     }
     return res;
 };
 
-template<typename R> void resetInPlace(R* res, const R* b, int height) {
+template<typename R> void resetInPlace(R* res, const R* b, const int height) {
     if (!b) {
         return;
     }
     R* bres = res;
     const R* bb = b;
 
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         *bres &=~ *bb;
         bres++;
         bb++;
     }
 };
 
-template<typename R> R* overlayMask(R* res, const R* a, const R* background, const R* img, int height) {
+template<typename R> R* overlayMask(R* res, const R* a, const R* background, const R* img, const int height) {
     R* bres = res;
     const R* ba = a;
     const R* bbackground = background;
     const R* bimg = img;
 
-    for(int i = 0; i < height; i++) {
+    for (int i = 0; i < height; i++) {
         *bres = (*ba & *bbackground) | *bimg;
         bres++;
         ba++;
@@ -496,7 +496,7 @@ template<typename R> R* overlayMask(R* res, const R* a, const R* background, con
     return res;
 };
 
-template<typename R> R* cloneMask(const R* src, int height) {
+template<typename R> R* cloneMask(const R* src, const int height) {
     if (!src) {
         return NULL;
     }
@@ -510,7 +510,7 @@ template<typename R> const R* zeroMask() {
     return zeros;
 };
 
-template<typename R> R* nullifyIfEmpty(R* map, int height, MemState memState) {
+template<typename R> R* nullifyIfEmpty(R* map, const int height, const MemState memState) {
     static const R zeros[MAX_SIZE] = {0};
     if (memcmp(map, zeros, height * sizeof(R)) == 0) {
         memory.restore(memState);
@@ -523,7 +523,7 @@ template<typename R> R inline rangeMask(int x1, int x2) {
     return (R)((x2 < 64 ? (((uint64_t) 1) << x2) : (uint64_t)0) - (((uint64_t) 1) << x1));
 };
 
-template<typename R> R* copyRect(const R* a, const R* b, const Rect where, int height) {
+template<typename R> R* copyRect(const R* a, const R* b, const Rect where, const int height) {
     if (a == NULL) {
         if (b == NULL) {
             return NULL;
@@ -535,22 +535,26 @@ template<typename R> R* copyRect(const R* a, const R* b, const Rect where, int h
     }
 
     R* res = memory.allocate<R>(height);
-    const R mask = rangeMask<R>(where.x1, where.x2);
-    const R nmask = ~mask;
+    if (where.isEmpty()) {
+        memcpy(res, a, height * sizeof(R));
+    } else {
+        const R mask = rangeMask<R>(where.x1, where.x2);
+        const R nmask = ~mask;
 
-    if (where.y1 > 0) {
-        memcpy(res, a, where.y1 * sizeof(R));
-    }
-    for (int y = where.y1; y < where.y2; y++) {
-        res[y] = (a[y] & nmask) | (b[y] & mask);
-    }
-    if (where.y2 < height) {
-        memcpy(res + where.y2, a + where.y2, (height - where.y2) * sizeof(R));
+        if (where.y1 > 0) {
+            memcpy(res, a, where.y1 * sizeof(R));
+        }
+        for (int y = where.y1; y < where.y2; y++) {
+            res[y] = (a[y] & nmask) | (b[y] & mask);
+        }
+        if (where.y2 < height) {
+            memcpy(res + where.y2, a + where.y2, (height - where.y2) * sizeof(R));
+        }
     }
     return res;
 };
 
-template<typename R> void localFilter(R* res, const R* a, int width, int height, R (* kernel)(R prev, R cur, R next)) {
+template<typename R> void localFilter(R* res, const R* a, const int width, const int height, R (* kernel)(R prev, R cur, R next)) {
     const R mask = bitmask<R>(width);
     R prev = 0;
     R next = a[0];
@@ -563,7 +567,7 @@ template<typename R> void localFilter(R* res, const R* a, int width, int height,
     }
 };
 
-template<typename R> void localFilter2(R* res, const R* a, int width, int height, R (* kernel)(R prev, R cur, R next)) {
+template<typename R> void localFilter2(R* res, const R* a, const int width, const int height, R (* kernel)(R prev, R cur, R next)) {
     R prev = 0;
     R next = a[0];
     int height1 = height - 1;
@@ -960,7 +964,7 @@ public:
         return true;
     }
 
-    virtual void recalc(int world)=0;
+    virtual void recalc(const int world)=0;
 
     virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated)=0;
 
@@ -1069,7 +1073,7 @@ public:
         }
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
     }
 
     virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
@@ -1181,7 +1185,7 @@ public:
         return this->s1 != this->s2 && isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R> &c1 = this->s1->r[world];
         const Image<R> &c2 = this->s2->r[world];
         const num_t width = c1.width;
@@ -1278,7 +1282,7 @@ public:
         return isSameSize<WORLDS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
         const col_t col = ensureCol(this->s3->r[world]);
@@ -1311,7 +1315,7 @@ public:
         return isSameSize<WORLDS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
         const col_t col =  ensureCol(c2.color);
@@ -1345,7 +1349,7 @@ public:
 
         for (int world = 0; world < WORLDS; world++) {
             const Image<R>& c2 = this->s2->r[world];
-            Rect c1Rect = this->s1->r[world].getRect();
+            const Rect c1Rect = this->s1->r[world].getRect();
             const Rect c3 = intersection(intersection(this->s3->r[world], c1Rect), c2.getRect());
             if (!c3.isEmpty() && !(c3 == c1Rect)) {
                 return true;
@@ -1354,7 +1358,7 @@ public:
         return false;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R>& c1 = this->s1->r[world];
         const int height = c1.height;
         const Image<R>& c2 = this->s2->r[world];
@@ -1394,7 +1398,7 @@ public:
         return false;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R>& c1 = this->s1->r[world];
         const col_t c2 = this->s2->r[world];
         Mono<R> &res = this->r[world];
@@ -1462,7 +1466,7 @@ public:
         return false;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R>& c1 = this->s1->r[world];
         const col_t c2 = ensureCol(this->s2->r[world]);
         const col_t c3 = ensureCol(this->s3->r[world]);
@@ -1504,7 +1508,7 @@ public:
 
 template<int WORLDS, typename R> class NotBackground: public Transform1<WORLDS, Mono<R>, Image<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R>& c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -1610,7 +1614,7 @@ public:
         return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
         const col_t col1 = c1.color;
@@ -1645,7 +1649,7 @@ public:
         return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
         const col_t col1 = c1.color;
@@ -1680,7 +1684,7 @@ public:
         return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
         const col_t col1 = c1.color;
@@ -1711,7 +1715,7 @@ public:
         return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Mono<R> &c2 = this->s2->r[world];
         const col_t col1 = c1.color;
@@ -1746,7 +1750,7 @@ public:
         return !dynamic_cast<Negative*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R>& c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -1774,7 +1778,7 @@ template<int WORLDS, typename R> class Dilation: public Transform1<WORLDS, Mono<
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter(this->s1->r[world], kernel);
     }
 
@@ -1794,7 +1798,7 @@ template<int WORLDS, typename R> class Dilation2: public Transform1<WORLDS, Mono
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter(this->s1->r[world], kernel);
     }
 
@@ -1813,7 +1817,7 @@ template<int WORLDS, typename R> class Erosion: public Transform1<WORLDS, Mono<R
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -1831,7 +1835,7 @@ public:
 #define R2(n)     n,     n + 2*64,     n + 1*64,     n + 3*64 
 #define R4(n) R2(n), R2(n + 2*16), R2(n + 1*16), R2(n + 3*16) 
 #define R6(n) R4(n), R4(n + 2*4 ), R4(n + 1*4 ), R4(n + 3*4 ) 
-template<typename R> R reverseBits(R x, int width) {
+template<typename R> R reverseBits(R x, const int width) {
     static const unsigned int lookupTable[256] = { R6(0), R6(2), R6(1), R6(3) };
     if (width <= 8) {
         return lookupTable[x] >> (8 - width);
@@ -1862,7 +1866,7 @@ public:
             !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -1897,7 +1901,7 @@ public:
             !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -1931,7 +1935,7 @@ public:
             !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -1974,7 +1978,7 @@ public:
             !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2014,7 +2018,7 @@ public:
             !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2048,7 +2052,7 @@ public:
             !dynamic_cast<CycleUp<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2078,7 +2082,7 @@ public:
             !dynamic_cast<CycleDown<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2112,7 +2116,7 @@ public:
             !dynamic_cast<CycleRight<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2147,7 +2151,7 @@ public:
             !dynamic_cast<CycleLeft<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2176,7 +2180,7 @@ public:
 
 template<int WORLDS, typename R> class MoveDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2200,7 +2204,7 @@ public:
 
 template<int WORLDS, typename R> class MoveUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2224,7 +2228,7 @@ public:
 
 template<int WORLDS, typename R> class MoveLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R>& c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2249,7 +2253,7 @@ public:
 
 template<int WORLDS, typename R> class MoveRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R>& c1 = this->s1->r[world];
         const int width = c1.width;
         const int height = c1.height;
@@ -2284,7 +2288,7 @@ public:
             !dynamic_cast<MoveDown<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2317,7 +2321,7 @@ public:
             !dynamic_cast<MoveDownEnlarge<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R>& c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2342,7 +2346,7 @@ public:
 
 template<int WORLDS, typename R> class LineDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2368,7 +2372,7 @@ public:
 
 template<int WORLDS, typename R> class LineRightDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
@@ -2410,7 +2414,7 @@ public:
             !dynamic_cast<IsolatedHV<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2436,7 +2440,7 @@ public:
             !dynamic_cast<IsolatedHV<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2456,7 +2460,7 @@ public:
             !dynamic_cast<BaloonsUp<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int width = c1.width;
         const int height = c1.height;
@@ -2514,7 +2518,7 @@ template<int WORLDS, typename R> class FindSquare3x3: public Find3x3<WORLDS, R> 
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2534,7 +2538,7 @@ template<int WORLDS, typename R> class FindEmptySquare3x3: public Transform1<WOR
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2553,7 +2557,7 @@ template<int WORLDS, typename R> class FindDiamond3x3: public Find3x3<WORLDS, R>
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2572,7 +2576,7 @@ template<int WORLDS, typename R> class FindCross3x3: public Find3x3<WORLDS, R> {
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2592,7 +2596,7 @@ template<int WORLDS, typename R> class FindSkew3x3: public Find3x3<WORLDS, R> {
     }
 
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].localFilter2(this->s1->r[world], kernel);
     }
 
@@ -2607,7 +2611,7 @@ public:
 
 template<int WORLDS, typename R> class CompleteSquare2x2: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int width = c1.width;
         const int height = c1.height;
@@ -2688,8 +2692,8 @@ template<typename R> Rect getWhiteRect(const R* bitmap, num_t height) {
 
 template<int WORLDS, typename R> class BoundsWhite: public Transform1<WORLDS, Rect, Mono<R> > {
 public:
-    virtual void recalc(int world) {
-        Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
         this->r[world] = getWhiteRect<R>(c1.bitmap, c1.height);
     }
 
@@ -2709,10 +2713,10 @@ public:
             !dynamic_cast<TrimBlack<WORLDS, R>*>(this->s1);
     }
 
-    virtual void recalc(int world) {
-        Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
         const R* c1Bitmap = c1.bitmap;
-        Rect rect = getWhiteRect<R>(c1Bitmap, c1.height);
+        const Rect rect = getWhiteRect<R>(c1Bitmap, c1.height);
         if (rect.isEmpty()) {
             this->r[world].prepareEmpty(0, 0, c1.color);
             return;
@@ -2752,7 +2756,7 @@ public:
         return false;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Rect c1 = this->s1->r[world];
         const col_t c2 = ensureCol(this->s2->r[world]);
         const int width = c1.width();
@@ -2790,7 +2794,7 @@ public:
         return false;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int width = c1.width;
         const int height = c1.height;
@@ -2827,7 +2831,7 @@ public:
 
 template<int WORLDS, typename R> class BoundsImage: public Transform1<WORLDS, Rect, Image<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world] = this->s1->r[world].getRect();
     }
 
@@ -2842,7 +2846,7 @@ public:
 
 template<int WORLDS, typename R> class BoundsMono: public Transform1<WORLDS, Rect, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world] = this->s1->r[world].getRect();
     }
 
@@ -2857,7 +2861,7 @@ public:
 
 template<int WORLDS, typename R> class OriginalColor: public Transform1<WORLDS, Col, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].v = this->s1->r[world].color;
     }
 
@@ -2872,7 +2876,7 @@ public:
 
 template<int WORLDS, typename R> class RectWidth: public Transform1<WORLDS, Num, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].v = this->s1->r[world].width();
     }
 
@@ -2887,7 +2891,7 @@ public:
 
 template<int WORLDS, typename R> class RectHeight: public Transform1<WORLDS, Num, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].v = this->s1->r[world].height();
     }
 
@@ -2902,7 +2906,7 @@ public:
 
 template<int WORLDS, typename R> class CornerTL: public Transform1<WORLDS, Pos, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].x = this->s1->r[world].x1;
         this->r[world].y = this->s1->r[world].y1;
     }
@@ -2918,7 +2922,7 @@ public:
 
 template<int WORLDS, typename R> class CornerTR: public Transform1<WORLDS, Pos, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].x = this->s1->r[world].x2 - 1;
         this->r[world].y = this->s1->r[world].y1;
     }
@@ -2934,7 +2938,7 @@ public:
 
 template<int WORLDS, typename R> class CornerBL: public Transform1<WORLDS, Pos, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].x = this->s1->r[world].x1;
         this->r[world].y = this->s1->r[world].y2 - 1;
     }
@@ -2950,7 +2954,7 @@ public:
 
 template<int WORLDS, typename R> class CornerBR: public Transform1<WORLDS, Pos, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].x = this->s1->r[world].x2 - 1;
         this->r[world].y = this->s1->r[world].y2 - 1;
     }
@@ -2966,7 +2970,7 @@ public:
 
 template<int WORLDS, typename R> class RectCenter: public Transform1<WORLDS, Pos, Rect> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Rect rect = this->s1->r[world];
         this->r[world].x = (rect.x1 + rect.x2) >> 1;
         this->r[world].y = (rect.y1 + rect.y2) >> 1;
@@ -2983,7 +2987,7 @@ public:
 
 template<int WORLDS, typename R> class Minus: public Transform2<WORLDS, Num, Num, Num> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].v = this->s1->r[world].v - this->s2->r[world].v;
     }
 
@@ -3000,8 +3004,8 @@ template<int WORLDS, typename R> class DivideBase: public Transform3<WORLDS, Num
 public:
     virtual bool isReasonable() const {
         for (int world = 0; world < WORLDS; world++) {
-            num_t a = this->s2->r[world].v;
-            num_t b = this->s3->r[world].v;
+            const num_t a = this->s2->r[world].v;
+            const num_t b = this->s3->r[world].v;
             if (a <= 0 || b < 0 || b >= a) {
                 return false;
             }
@@ -3014,9 +3018,9 @@ template<int WORLDS, typename R> class DivideW: public Transform3<WORLDS, Rect, 
 public:
     virtual bool isReasonable() const {
         for (int world = 0; world < WORLDS; world++) {
-            num_t width = this->s1->r[world].width();
-            num_t a = this->s2->r[world].v;
-            num_t b = this->s3->r[world].v;
+            const num_t width = this->s1->r[world].width();
+            const num_t a = this->s2->r[world].v;
+            const num_t b = this->s3->r[world].v;
             if (a <= 0 || b < 0 || b >= a || a + a >= width + 1 || (width % a != 0 && (width - 1) % a != 0 && (width + 1) % a != 0)) {
                 return false;
             }
@@ -3024,33 +3028,34 @@ public:
         return true;
     }
 
-    virtual void recalc(int world) {
-        Rect rect = this->s1->r[world];
-        num_t a = this->s2->r[world].v;
-        num_t b = this->s3->r[world].v;
+    virtual void recalc(const int world) {
+        const Rect rect = this->s1->r[world];
+        const num_t a = this->s2->r[world].v;
+        const num_t b = this->s3->r[world].v;
+        Rect &res = this->r[world];
         if (a <= 0 || b < 0 || b >= a) {
-            this->r[world] = rect;
+            res = rect;
         } else {
-            num_t width = rect.width();
-            num_t rem = width % a;
+            const num_t width = rect.width();
+            const num_t rem = width % a;
             if (rem == a - 1) {
-                num_t div = (width + 1) / a;
-                this->r[world].x1 = rect.x1 + div * b;
-                this->r[world].y1 = rect.y1;
-                this->r[world].x2 = rect.x1 + div * (b + 1) - (div > 0);
-                this->r[world].y2 = rect.y2;
+                const num_t div = (width + 1) / a;
+                res.x1 = rect.x1 + div * b;
+                res.y1 = rect.y1;
+                res.x2 = rect.x1 + div * (b + 1) - (div > 0);
+                res.y2 = rect.y2;
             } else if (rem == 1) {
-                num_t div = (width - 1) / a;
-                this->r[world].x1 = rect.x1 + div * b + (div > 0);
-                this->r[world].y1 = rect.y1;
-                this->r[world].x2 = rect.x1 + div * (b + 1);
-                this->r[world].y2 = rect.y2;
+                const num_t div = (width - 1) / a;
+                res.x1 = rect.x1 + div * b + (div > 0);
+                res.y1 = rect.y1;
+                res.x2 = rect.x1 + div * (b + 1);
+                res.y2 = rect.y2;
             } else {
-                num_t div = width / a;
-                this->r[world].x1 = rect.x1 + div * b;
-                this->r[world].y1 = rect.y1;
-                this->r[world].x2 = rect.x1 + div * (b + 1);
-                this->r[world].y2 = rect.y2;
+                const num_t div = width / a;
+                res.x1 = rect.x1 + div * b;
+                res.y1 = rect.y1;
+                res.x2 = rect.x1 + div * (b + 1);
+                res.y2 = rect.y2;
             }
         }
     }
@@ -3068,9 +3073,9 @@ template<int WORLDS, typename R> class DivideH: public Transform3<WORLDS, Rect, 
 public:
     virtual bool isReasonable() const {
         for (int world = 0; world < WORLDS; world++) {
-            num_t height = this->s1->r[world].height();
-            num_t a = this->s2->r[world].v;
-            num_t b = this->s3->r[world].v;
+            const num_t height = this->s1->r[world].height();
+            const num_t a = this->s2->r[world].v;
+            const num_t b = this->s3->r[world].v;
             if (a <= 0 || b < 0 || b >= a || a + a >= height + 1 || (height % a != 0 && (height - 1) % a != 0 && (height + 1) % a != 0)) {
                 return false;
             }
@@ -3078,33 +3083,34 @@ public:
         return true;
     }
 
-    virtual void recalc(int world) {
-        Rect rect = this->s1->r[world];
-        num_t a = this->s2->r[world].v;
-        num_t b = this->s3->r[world].v;
+    virtual void recalc(const int world) {
+        const Rect rect = this->s1->r[world];
+        const num_t a = this->s2->r[world].v;
+        const num_t b = this->s3->r[world].v;
+        Rect &res = this->r[world];
         if (a <= 0 || b < 0 || b >= a) {
-            this->r[world] = rect;
+            res = rect;
         } else {
-            num_t height = rect.height();
-            num_t rem = height % a;
+            const num_t height = rect.height();
+            const num_t rem = height % a;
             if (rem == a - 1) {
-                num_t div = (height + 1) / a;
-                this->r[world].x1 = rect.x1;
-                this->r[world].y1 = rect.y1 + div * b;
-                this->r[world].x2 = rect.x2;
-                this->r[world].y2 = rect.y1 + div * (b + 1) - (div > 0);
+                const num_t div = (height + 1) / a;
+                res.x1 = rect.x1;
+                res.y1 = rect.y1 + div * b;
+                res.x2 = rect.x2;
+                res.y2 = rect.y1 + div * (b + 1) - (div > 0);
             } else if (rem == 1) {
-                num_t div = (height - 1) / a;
-                this->r[world].x1 = rect.x1;
-                this->r[world].y1 = rect.y1 + div * b + (div > 0);
-                this->r[world].x2 = rect.x2;
-                this->r[world].y2 = rect.y1 + div * (b + 1);
+                const num_t div = (height - 1) / a;
+                res.x1 = rect.x1;
+                res.y1 = rect.y1 + div * b + (div > 0);
+                res.x2 = rect.x2;
+                res.y2 = rect.y1 + div * (b + 1);
             } else {
-                num_t div = height / a;
-                this->r[world].x1 = rect.x1;
-                this->r[world].y1 = rect.y1 + div * b;
-                this->r[world].x2 = rect.x2;
-                this->r[world].y2 = rect.y1 + div * (b + 1);
+                const num_t div = height / a;
+                res.x1 = rect.x1;
+                res.y1 = rect.y1 + div * b;
+                res.x2 = rect.x2;
+                res.y2 = rect.y1 + div * (b + 1);
             }
         }
     }
@@ -3129,7 +3135,7 @@ public:
         return true;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         this->r[world].x = this->s1->r[world].v;
         this->r[world].y = this->s2->r[world].v;
     }
@@ -3145,12 +3151,12 @@ public:
 
 template<int WORLDS, typename R> class RectPosPos: public Transform2<WORLDS, Rect, Pos, Pos> {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         Rect &res = this->r[world];
-        num_t x1 = this->s1->r[world].x;
-        num_t y1 = this->s1->r[world].y;
-        num_t x2 = this->s2->r[world].x;
-        num_t y2 = this->s2->r[world].y;
+        const num_t x1 = this->s1->r[world].x;
+        const num_t y1 = this->s1->r[world].y;
+        const num_t x2 = this->s2->r[world].x;
+        const num_t y2 = this->s2->r[world].y;
         res.x1 = min(x1, x2);
         res.y1 = min(y1, y2);
         res.x2 = max(x1, x2) + 1;
@@ -3168,7 +3174,7 @@ public:
 
 template<int WORLDS, typename R> class MinColor: public Transform1<WORLDS, Col, Image<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
         forColors(img) {
             if (!currentColor) {
@@ -3195,7 +3201,7 @@ public:
 
 template<int WORLDS, typename R> class MaxColor: public Transform1<WORLDS, Col, Image<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
         col_t col = 0;
         forColors(img) {
@@ -3223,7 +3229,7 @@ public:
 
 template<int WORLDS, typename R> class MostPopularColor: public Transform1<WORLDS, Col, Image<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
         int maxCount = 0;
         col_t col = 0;
@@ -3258,7 +3264,7 @@ public:
 
 template<int WORLDS, typename R> class JoinHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -3293,7 +3299,7 @@ public:
 
 template<int WORLDS, typename R> class JoinVertical: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -3338,7 +3344,7 @@ public:
         return true;
     }
 
-    virtual void recalc(int world) {
+    virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Pos c2 = this->s2->r[world];
         const int height = c1.height;
@@ -3441,9 +3447,9 @@ public:
         return true;
     }
 
-    virtual void recalc(int world) {
-        Mono<R> &c1 = this->s1->r[world];
-        Rect &c2 = this->s2->r[world];
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Rect &c2 = this->s2->r[world];
         const Rect rect = intersection(c1.getRect(), c2);
 
         const int width = rect.width();
@@ -3472,7 +3478,7 @@ public:
 
 
 
-template<typename R> Image<R>* text2image(int width, int height, const std::string arr[]) {
+template<typename R> Image<R>* text2image(int width, const int height, const std::string arr[]) {
     bool present[COLORS] = {false};
     for (int y = 0; y < height; y++) {
         const std::string row = arr[y];
@@ -3544,7 +3550,7 @@ uint64_t rand15() {
     return rand() & 32767;
 }
 
-template<typename R> R* randomBitmap(int width, int height) {
+template<typename R> R* randomBitmap(int width, const int height) {
     R* bitmap = memory.allocate<R>(height);
     const R mask = bitmask<R>(width);
     for (int y = 0; y < height; y++) {
@@ -3554,7 +3560,7 @@ template<typename R> R* randomBitmap(int width, int height) {
     return bitmap;
 }
 
-template<int WORLDS, typename R> Image<R>* randomImage(int width, int height) {
+template<int WORLDS, typename R> Image<R>* randomImage(int width, const int height) {
     Image<R> *img = memory.allocate<Image<R> >(WORLDS);
 
     for (int world = 0; world < WORLDS; world++) {
@@ -3599,12 +3605,12 @@ template<int WORLDS> Num* randomNum() {
 template<int WORLDS> Col* randomColor() {
     Col * col = memory.allocate<Col>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
-        col[world].v = rand() % COLORS;
+        col[world].v = rand() % (COLORS + 1) - 1;
     }
     return col;
 }
 
-template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
+template<int WORLDS, typename R> Mono<R>* randomMono(int width, const int height) {
     Mono<R> * mono = memory.allocate<Mono<R> >(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         col_t col = rand() % (COLORS + 1) - 1;
@@ -3625,7 +3631,7 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, int height) {
     return mono;
 }
 
-template<int WORLDS> Pos* randomPos(int width, int height) {
+template<int WORLDS> Pos* randomPos(int width, const int height) {
     Pos *pos = memory.allocate<Pos>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         pos[world].x = rand() % width;
@@ -3634,7 +3640,7 @@ template<int WORLDS> Pos* randomPos(int width, int height) {
     return pos;
 }
 
-template<int WORLDS> Rect* randomRect(int width, int height) {
+template<int WORLDS> Rect* randomRect(int width, const int height) {
     Rect *r = memory.allocate<Rect>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         r[world].x1 = rand() % width;
@@ -3661,7 +3667,7 @@ template<int WORLDS, typename R> struct TestData {
     TransformTempl<WORLDS, Rect>* r2;
 };
 
-template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<WORLDS, R> &data), int width, int height) {
+template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<WORLDS, R> &data), const int width, const int height) {
     cout << descr << endl;
 
     TestData<WORLDS, R> d;
@@ -3731,7 +3737,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
     return true;
 }
 
-template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t> &data), int width, int height) {
+template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t> &data), const int width, const int height) {
     cout << descr << endl;
 
     TestData<1, uint16_t> d;
@@ -3830,7 +3836,7 @@ template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t
         oper->verify(); \
     }
 
-template<int WORLDS, typename R> void testAll(int width, int height) {
+template<int WORLDS, typename R> void testAll(int width, const int height) {
     cout << endl << endl << "Tests for " << width << "x" << height << " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
     TEST(OverlayImage)
     TEST(OverlayMono)
@@ -4137,7 +4143,7 @@ public:
 
 class Task {
 public:
-    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)3600) {
+    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)20) {
         return false;
     }
 
@@ -4194,6 +4200,13 @@ public:
             }\
             saveStat2(Type)\
         }
+#define newObject3(obj, Type, queue, V, ...) \
+    newObject2(obj, Type, queue, V, __VA_ARGS__);\
+    if (obj == NULL) {\
+        cout << "ERROR Null object " #Type " " #obj; \
+        throw "Null object " #Type " " #obj; \
+    }
+
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
 public:
@@ -4363,11 +4376,11 @@ public:
             nums[n] = addConstant<Num, num_t>(numQueue, n);
         }
 
-        newObject2(bounds, BoundsImage, rectQueue, Rect, input);
-        newObject2(width, RectWidth, numQueue, Num, bounds);
-        newObject2(width1, Minus, numQueue, Num, width, nums[1]);
-        newObject2(height, RectHeight, numQueue, Num, bounds);
-        newObject2(height1, Minus, numQueue, Num, height, nums[1]);
+        newObject3(bounds, BoundsImage, rectQueue, Rect, input);
+        newObject3(width, RectWidth, numQueue, Num, bounds);
+        newObject3(width1, Minus, numQueue, Num, width, nums[1]);
+        newObject3(height, RectHeight, numQueue, Num, bounds);
+        newObject3(height1, Minus, numQueue, Num, height, nums[1]);
 
         addConstant<Bool, bool>(boolQueue, false);
         addConstant<Bool, bool>(boolQueue, true);
@@ -4379,21 +4392,21 @@ public:
             }
         }
 
-        newObject2(pos0_0, PosXY, posQueue, Pos, nums[0], nums[0]);
-        //newObject2(posW_H, PosXY, posQueue, Pos, width, height);
-        newObject2(posW1_H1, PosXY, posQueue, Pos, width1, height1);
-        //newObject2(posW_0, PosXY, posQueue, Pos, width, nums[0]);
-        //newObject2(pos0_H, PosXY, posQueue, Pos, nums[0], height);
-        //newObject2(pos1_0, PosXY, posQueue, Pos, nums[1], nums[0]);
-        newObject2(posW1_0, PosXY, posQueue, Pos, width1, nums[0]);
-        //newObject2(posW_1, PosXY, posQueue, Pos, width, nums[1]);
-        //newObject2(posW1_1, PosXY, posQueue, Pos, width1, nums[1]);
-        //newObject2(posW_H1, PosXY, posQueue, Pos, width, height1);
-        //newObject2(posW1_H, PosXY, posQueue, Pos, width1, height);
-        //newObject2(pos1_H, PosXY, posQueue, Pos, nums[1], height);
-        //newObject2(pos1_H1, PosXY, posQueue, Pos, nums[1], height1);
-        newObject2(pos0_H1, PosXY, posQueue, Pos, nums[0], height1);
-        //newObject(pos0_1, PosXY, posQueue, Pos, nums[0], nums[1]);
+        newObject3(pos0_0, PosXY, posQueue, Pos, nums[0], nums[0]);
+        //newObject3(posW_H, PosXY, posQueue, Pos, width, height);
+        newObject3(posW1_H1, PosXY, posQueue, Pos, width1, height1);
+        //newObject3(posW_0, PosXY, posQueue, Pos, width, nums[0]);
+        //newObject3(pos0_H, PosXY, posQueue, Pos, nums[0], height);
+        //newObject3(pos1_0, PosXY, posQueue, Pos, nums[1], nums[0]);
+        newObject3(posW1_0, PosXY, posQueue, Pos, width1, nums[0]);
+        //newObject3(posW_1, PosXY, posQueue, Pos, width, nums[1]);
+        //newObject3(posW1_1, PosXY, posQueue, Pos, width1, nums[1]);
+        //newObject3(posW_H1, PosXY, posQueue, Pos, width, height1);
+        //newObject3(posW1_H, PosXY, posQueue, Pos, width1, height);
+        //newObject3(pos1_H, PosXY, posQueue, Pos, nums[1], height);
+        //newObject3(pos1_H1, PosXY, posQueue, Pos, nums[1], height1);
+        newObject3(pos0_H1, PosXY, posQueue, Pos, nums[0], height1);
+        //newObjec3(pos0_1, PosXY, posQueue, Pos, nums[0], nums[1]);
 
         newObject(RectPosPos, rectQueue, Rect, pos0_0, posW1_0);
         newObject(RectPosPos, rectQueue, Rect, posW1_0, posW1_H1);
@@ -4477,6 +4490,7 @@ public:
             if (img1_new) {
                 newObject(NotBackground, monoQueue, Mono<R>, img1);
                 newObject(BoundsImage, rectQueue, Rect, img1);
+                newObject(MostPopularColor, colQueue, Col, img1);
                 newObject(MinColor, colQueue, Col, img1);
                 newObject(MaxColor, colQueue, Col, img1);
             }
@@ -4484,14 +4498,13 @@ public:
             forEach(Image<R>, img2, imageQueue) {
                 bool img12_new = img1_new || img2_new;
                 if (img12_new) {
-                    //newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
+                    newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
                 }
-                /*forEach(Rect, rect, rectQueue) {
+
+                /* za dużo
+                forEach(Rect, rect, rectQueue) {
                     if (img12_new || rect_new) {
-                        img1->print(0);
-                        img2->print(0);
-                        rect->print(0);
-                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect); //TODO
+                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
                     }
                 }*/
             }
@@ -4599,11 +4612,11 @@ public:
                     }
                 }
             }
-            forEach(Col, col, colQueue) {
+            /*forEach(Col, col, colQueue) {
                 if (rect_new || col_new) {
                     newObject(ConstImage, imageQueue, Image<R>, rect, col);
                 }
-            }
+            }*/
         }
         forEach(Num, num1, numQueue) {
             forEach(Num, num2, numQueue) {
@@ -4617,7 +4630,7 @@ public:
         printQueues();
     }
 
-    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)3600) {
+    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)20) {
         try {
             end = clock() + maxTime;
             cout << "max time = " << maxTime / CLOCKS_PER_SEC << " " << end << endl;
@@ -4956,13 +4969,13 @@ void testTask(std::string id) {
 }
 
 void testOperations() {
-    /*testAll<2, uint8_t>(5, 11);
+    testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
     testAll<3, uint8_t>(8, 8);
     testAll<3, uint16_t>(10, 11);
     testAll<3, uint16_t>(11, 10);
     testAll<3, uint16_t>(16, 16);
-    testAll<3, uint32_t>(25, 11);*/
+    testAll<3, uint32_t>(25, 11);
     testAll<3, uint32_t>(11, 25);
     testAll<3, uint32_t>(32, 3);
 
@@ -5049,19 +5062,19 @@ int main() {
     try {
         clock_t begin = clock();
 
-        //testTask("00d62c1b"); //flood
-        //testTask("253bf280"); //joins - works
-        //testTask("0520fde7"); //divideW, Xor - works
+        testTask("253bf280"); //joins - works
+        testTask("0520fde7"); //divideW, Xor - works
         //testTask("06df4c85");
-        //testTask("1cf80156"); //works
+        testTask("1cf80156"); //works
+        testTask("00d62c1b"); //flood
         //testTask("1f85a75f");
         //test2();
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
         #ifdef DEBUG
