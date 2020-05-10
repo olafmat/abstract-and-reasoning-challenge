@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -130,7 +130,7 @@ public:
     #endif
 
     void print() const {
-        cout << "All memory " << allocated << endl;
+        // cout << "All memory " << allocated << endl;
         cout << "Used memory " << state.cur << " (" << (100.0 * state.cur / allocated) << " %)" << endl;
         #ifdef DEBUG
             cout << "Number of objects " << state.objects << endl;
@@ -2129,9 +2129,9 @@ public:
             this->r[world].prepareEmpty(width, height, c1.color);
         } else {
             R *res = this->r[world].prepare(width, height, c1.color);
-            num_t width1 = width - 1;
+            const num_t width1 = width - 1;
             for (int y = 0; y < height; y++) {
-                R val = c1Bitmap[y];
+                const R val = c1Bitmap[y];
                 res[y] = (val >> 1) | ((val & 1) << width1);
             }
         }
@@ -2167,7 +2167,7 @@ public:
             const num_t width1 = width - 1;
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
-                R val = c1Bitmap[y];
+                const R val = c1Bitmap[y];
                 res[y] = ((val << 1) & mask) | (val >> width1);
             }
         }
@@ -4190,6 +4190,17 @@ public:
             }\
             saveStat2(Type)\
         }
+#define newObjectSol(Type, queue, V, ...) { \
+            checkTime(); \
+            const MemState save = memory.save(); \
+            Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
+            obj->setData(__VA_ARGS__); \
+            saveStat1(Type)\
+            if (!obj->isReasonable() || !obj->couldBeSolution(output) || addObject<V>(queue, obj) != obj) { \
+                memory.restore(save); \
+            }\
+            saveStat2(Type)\
+        }
 #define newObject2(obj, Type, queue, V, ...) \
         TransformTempl<WORLDS, V> *obj;\
         { \
@@ -4211,8 +4222,7 @@ public:
     if (obj == NULL) {\
         cout << "ERROR Null object " #Type " " #obj; \
         throw "Null object " #Type " " #obj; \
-    };\
-    obj->print(0);
+    };
 
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
@@ -4374,7 +4384,9 @@ public:
         b1->v = value;
         Source<WORLDS, T>* b2 = memory.allocate<Source<WORLDS, T> >();
         b2->setAllData(b1);
-        addObject<T>(queue, b2);
+        if (queue) {
+            addObject<T>(queue, b2);
+        }
         return b2;
     }
 
@@ -4383,14 +4395,17 @@ public:
         addObject<Image<R> >(imageQueue, input);
 
         for (num_t n = 0; n <= 10; n++) {
-            nums[n] = addConstant<Num, num_t>(numQueue, n);
+            nums[n] = addConstant<Num, num_t>(NULL, n);
         }
-
         newObject3(bounds, BoundsImage, rectQueue, Rect, input);
         newObject3(width, RectWidth, numQueue, Num, bounds);
-        newObject3(width1, Minus, numQueue, Num, width, nums[1]);
         newObject3(height, RectHeight, numQueue, Num, bounds);
+        newObject3(width1, Minus, numQueue, Num, width, nums[1]);
         newObject3(height1, Minus, numQueue, Num, height, nums[1]);
+
+        for (num_t n = 0; n <= 10; n++) {
+            addObject<Num>(numQueue, nums[n]);
+        }
 
         addConstant<Bool, bool>(boolQueue, false);
         addConstant<Bool, bool>(boolQueue, true);
@@ -4508,24 +4523,24 @@ public:
             forEach(Image<R>, img2, imageQueue) {
                 bool img12_new = img1_new || img2_new;
                 if (img12_new) {
-                    newObject(OverlayImage, imageQueue, Image<R>, img1, img2);
+                    //newObjectSol(OverlayImage, imageQueue, Image<R>, img1, img2);
                 }
 
                 /* za dużo
                 forEach(Rect, rect, rectQueue) {
                     if (img12_new || rect_new) {
-                        newObject(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
+                        newObjectSol(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
                     }
                 }*/
             }
             forEach(Mono<R>, mono, monoQueue) {
                 bool img12_new = img1_new || mono_new;
                 if (img12_new) {
-                    newObject(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
+                    newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
                 }
                 forEach(Col, col, colQueue) {
                     if (img12_new || col_new) {
-                        newObject(OverlayMono, imageQueue, Image<R>, img1, mono, col);
+                        newObjectSol(OverlayMono, imageQueue, Image<R>, img1, mono, col);
                     }
                 }
             }
@@ -4535,14 +4550,14 @@ public:
                 }
                 forEach(Col, col2, colQueue) {
                     if (img1_new || col_new || col2_new) {
-                        newObject(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
+                        newObjectSol(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
                     }
                 }
             }
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
-                newObject(MonoToImage, imageQueue, Image<R>, mono);
+                newObjectSol(MonoToImage, imageQueue, Image<R>, mono);
                 newObject(BoundsMono, rectQueue, Rect, mono);
                 //newObject(OriginalColor, colQueue, Col, mono);
                 //newObject(BoundsWhite, rectQueue, Rect, mono);
@@ -5072,12 +5087,12 @@ int main() {
     try {
         clock_t begin = clock();
 
-        //testTask("253bf280"); //joins - works
-        //testTask("0520fde7"); //divideW, Xor - works
-        //testTask("06df4c85");
-        //testTask("1cf80156"); //works
-        //testTask("00d62c1b"); //flood
-        //testTask("1f85a75f");
+        /*testTask("253bf280"); //joins - works
+        testTask("0520fde7"); //divideW, Xor - works
+        testTask("06df4c85");
+        testTask("1cf80156"); //works
+        testTask("00d62c1b"); //flood
+        testTask("1f85a75f");*/
         //test2();
         //testOperations();
         //testHash();
