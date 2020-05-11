@@ -2,7 +2,7 @@
 *.out
 *.iml
 old
-~$solutions.xlsx
+~*.xlsx
 submission.csv
 a.out.dSYM
 

@@ -20,7 +20,8 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
+#define MAX_TRAIN_SIZE 2
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -4135,6 +4136,10 @@ public:
         return false;
     }
 
+    virtual bool confirmSolution() const {
+        return false;
+    }
+
     virtual void print() const {
     }
 
@@ -4180,7 +4185,7 @@ public:
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
-            if (!obj->isReasonable() || /*!obj->couldBeSolution(output) ||*/ addObject<V>(queue, obj) != obj) { \
+            if (!obj->isReasonable() || /*!obj->couldBeSolution(output) || */addObject<V>(queue, obj) != obj) { \
                 memory.restore(save); \
             }\
             saveStat2(Type)\
@@ -4311,7 +4316,7 @@ public:
         testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
         testInput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
         foundSolution = NULL;
-        if (loadSolutions) {
+        if (loadSolutions && json->getChildren()[0]->getChildren().size() > 1) {
             testOutput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 1);
         } else {
             testOutput = NULL;
@@ -4498,13 +4503,13 @@ public:
             }
 
             forEach(Image<R>, img2, imageQueue) {
-                bool img12_new = img1_new || img2_new;
-                if (img12_new) {
+                //bool img12_new = img1_new || img2_new;
+                /*if (img12_new) {
                     newObjectSol(OverlayImage, imageQueue, Image<R>, img1, img2);
-                }
+                }*/
 
-                /* za dużo
-                forEach(Rect, rect, rectQueue) {
+                // za dużo
+                /*forEach(Rect, rect, rectQueue) {
                     if (img12_new || rect_new) {
                         newObjectSol(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
                     }
@@ -4536,8 +4541,8 @@ public:
             if (mono_new) {
                 newObjectSol(MonoToImage, imageQueue, Image<R>, mono);
                 newObject(BoundsMono, rectQueue, Rect, mono);
-                //newObject(OriginalColor, colQueue, Col, mono);
-                //newObject(BoundsWhite, rectQueue, Rect, mono);
+                //newObject(OriginalColor, colQueue, Col, mono);//T
+                //newObject(BoundsWhite, rectQueue, Rect, mono);//T
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -4602,7 +4607,7 @@ public:
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
-                /*newObject(CornerTL, posQueue, Pos, rect);
+                /*newObject(CornerTL, posQueue, Pos, rect);//TD
                 newObject(CornerTR, posQueue, Pos, rect);
                 newObject(RectCenter, posQueue, Pos, rect);
                 newObject(CornerBL, posQueue, Pos, rect);
@@ -4612,20 +4617,18 @@ public:
                         newObject(DivideW, rectQueue, Rect, rect, nums[a], nums[b]);
                         newObject(DivideH, rectQueue, Rect, rect, nums[a], nums[b]);
                     }
-                }*/
+                }*/ //TU
             }
-            /*forEach(Col, col, colQueue) {
+            /*forEach(Col, col, colQueue) {//TD
                 if (rect_new || col_new) {
                     newObject(ConstImage, imageQueue, Image<R>, rect, col);
                 }
-            }*/
+            }*/ //TU
         }
         forEach(Num, num1, numQueue) {
             forEach(Num, num2, numQueue) {
                 if (num1_new || num2_new) {
                     newObject(Minus, numQueue, Num, num1, num2);
-                    //newObject(DivideL, numQueue, Num, num1, num2);
-                    //newObject(DivideR, numQueue, Num, num1, num2);
                 }
             }
         }
@@ -4680,6 +4683,20 @@ public:
             recipe->printRecipe();
             return true;
         }
+    }
+
+    virtual bool confirmSolution() const {
+        if (testOutput) {
+            bool ok = true;
+            for (int world = 0; world < testSize; world++) {
+                if (!(foundSolution[world] == *testOutput[world])) {
+                    ok = false;
+                    break;
+                }
+            }
+            return ok;
+        }
+        return false;
     }
 
     void printQueues() const {
@@ -4797,6 +4814,9 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
         cout << "max size " << maxSize << endl;
         cout << "train size " << trainSize << endl;
     #endif
+    if (trainSize > MAX_TRAIN_SIZE) {
+        trainSize = MAX_TRAIN_SIZE;
+    }
 
     Task *task = NULL;
     switch(trainSize) {
@@ -4826,7 +4846,6 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
                 task = new TaskParameterized<2, uint64_t>(id, json, loadSolutions);
             }
             break;
-        //default:
         case 3:
             if (maxSize <= 7) {
                 task = new TaskParameterized<3, uint8_t>(id, json, loadSolutions);
@@ -4929,6 +4948,7 @@ std::string solveDir(std::string path, clock_t maxTime) {
     std::string output = "output_id,output\n";
     dir = opendir(path.c_str());
     int solved = 0;
+    int confirmed = 0;
     while ((ent = readdir (dir)) != NULL) {
         std::string id = ent->d_name;
         if (id.size() < 6) {
@@ -4937,10 +4957,14 @@ std::string solveDir(std::string path, clock_t maxTime) {
         id.resize(id.size() - 5);
         std::string jsonStr = readFile(path + '/' + ent->d_name);
         cout << id << endl;
-        Task * task = readTask(id, jsonStr, false);
+        Task * task = readTask(id, jsonStr, true);
         try {
             if (task->solve((end - clock()) / (clock_t) files)) {
                 solved++;
+                if (task->confirmSolution()) {
+                    confirmed++;
+                    cout << "confirmed" << endl;
+                }
             }
         } catch(char const *ex) {
         }
@@ -4951,7 +4975,7 @@ std::string solveDir(std::string path, clock_t maxTime) {
     }
     closedir(dir);
     cout << output;
-    cout << "Solved " << solved << " tasks" << endl;
+    cout << "Solved " << solved << " tasks, confirmed " << confirmed << endl;
 
     ofstream subm;
     subm.open("submission.csv");
@@ -5068,7 +5092,7 @@ int main() {
     try {
         clock_t begin = clock();
 
-        testTask("253bf280"); //joins - works
+        //testTask("253bf280"); //joins - works
         //testTask("0520fde7"); //divideW, Xor - works
         //testTask("06df4c85");
         //testTask("1cf80156"); //works
@@ -5079,9 +5103,9 @@ int main() {
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
-        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
 
         #ifdef DEBUG
             printRecipeStats();
