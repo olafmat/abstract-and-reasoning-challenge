@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -3176,61 +3176,6 @@ public:
     virtual ~RectPosPos() {};
 };
 
-template<int WORLDS, typename R> class MinColor: public Transform1<WORLDS, Col, Image<R> > {
-public:
-    virtual void recalc(const int world) {
-        const Image<R> *img = &this->s1->r[world];
-        forColors(img) {
-            if (!currentColor) {
-                continue;
-            }
-            for (int y = 0; y < imgHeight; y++) {
-                if (bitmap[y] != (R)0) {
-                    this->r[world].v = currentColor;
-                    return;
-                }
-            }
-        }
-        this->r[world].v = 0;
-    }
-
-    static MinColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MinColor<WORLDS, R> *obj = memory.allocate<MinColor<WORLDS, R> >();
-        obj->setData(data.img1);
-        return obj;
-    }
-
-    virtual ~MinColor() {};
-};
-
-template<int WORLDS, typename R> class MaxColor: public Transform1<WORLDS, Col, Image<R> > {
-public:
-    virtual void recalc(const int world) {
-        const Image<R> *img = &this->s1->r[world];
-        col_t col = 0;
-        forColors(img) {
-            if (!currentColor) {
-                continue;
-            }
-            for (int y = 0; y < imgHeight; y++) {
-                if (bitmap[y] != (R)0) {
-                    col = currentColor;
-                    break;
-                }
-            }
-        }
-        this->r[world].v = col;
-    }
-
-    static MaxColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MaxColor<WORLDS, R> *obj = memory.allocate<MaxColor<WORLDS, R> >();
-        obj->setData(data.img1);
-        return obj;
-    }
-
-    virtual ~MaxColor() {};
-};
-
 template<int WORLDS, typename R> class MostPopularColor: public Transform1<WORLDS, Col, Image<R> > {
 public:
     virtual void recalc(const int world) {
@@ -3264,6 +3209,46 @@ public:
     }
 
     virtual ~MostPopularColor() {};
+};
+
+template<int WORLDS, typename R> class SecondPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Image<R> *img = &this->s1->r[world];
+        int maxCount = 0, maxCount2 = 0;
+        col_t col = 0, col2 = 0;
+        forColors(img) {
+            if (!currentColor) {
+                continue;
+            }
+            int count = 0;
+            for (int y = 0; y < imgHeight; y++) {
+                R row = bitmap[y];
+                while(row != (R)0) {
+                    count++;
+                    row &= row - 1;
+                }
+            }
+            if (count > maxCount) {
+                maxCount2 = maxCount;
+                col2 = col;
+                maxCount = count;
+                col = currentColor;
+            } else if (count > maxCount2) {
+                maxCount2 = count;
+                col2 = currentColor;
+            }
+        }
+        this->r[world].v = col2;
+    }
+
+    static SecondPopularColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        SecondPopularColor<WORLDS, R> *obj = memory.allocate<SecondPopularColor<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~SecondPopularColor() {};
 };
 
 template<int WORLDS, typename R> class JoinHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
@@ -3900,9 +3885,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(Minus)
     TEST(DivideW)
     TEST(DivideH)
-    TEST(MinColor)
-    TEST(MaxColor)
     TEST(MostPopularColor)
+    TEST(SecondPopularColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
     TEST(FloodFillPos)
@@ -4196,7 +4180,7 @@ public:
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
-            if (!obj->isReasonable() || !obj->couldBeSolution(output) || addObject<V>(queue, obj) != obj) { \
+            if (!obj->isReasonable() || /*!obj->couldBeSolution(output) ||*/ addObject<V>(queue, obj) != obj) { \
                 memory.restore(save); \
             }\
             saveStat2(Type)\
@@ -4443,16 +4427,10 @@ public:
             newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
             newObject(ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
         }
-
-        newObject2(minColor, MinColor, colQueue, Col, input);
-        if (minColor) {
-            newObject(ConstImage, imageQueue, Image<R>, bounds, minColor);
-            newObject(ColorChannel, monoQueue, Mono<R>, input, minColor);
-        }
-        newObject2(maxColor, MaxColor, colQueue, Col, input);
-        if (maxColor) {
-            newObject(ConstImage, imageQueue, Image<R>, bounds, maxColor);
-            newObject(ColorChannel, monoQueue, Mono<R>, input, maxColor);
+        newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
+        if (secondPopularCol) {
+            newObject(ConstImage, imageQueue, Image<R>, bounds, secondPopularCol);
+            newObject(ColorChannel, monoQueue, Mono<R>, input, secondPopularCol);
         }
 
         uint16_t colors = getUsedColors();
@@ -4515,15 +4493,14 @@ public:
             if (img1_new) {
                 newObject(NotBackground, monoQueue, Mono<R>, img1);
                 newObject(BoundsImage, rectQueue, Rect, img1);
-                //newObject(MostPopularColor, colQueue, Col, img1);
-                newObject(MinColor, colQueue, Col, img1);
-                newObject(MaxColor, colQueue, Col, img1);
+                newObject(MostPopularColor, colQueue, Col, img1);
+                newObject(SecondPopularColor, colQueue, Col, img1);
             }
 
             forEach(Image<R>, img2, imageQueue) {
                 bool img12_new = img1_new || img2_new;
                 if (img12_new) {
-                    //newObjectSol(OverlayImage, imageQueue, Image<R>, img1, img2);
+                    newObjectSol(OverlayImage, imageQueue, Image<R>, img1, img2);
                 }
 
                 /* za dużo
@@ -4986,9 +4963,13 @@ std::string solveDir(std::string path, clock_t maxTime) {
 
 void testTask(std::string id) {
     Task *task = readTask(id, true);
-    task->print();
-    task->solve();
-    cout << task->getOutputString();
+    try {
+        task->print();
+        task->solve(1200 * CLOCKS_PER_SEC);
+        cout << task->getOutputString();
+    } catch (char const *ex) {
+        cout << ex << endl;
+    }
     delete task;
     //memory.clear();
 }
@@ -5087,19 +5068,19 @@ int main() {
     try {
         clock_t begin = clock();
 
-        /*testTask("253bf280"); //joins - works
-        testTask("0520fde7"); //divideW, Xor - works
-        testTask("06df4c85");
-        testTask("1cf80156"); //works
-        testTask("00d62c1b"); //flood
-        testTask("1f85a75f");*/
+        testTask("253bf280"); //joins - works
+        //testTask("0520fde7"); //divideW, Xor - works
+        //testTask("06df4c85");
+        //testTask("1cf80156"); //works
+        //testTask("00d62c1b"); //flood
+        //testTask("1f85a75f");
         //test2();
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 300);
 
         #ifdef DEBUG
