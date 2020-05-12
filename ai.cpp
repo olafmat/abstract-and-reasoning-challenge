@@ -55,9 +55,11 @@ public:
         state.cur += size;
         if (state.cur <= allocated) {
             #ifdef DEBUG
-                if (*res != 0xCD) {
-                    cout << "ERROR memory overwritten" << endl;
-                    throw "Memory overwritten";
+                for (int n = 0; n < size; n++) {
+                    if (res[n] != 0xCD) {
+                        cout << "ERROR memory overwritten" << endl;
+                        throw "Memory overwritten";
+                    }
                 }
             #endif
             return res;
@@ -115,7 +117,9 @@ public:
 
     void restore(const MemState point) {
         #ifdef DEBUG
-            memset(pool + point.cur, 0xCD, state.cur - point.cur);
+            if (state.cur > point.cur) {
+                memset(pool + point.cur, 0xCD, state.cur - point.cur);
+            }
         #endif
         state = point;
     }
@@ -343,58 +347,6 @@ Rect intersection(const Rect a, const Rect b) {
     return r;
 }
 
-struct RectList: public Value {
-    uint16_t size;
-    Rect *rects;
-
-    RectList():
-        size(0) {
-        rects = memory.allocate<Rect>(0);
-    }
-
-    bool verify() const {
-        if (size < 0) {
-            return false;
-        }
-        for (int i = 0; i < size; i++) {
-            if (!rects[i].verify()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    void print(bool oneLine = false) const {
-        cout << "Rectlist " << size << endl;
-        if (!oneLine) {
-            for (int i = 0; i < size; i++) {
-                rects[i].print();
-            }
-            cout << "<end>" << endl;
-        }
-    }
-
-    long hash() const {
-        long hash = 365456265782687166L + size;
-        for (int i = 0; i < size; i++) {
-            hash = hash * 997 + rects[i].hash();
-        }
-        return hash;
-    }
-
-    bool operator == (const RectList &r) const {
-        if (size != r.size) {
-            return false;
-        }
-        for (int i = 0; i < size; i++) {
-            if (!(rects[i] == r.rects[i])) {
-                return false;
-            }
-        }
-        return true;
-    }
-};
-
 
 
 template<typename R> inline R bitmask(int width) {
@@ -596,6 +548,25 @@ static struct HashEmpty {
     }
 } hashEmpty;
 
+template<typename R> void printBitmap(const R* bitmap, int width, int height) {
+    if (!bitmap) {
+        cout << "empty" << endl;
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        for (num_t x = 0; x < width; x++) {
+            cout << (bitmap[y] & (1ll << x) ? 'X' : '.');
+        }
+        if (width < (sizeof(R) << 3) && (bitmap[y] >> width) != 0) {
+            cout << endl << "ERROR too broad " << (int)width << ' ' << (uint64_t)bitmap[y] << ' ' << (int)y << endl;
+            throw "too broad";
+        }
+        cout << endl;
+    }
+    //cout << endl;
+}
+
+
 template<typename R> struct Bitmap: public Value {
     num_t width;
     num_t height;
@@ -621,21 +592,7 @@ template<typename R> struct Bitmap: public Value {
     }
 
     void printBitmap(const R* bitmap) const {
-        if (!bitmap) {
-            cout << "empty" << endl;
-            return;
-        }
-        for (int y = 0; y < this->height; y++) {
-            for (num_t x = 0; x < this->width; x++) {
-                cout << (bitmap[y] & (1ll << x) ? 'X' : '.');
-            }
-            if (this->width < (sizeof(R) << 3) && (bitmap[y] >> this->width) != 0) {
-                cout << endl << "ERROR too broad " << (int)this->width << ' ' << (uint64_t)bitmap[y] << ' ' << (int)y << endl;
-                throw "too broad";
-            }
-            cout << endl;
-        }
-        //cout << endl;
+        ::printBitmap<R>(bitmap, this->width, this->height);
     }
 
     bool verifyBitmap(const R* bitmap) const {
@@ -946,6 +903,105 @@ template<typename R> struct Image: public Bitmap<R> {
         return !memcmp(this->bitmaps, img.bitmaps, colorTables.count[this->colors] * this->height * sizeof(R));
     }
 };
+
+
+inline Rect getRect(Rect r) {
+    return r;
+}
+
+template <typename R> inline Rect getRect(Bitmap<R>* r) {
+    return r->getRect();
+}
+
+template <class T> struct ListItem {
+    ListItem<T> * next;
+    T val;
+};
+
+template <class T> struct List: public Value {
+    uint16_t size;
+    ListItem<T> *list;
+
+    List():
+        size(0),
+        list(NULL) {
+    }
+
+    bool verify() const {
+        if (size < 0) {
+            return false;
+        }
+        uint16_t size1 = 0;
+        const ListItem<T> * item = list;
+        while (item != NULL) {
+            if (!item->val.verify()) {
+                return false;
+            }
+            item = item->next;
+            size1++;
+        }
+        return size == size1;
+    }
+
+    T* newItem() {
+        ListItem<T> *item = memory.allocate<ListItem<T> >();
+        size++;
+        item->next = list;
+        list = item;
+        return &item->val;
+    }
+
+    void print(bool oneLine = false) const {
+        cout << "list " << size << endl;
+        if (!oneLine) {
+            const ListItem<T> * item = list;
+            while (item != NULL) {
+                item->val.print();
+                item = item->next;
+            }
+            cout << "<end>" << endl;
+        }
+    }
+
+    long hash() const {
+        long hash = 365456265782687166L + size;
+        const ListItem<T> * item = list;
+        while (item != NULL) {
+            hash = hash * 997 + item->val.hash();
+            item = item->next;
+        }
+        return hash;
+    }
+
+    bool operator == (const List<T> &r) const {
+        if (size != r.size) {
+            return false;
+        }
+        const ListItem<T> * item1 = list;
+        const ListItem<T> * item2 = r.list;
+        while (item1 != NULL && item2 != NULL) {
+            if (!(item1->val == item2->val)) {
+                return false;
+            }
+            item1 = item1->next;
+            item2 = item2->next;
+        }
+        return item1 == NULL && item2 == NULL;
+    }
+};
+
+struct RectList: public List<Rect> {
+    void add(Rect rect) {
+        Rect *nrect = newItem();
+        *nrect = rect;
+    }
+};
+
+template<typename R> struct MonoList: public List<Mono<R> > {
+};
+
+
+
 
 #ifdef DEBUG
     struct Counter {
@@ -3321,6 +3377,73 @@ public:
     virtual ~JoinVertical() {};
 };
 
+template<typename R> void flood(R* res, const R* c1Bitmap, const int width, const int height, const int x, const int y) {
+    memset(res, 0, height * sizeof(R));
+    if (y < 0 || y >= height) {
+        return;
+    }
+    const R bmask = bitmask<R>(width);
+    res[y] = ((R)1) << x;
+    int startD = y, startU = y;
+
+    while(startD >= 0 || startU >= 0) {
+        if (startD >= 0) {
+            R mask = 0;
+            for (int y = startD; y < height; y++) {
+                mask |= res[y];
+                R org = bmask & ~c1Bitmap[y];
+                mask &= org;
+                while (true) {
+                    R nmask = (mask | (mask << 1)) & org;
+                    if (nmask == mask) {
+                        break;
+                    }
+                    mask = nmask;
+                }
+                while (true) {
+                    R nmask = (mask | (mask >> 1)) & org;
+                    if (nmask == mask) {
+                        break;
+                    }
+                    mask = nmask;
+                }
+                if (res[y] != mask) {
+                    startU = y;
+                    res[y] = mask;
+                }
+            }
+        }
+        startD = -1;
+        if (startU >= 0) {
+            R mask = 0;
+            for (int y = startU; y >= 0; y--) {
+                mask |= res[y];
+                R org = bmask & ~c1Bitmap[y];
+                mask &= org;
+                while (true) {
+                    R nmask = (mask | (mask << 1)) & org;
+                    if (nmask == mask) {
+                        break;
+                    }
+                    mask = nmask;
+                }
+                while (true) {
+                    R nmask = (mask | (mask >> 1)) & org;
+                    if (nmask == mask) {
+                        break;
+                    }
+                    mask = nmask;
+                }
+                if (res[y] != mask) {
+                    startD = y;
+                    res[y] = mask;
+                }
+            }
+        }
+        startU = -1;
+    }
+}
+
 template<int WORLDS, typename R> class FloodFillPos: public Transform2<WORLDS, Mono<R>, Mono<R>, Pos> {
 public:
     virtual bool isReasonable() const {
@@ -3338,76 +3461,14 @@ public:
         const Mono<R> &c1 = this->s1->r[world];
         const Pos c2 = this->s2->r[world];
         const int height = c1.height;
-        const R bmask = bitmask<R>(c1.width);
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
             c1Bitmap = zeroMask<R>();
         }
+        const int width = c1.width;
 
-        R *res = this->r[world].prepare(c1.width, height, c1.color);
-        memset(res, 0, height * sizeof(R));
-        if (c2.y < 0 || c2.y >= height) {
-            return;
-        }
-        res[c2.y] = ((R)1) << c2.x;
-        int startD = c2.y, startU = c2.y;
-
-        while(startD >= 0 || startU >= 0) {
-            if (startD >= 0) {
-                R mask = res[startD];
-                for (int y = startD; y < height; y++) {
-                    R org = bmask & ~c1Bitmap[y];
-                    mask &= org;
-                    while (true) {
-                        R nmask = (mask | (mask << 1)) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
-                    while (true) {
-                        R nmask = (mask | (mask >> 1)) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
-                    if (mask == 0 || res[y] == mask) {
-                        break;
-                    }
-                    startU = y;
-                    res[y] = mask;
-                }
-            }
-            startD = -1;
-            if (startU >= 0) {
-                R mask = res[startU];
-                for (int y = startU; y >= 0; y--) {
-                    R org = bmask & ~c1Bitmap[y];
-                    mask &= org;
-                    while (true) {
-                        R nmask = (mask | (mask << 1)) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
-                    while (true) {
-                        R nmask = (mask | (mask >> 1)) & org;
-                        if (nmask == mask) {
-                            break;
-                        }
-                        mask = nmask;
-                    }
-                    if (mask == 0 || res[y] == mask) {
-                        break;
-                    }
-                    startD = y;
-                    res[y] = mask;
-                }
-            }
-            startU = -1;
-        }
+        R *res = this->r[world].prepare(width, height, c1.color);
+        flood<R>(res, c1Bitmap, width, height, c2.x, c2.y);
     }
 
     static FloodFillPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -3465,6 +3526,62 @@ public:
     virtual ~CutRectMono() {};
 };
 
+/*template<int WORLDS, typename R> class FindRectsMono: public Transform1<WORLDS, RectList, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+    }
+
+    static FindRectsMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindRectsMono<WORLDS, R> *obj = memory.allocate<FindRectsMono<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~FindRectsMono() {};
+};*/
+
+template<int WORLDS, typename R> class FindShapesMono: public Transform1<WORLDS, MonoList<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Mono<R> &mono = this->s1->r[world];
+        const R* bitmap = mono.bitmap;
+        MonoList<R>& res = this->r[world];
+        if (!bitmap) {
+            return;
+        }
+        const int width = mono.width;
+        const int height = mono.height;
+        const col_t color = mono.color;
+        const R mask = bitmask<R>(width);
+
+        R used[height];
+        notMask<R>(used, bitmap, width, height);
+
+        for (int y = 0; y < height; y++) {
+            int x = 0;
+            while (used[y] != mask && x < width) {
+                // cout << "x=" << x << " y=" <<y << " width=" << width << " height=" << height << " used[y]=" << (int)used[y] << " size=" << res.size << endl;
+                //printBitmap(used, width, height);
+                if ((used[y] & (((R)1) << x)) == 0) {
+                    // cout << "fill " << x << endl;
+                    Mono<R> *mono = res.newItem();
+                    R* figure = mono->prepare(width, height, color);
+                    flood(figure, used, width, height, x, y);
+                    orMask<R>(used, used, figure, height);
+                }
+                x++;
+            }
+        }
+    }
+
+    static FindShapesMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindShapesMono<WORLDS, R> *obj = memory.allocate<FindShapesMono<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~FindShapesMono() {};
+};
 
 
 
@@ -3902,6 +4019,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST_FIG(Corners3x3)
     TEST_FIG(Horizontal3x3)
     TEST_FIG(Vertical3x3)
+    TEST(FindShapesMono)
 }
 
 void test2() {
@@ -3962,7 +4080,7 @@ void test2() {
 
     b->print(0);
 
-    ConstImage<1, test_t> *con = memory.allocate<ConstImage<1, test_t> >();
+    /*ConstImage<1, test_t> *con = memory.allocate<ConstImage<1, test_t> >();
     con->setData(sr2, sc1);
     con->recalc(0);
     con->print(0);
@@ -3991,14 +4109,14 @@ void test2() {
     cout << "repl" << endl;
     repl->print(0);
     //repl->r[0].printBitmaps();
-
+    */
 
     //ColorChannel<test_t> * pick = memory.allocte<ColorChannel<test_t> >();
     //pick->setData(a, sc1);
     NotBackground<1, test_t> * pick = memory.allocate<NotBackground<1, test_t> >();
     cout << "pick" << endl;
     pick->setData(a);
-    IsolatedHV<1, test_t> * erosion = memory.allocate<IsolatedHV<1, test_t> >();
+    /*IsolatedHV<1, test_t> * erosion = memory.allocate<IsolatedHV<1, test_t> >();
     erosion->setData(pick);
     erosion->Transform::recalcWithAncestors(0);
     erosion->print(0);
@@ -4012,9 +4130,8 @@ void test2() {
     neg->Transform::recalcWithAncestors(0);
     for (int n = 0; n < 100000000; n++) {
         neg->recalc(0);
-    }
-    pick->print(0);
-    neg->print(0);
+    }*/
+    /*neg->print(0);
 
     (memory.allocate<Square3x3<1, test_t> >())->print(0);
     (memory.allocate<EmptySquare3x3<1, test_t> >())->print(0);
@@ -4023,7 +4140,14 @@ void test2() {
     (memory.allocate<Skew3x3<1, test_t> >())->print(0);
     (memory.allocate<Corners3x3<1, test_t> >())->print(0);
     (memory.allocate<Horizontal3x3<1, test_t> >())->print(0);
-    (memory.allocate<Vertical3x3<1, test_t> >())->print(0);
+    (memory.allocate<Vertical3x3<1, test_t> >())->print(0);*/
+
+    FindShapesMono<1, test_t> * shapes = memory.allocate<FindShapesMono<1, test_t> >();
+    pick->recalc(0);
+    pick->print(0);
+    shapes->setData(pick);
+    shapes->Transform::recalcWithAncestors(0);
+    shapes->print(0);
 
     memory.clear();
 }
@@ -4235,6 +4359,7 @@ public:
     Queue<TransformTempl<WORLDS, Rect> > *rectQueue;
     Queue<TransformTempl<WORLDS, Mono<R> > > *monoQueue;
     Queue<TransformTempl<WORLDS, Image<R> > > *imageQueue;
+    Queue<TransformTempl<WORLDS, MonoList<R> > > *monoListQueue;
 
     clock_t end;
 
@@ -4432,12 +4557,14 @@ public:
             newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
             newObject2(mostPopularChannel, ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
             newObject(TrimBlack, monoQueue, Mono<R>, mostPopularChannel);
+            newObject(BoundsWhite, rectQueue, Rect, mostPopularChannel);
         }
         newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
         if (secondPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, secondPopularCol);
             newObject2(secondPopularChannel, ColorChannel, monoQueue, Mono<R>, input, secondPopularCol);
             newObject(TrimBlack, monoQueue, Mono<R>, secondPopularChannel);
+            newObject(BoundsWhite, rectQueue, Rect, secondPopularChannel);
         }
 
         uint16_t colors = getUsedColors();
@@ -4447,6 +4574,7 @@ public:
                 newObject(ConstImage, imageQueue, Image<R>, bounds, col);
                 newObject2(colorChannel, ColorChannel, monoQueue, Mono<R>, input, col);
                 newObject(TrimBlack, monoQueue, Mono<R>, colorChannel);
+                newObject(BoundsWhite, rectQueue, Rect, colorChannel);
             }
             colors >>= 1;
         }
@@ -4489,6 +4617,7 @@ public:
     }
 
     void generate() {
+        checkTime();
         boolQueue->newGeneration();
         numQueue->newGeneration();
         colQueue->newGeneration();
@@ -4496,6 +4625,7 @@ public:
         rectQueue->newGeneration();
         monoQueue->newGeneration();
         imageQueue->newGeneration();
+        monoListQueue->newGeneration();
 
         forEach(Image<R>, img1, imageQueue) {
             if (img1_new) {
@@ -4650,10 +4780,11 @@ public:
             rectQueue = memory.allocate<Queue<TransformTempl<WORLDS, Rect> > >();
             monoQueue = memory.allocate<Queue<TransformTempl<WORLDS, Mono<R> > > >();
             imageQueue = memory.allocate<Queue<TransformTempl<WORLDS, Image<R> > > >();
+            monoListQueue = memory.allocate<Queue<TransformTempl<WORLDS, MonoList<R> > > >();
 
             set = memory.allocate<HashSet<Transform> >();
             addConstants();
-            for (int g = 0; g < 10; g++) {
+            for (int g = 0; ; g++) {
                 cout << "Generation " << g << endl;
                 generate();
             }
@@ -4714,6 +4845,7 @@ public:
             cout << "rect " << rectQueue->size << endl;
             cout << "mono " << monoQueue->size << endl;
             cout << "image " << imageQueue->size << endl;
+            cout << "monoList " << monoListQueue->size << endl;
         #endif
         memory.print();
     }
@@ -5099,9 +5231,9 @@ int main() {
         //testTask("0520fde7"); //divideW, Xor - works
         //testTask("06df4c85");
         //testTask("1cf80156"); //works
-        //testTask("00d62c1b"); //flood
-        //testTask("1f85a75f");
         //test2();
+        //testTask("00d62c1b"); //flood - works
+        //testTask("1f85a75f");
         //testOperations();
         //testHash();
         //testSolving();
