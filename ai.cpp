@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 #define MAX_TRAIN_SIZE 2
 
 typedef int8_t col_t;
@@ -2807,6 +2807,25 @@ public:
     virtual ~BoundsWhite() {};
 };
 
+template<typename R> void trimBlack(Mono<R> &mono, const R* c1Bitmap, int c1Height, col_t color) {
+    const Rect rect = getWhiteRect<R>(c1Bitmap, c1Height);
+    if (rect.isEmpty()) {
+        mono.prepareEmpty(rect.x1, rect.y1, 0, 0, color);
+        return;
+    }
+
+    const int width = rect.x2 - rect.x1;
+    const int height = rect.y2 - rect.y1;
+    R* res = mono.prepare(rect.x1, rect.y1, width, height, color);
+    if (rect.x1) {
+        for (int y = 0; y < height; y++) {
+            res[y] = c1Bitmap[y + rect.y1] >> rect.x1;
+        }
+    } else {
+        memcpy(res, c1Bitmap + rect.y1, height * sizeof(R));
+    }
+}
+
 template<int WORLDS, typename R> class TrimBlack: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
@@ -2816,23 +2835,7 @@ public:
 
     virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
-        const R* c1Bitmap = c1.bitmap;
-        const Rect rect = getWhiteRect<R>(c1Bitmap, c1.height);
-        if (rect.isEmpty()) {
-            this->r[world].prepareEmpty(rect.x1, rect.y1, 0, 0, c1.color);
-            return;
-        }
-
-        const int width = rect.x2 - rect.x1;
-        const int height = rect.y2 - rect.y1;
-        R* res = this->r[world].prepare(rect.x1, rect.y1, width, height, c1.color);
-        if (rect.x1) {
-            for (int y = 0; y < height; y++) {
-                res[y] = c1Bitmap[y + rect.y1] >> rect.x1;
-            }
-        } else {
-            memcpy(res, c1Bitmap + rect.y1, height * sizeof(R));
-        }
+        trimBlack<R>(this->r[world], c1.bitmap, c1.height, c1.color);
     }
 
     static TrimBlack<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -3604,9 +3607,12 @@ public:
                 //printBitmap(used, width, height);
                 if ((used[y] & (((R)1) << x)) == 0) {
                     // cout << "fill " << x << endl;
-                    Mono<R> *mono = res.newItem();
-                    R* figure = mono->prepare(0, 0, width, height, color);
+                    R figure[height];
                     flood(figure, used, width, height, x, y);
+
+                    Mono<R> *mono = res.newItem();
+                    trimBlack(*mono, figure, height, color);
+
                     orMask<R>(used, used, figure, height);
                 }
                 x++;
@@ -5271,15 +5277,15 @@ int main() {
         //testTask("0520fde7"); //divideW, Xor - works
         //testTask("06df4c85");
         //testTask("1cf80156"); //works
-        //test2();
+        test2();
         //testTask("00d62c1b"); //flood - works
         //testTask("1f85a75f");
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
 
         #ifdef DEBUG
