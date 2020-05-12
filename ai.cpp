@@ -4430,12 +4430,14 @@ public:
         newObject2(mostPopularCol, MostPopularColor, colQueue, Col, input);
         if (mostPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
-            newObject(ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
+            newObject2(mostPopularChannel, ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
+            newObject(TrimBlack, monoQueue, Mono<R>, mostPopularChannel);
         }
         newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
         if (secondPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, secondPopularCol);
-            newObject(ColorChannel, monoQueue, Mono<R>, input, secondPopularCol);
+            newObject2(secondPopularChannel, ColorChannel, monoQueue, Mono<R>, input, secondPopularCol);
+            newObject(TrimBlack, monoQueue, Mono<R>, secondPopularChannel);
         }
 
         uint16_t colors = getUsedColors();
@@ -4443,7 +4445,8 @@ public:
             if (colors & 1) {
                 Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, c);
                 newObject(ConstImage, imageQueue, Image<R>, bounds, col);
-                newObject(ColorChannel, monoQueue, Mono<R>, input, col);
+                newObject2(colorChannel, ColorChannel, monoQueue, Mono<R>, input, col);
+                newObject(TrimBlack, monoQueue, Mono<R>, colorChannel);
             }
             colors >>= 1;
         }
@@ -5103,9 +5106,9 @@ int main() {
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
-        solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
 
         #ifdef DEBUG
             printRecipeStats();
