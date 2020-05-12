@@ -568,10 +568,21 @@ template<typename R> void printBitmap(const R* bitmap, int width, int height) {
 
 
 template<typename R> struct Bitmap: public Value {
+    num_t x1;
+    num_t y1;
     num_t width;
     num_t height;
 
     inline Rect getRect() const {
+        Rect r;
+        r.x1 = x1;
+        r.x2 = x1 + width;
+        r.y1 = y1;
+        r.y2 = y1 + height;
+        return r;
+    }
+
+    inline Rect getRect2() const {
         Rect r;
         r.x1 = 0;
         r.x2 = width;
@@ -620,6 +631,8 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 
     void setData3x3(R r0, R r1, R r2) {
+        this->x1 = 0;
+        this->y1 = 0;
         this->width = 3;
         this->height = 3;
         this->bitmap = memory.allocate<R>(3);
@@ -629,55 +642,71 @@ template<typename R> struct Mono: public Bitmap<R> {
         this->color = 0;
     }
 
-    void prepareEmpty(num_t width, num_t height, col_t color) {
+    void prepareEmpty(num_t x1, num_t y1, num_t width, num_t height, col_t color) {
         this->bitmap = NULL;
+        this->x1 = x1;
+        this->y1 = y1;
         this->width = width;
         this->height = height;
         this->color = color;
     }
 
-    R* prepare(num_t width, num_t height, col_t color) {
-        if (bitmap) {
-            if (height > this->height) {
-                bitmap = memory.allocate<R>(height);
-                this->height = height;
-            }
-        } else {
-            bitmap = memory.allocate<R>(height);
-            this->height = height;
-        }
+    R* prepare(num_t x1, num_t y1, num_t width, num_t height, col_t color) {
+        this->bitmap = memory.allocate<R>(height);
+        this->x1 = x1;
+        this->y1 = y1;
         this->width = width;
+        this->height = height;
         this->color = color;
+        return bitmap;
+    }
+
+    void prepareEmpty(const Mono<R> &src) {
+        this->bitmap = NULL;
+        this->x1 = src.x1;
+        this->y1 = src.y1;
+        this->width = src.width;
+        this->height = src.height;
+        this->color = src.color;
+    }
+
+    R* prepare(const Mono<R> &src) {
+        this->bitmap = memory.allocate<R>(src.height);
+        this->x1 = src.x1;
+        this->y1 = src.y1;
+        this->width = src.width;
+        this->height = src.height;
+        this->color = src.color;
         return bitmap;
     }
 
     void localFilter(const Mono<R>& a, R (* kernel)(R prev, R cur, R next)) {
         if (!a.bitmap || !a.height) {
-            this->prepareEmpty(a.width, a.height, a.color);
+            this->prepareEmpty(a);
         } else {
-            R* res = this->prepare(a.width, a.height, a.color);
+            R* res = this->prepare(a);
             ::localFilter<R>(res, a.bitmap, a.width, a.height, kernel);
         }
     }
 
     void localFilter2(const Mono<R>& a, R (* kernel)(R prev, R cur, R next)) {
         if (!a.bitmap || !a.height) {
-            this->prepareEmpty(a.width, a.height, a.color);
+            this->prepareEmpty(a);
         } else {
-            R* res = this->prepare(a.width, a.height, a.color);
+            R* res = this->prepare(a);
             ::localFilter2<R>(res, a.bitmap, a.width, a.height, kernel);
         }
     }
 
     void print(bool oneLine = false) const {
-        cout << "Mono " << (int)this->width << "x" << (int)this->height << " color " << (int)this->color << endl;
+        cout << "Mono " << (int)this->x1 << "," << (int)this->y1 << " " << (int)this->width << "x" << (int)this->height << " color " << (int)this->color << endl;
         if (!oneLine) {
             this->printBitmap(this->bitmap);
         }
     }
 
     bool verify() const {
-        if (this->width < 0 || (((R)1) << (this->width - 1)) == 0 || this->height < 0) {
+        if (this->x1 < 0 || this->y1 < 0 || this->width < 0 || (((R)1) << (this->width - 1)) == 0 || this->height < 0) {
             cout << "ver2 " << endl;
             return false;
         }
@@ -690,7 +719,7 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 
     bool operator == (const Mono<R> &obj) const {
-        if (obj.width != this->width || obj.height != this->height || obj.color != this->color) {
+        if (obj.x1 != this->x1 || obj.y1 != this->y1 || obj.width != this->width || obj.height != this->height || obj.color != this->color) {
             return false;
         }
         const R* bitmap1 = this->bitmap ? this->bitmap : zeroMask<R>();
@@ -801,9 +830,20 @@ template<typename R> struct Image: public Bitmap<R> {
         return colorTables.guess[colors];
     }
 
-    R* prepare(num_t width, num_t height) {
+    R* prepare(num_t x1, num_t y1, num_t width, num_t height) {
+        this->x1 = x1;
+        this->y1 = y1;
         this->width = width;
         this->height = height;
+        bitmaps = memory.allocate<R>(0);
+        return bitmaps;
+    }
+
+    R* prepare(const Bitmap<R> &src) {
+        this->x1 = src.x1;
+        this->y1 = src.y1;
+        this->width = src.width;
+        this->height = src.height;
         bitmaps = memory.allocate<R>(0);
         return bitmaps;
     }
@@ -829,7 +869,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     void print(bool oneLine = false) const {
-        cout << "Image " << (int)this->width << "x" << (int)this->height << endl;
+        cout << "Image " << (int)this->x1 << "," << (int)this->y1 << " " << (int)this->width << "x" << (int)this->height << endl;
         if (!oneLine) {
             for (num_t y = 0; y < this->height; y++) {
                 for (num_t x = 0; x < this->width; x++) {
@@ -852,7 +892,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     bool verify() const {
-        if (this->width < 0 || (((R)1) << (this->width - 1)) == 0 || this->height < 0) {
+        if (this->x1 < 0 || this->y1 < 0 || this->width < 0 || (((R)1) << (this->width - 1)) == 0 || this->height < 0) {
             cout << "ver3 " << endl;
             return false;
         }
@@ -897,7 +937,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     bool operator == (const Image<R>& img) const {
-        if (this->width != img.width || this->height != img.height || this->colors != img.colors) {
+        if (this->x1 != img.x1 || this->y1 != img.y1 || this->width != img.width || this->height != img.height || this->colors != img.colors) {
             return false;
         }
         return !memcmp(this->bitmaps, img.bitmaps, colorTables.count[this->colors] * this->height * sizeof(R));
@@ -1252,7 +1292,7 @@ public:
         const num_t width = c1.width;
         const int height = c1.height;
         Image<R> &res = this->r[world];
-        res.prepare(width, height);
+        res.prepare(c1);
         memory.allocate<R>(height);
         const R* background = c2.getBackground();
         uint16_t colors = 1;
@@ -1300,7 +1340,7 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
     }
     const num_t width = c1.width;
     const int height = c1.height;
-    res.prepare(width, height);
+    res.prepare(c1);
     const R* bitmap = c1.bitmaps;
     const R* bitmap2 = c2.bitmap ? c2.bitmap : zeroMask<R>();
     const uint16_t c1Colors = c1.colors;
@@ -1425,7 +1465,7 @@ public:
         const Image<R>& c2 = this->s2->r[world];
         const Rect c3 = intersection(intersection(this->s3->r[world], c1.getRect()), c2.getRect());
         Image<R> &res = this->r[world];
-        res.prepare(c1.width, height);
+        res.prepare(c1);
         uint16_t colors = 0;
         forColors2(&c1, &c2) {
             R* b = copyRect<R>((isBitmap1 ? bitmap1 : NULL), (isBitmap2 ? bitmap2 : NULL), c3, height);
@@ -1465,9 +1505,9 @@ public:
         Mono<R> &res = this->r[world];
         const int height = c1.height;
         if (!c1.isColor(c2)) {
-            res.prepareEmpty(c1.width, height, c2);
+            res.prepareEmpty(c1.x1, c1.y1, c1.width, height, c2);
         } else {
-            res.prepare(c1.width, height, c2);
+            res.prepare(c1.x1, c1.y1, c1.width, height, c2);
             forColors(&c1) {
                 if (currentColor == c2) {
                     memcpy(res.bitmap, bitmap, height * sizeof(R));
@@ -1533,7 +1573,7 @@ public:
         const col_t c3 = ensureCol(this->s3->r[world]);
         Image<R> &res = this->r[world];
         const int height = c1.height;
-        res.prepare(c1.width, height);
+        res.prepare(c1);
         const R* c1Bitmaps[COLORS];
         c1.decomposeColors(c1Bitmaps);
         uint16_t colors = 0;
@@ -1573,7 +1613,7 @@ public:
         const Image<R>& c1 = this->s1->r[world];
         const num_t width = c1.width;
         const int height = c1.height;
-        R* res = this->r[world].prepare(width, height, c1.guessColor());
+        R* res = this->r[world].prepare(c1.x1, c1.y1, width, height, c1.guessColor());
         notMask<R>(res, c1.getBackground(), width, height);
     }
 
@@ -1684,10 +1724,10 @@ public:
         const num_t height = min(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
-            this->r[world].prepareEmpty(width, height, col);
+            this->r[world].prepareEmpty(0, 0, width, height, col);
         } else {
             MemState memState = memory.save();
-            R* res = this->r[world].prepare(width, height, col);
+            R* res = this->r[world].prepare(0, 0, width, height, col);
             this->r[world].bitmap = nullifyIfEmpty<R>(andMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
@@ -1719,10 +1759,10 @@ public:
         const num_t height = min(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
-            this->r[world].prepareEmpty(width, height, col);
+            this->r[world].prepareEmpty(0, 0, width, height, col);
         } else {
             MemState memState = memory.save();
-            R* res = this->r[world].prepare(width, height, col);
+            R* res = this->r[world].prepare(0, 0, width, height, col);
             this->r[world].bitmap = nullifyIfEmpty<R>(andNotMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
@@ -1754,7 +1794,7 @@ public:
         const num_t height = min(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         MemState memState = memory.save();
-        R* res = this->r[world].prepare(width, height, col);
+        R* res = this->r[world].prepare(0, 0, width, height, col);
         this->r[world].bitmap = nullifyIfEmpty<R>(orMask<R>(res,
             c1.bitmap ? c1.bitmap : zeroMask<R>(),
             c2.bitmap ? c2.bitmap : zeroMask<R>(),
@@ -1785,10 +1825,10 @@ public:
         const num_t height = min(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
-            this->r[world].prepareEmpty(width, height, col);
+            this->r[world].prepareEmpty(0, 0, width, height, col);
         } else {
             MemState memState = memory.save();
-            R* res = this->r[world].prepare(width, height, col);
+            R* res = this->r[world].prepare(0, 0, width, height, col);
             this->r[world].bitmap = nullifyIfEmpty<R>(xorMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
@@ -1817,9 +1857,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-               R* res = this->r[world].prepare(width, height, c1.color);
+               R* res = this->r[world].prepare(c1);
             notMask<R>(res, c1Bitmap, width, height);
         }
     }
@@ -1933,9 +1973,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             for (int y = 0; y < height; y++) {
                 res[y] = reverseBits<R>(c1Bitmap[y], width);
             }
@@ -1968,9 +2008,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             int height1 = height - 1;
             for (int y = 0; y <= height1; y++) {
                 res[y] = c1Bitmap[height1 - y];
@@ -2002,9 +2042,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(height, width, c1.color);
+            this->r[world].prepareEmpty(c1.x1, c1.y1, height, width, c1.color);
         } else {
-            R *res = this->r[world].prepare(height, width, c1.color);
+            R *res = this->r[world].prepare(c1.x1, c1.y1, height, width, c1.color);
             memset(res, 0, width * sizeof(R));
             const R mask = ((R) 1) << (width - 1);
             const R mask2 = ((R) 1) << (height - 1);
@@ -2045,9 +2085,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(height, width, c1.color);
+            this->r[world].prepareEmpty(c1.x1, c1.y1, height, width, c1.color);
         } else {
-            R *res = this->r[world].prepare(height, width, c1.color);
+            R *res = this->r[world].prepare(c1.x1, c1.y1, height, width, c1.color);
             memset(res, 0, width * sizeof(R));
             for (int y = 0; y < height; y++) {
                 R w = c1Bitmap[y];
@@ -2085,9 +2125,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             int height1 = height - 1;
             for (int y = 0; y < height; y++) {
                 res[y] = reverseBits<R>(c1Bitmap[height1 - y], width);
@@ -2119,9 +2159,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             res[0] = c1Bitmap[height - 1];
             memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
         }
@@ -2149,9 +2189,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             res[height - 1] = c1Bitmap[0];
             memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
         }
@@ -2183,9 +2223,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             const num_t width1 = width - 1;
             for (int y = 0; y < height; y++) {
                 const R val = c1Bitmap[y];
@@ -2218,9 +2258,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             const num_t width1 = width - 1;
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
@@ -2246,9 +2286,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             res[0] = 0;
             memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
         }
@@ -2270,9 +2310,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             res[height - 1] = 0;
             memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
         }
@@ -2294,9 +2334,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] >> 1);
             }
@@ -2320,9 +2360,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] << 1) & mask;
@@ -2354,9 +2394,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height + 1, c1.color);
+            this->r[world].prepareEmpty(c1.x1, c1.y1, c1.width, height + 1, c1.color);
         } else {
-            R *res = this->r[world].prepare(c1.width, height + 1, c1.color);
+            R *res = this->r[world].prepare(c1.x1, c1.y1, c1.width, height + 1, c1.color);
             res[0] = 0;
             memcpy(res + 1, c1Bitmap, height * sizeof(R));
         }
@@ -2387,9 +2427,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width + 1, height, c1.color);
+            this->r[world].prepareEmpty(c1.x1, c1.y1, c1.width + 1, height, c1.color);
         } else {
-            R *res = this->r[world].prepare(c1.width + 1, height, c1.color);
+            R *res = this->r[world].prepare(c1.x1, c1.y1, c1.width + 1, height, c1.color);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] << 1);
             }
@@ -2412,9 +2452,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             R cur = 0;
             for (int y = 0; y < height; y++) {
                 res[y] = cur |= c1Bitmap[y];
@@ -2439,9 +2479,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             R cur = 0;
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
@@ -2526,11 +2566,11 @@ public:
         const int width = c1.width;
         const int height = c1.height;
         if (!c1.bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
             uint8_t histogram[width];
             const R *c1Bitmap = c1.bitmap;
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             memset(histogram, 0, sizeof(histogram));
             for (int y = 0; y < height; y++) {
                 R cur = c1Bitmap[y];
@@ -2678,9 +2718,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             R cur = c1Bitmap[0];
             R prev;
             res[0] = 0;
@@ -2779,13 +2819,13 @@ public:
         const R* c1Bitmap = c1.bitmap;
         const Rect rect = getWhiteRect<R>(c1Bitmap, c1.height);
         if (rect.isEmpty()) {
-            this->r[world].prepareEmpty(0, 0, c1.color);
+            this->r[world].prepareEmpty(rect.x1, rect.y1, 0, 0, c1.color);
             return;
         }
 
         const int width = rect.x2 - rect.x1;
         const int height = rect.y2 - rect.y1;
-        R* res = this->r[world].prepare(width, height, c1.color);
+        R* res = this->r[world].prepare(rect.x1, rect.y1, width, height, c1.color);
         if (rect.x1) {
             for (int y = 0; y < height; y++) {
                 res[y] = c1Bitmap[y + rect.y1] >> rect.x1;
@@ -2823,7 +2863,7 @@ public:
         const int width = c1.width();
         const int height = c1.height();
         Image<R> &img = this->r[world];
-        img.prepare(width, height);
+        img.prepare(0, 0, width, height);
 
         const R mask = bitmask<R>(width);
         R* res = memory.allocate<R>(height);
@@ -2861,7 +2901,7 @@ public:
         const int height = c1.height;
         const col_t col = ensureCol(c1.color);
         Image<R> &img = this->r[world];
-        img.prepare(width, height);
+        img.prepare(c1);
         R* background = memory.allocate<R>(height);
         const bool empty = !c1.bitmap || col < 1;
         const R mask = bitmask<R>(width);
@@ -3315,9 +3355,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             for (int y = 0; y < height; y++) {
                 const R org = c1Bitmap[y];
                 if (org != (R)0) {
@@ -3350,9 +3390,9 @@ public:
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height, c1.color);
+            this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.width, height, c1.color);
+            R *res = this->r[world].prepare(c1);
             R mask = 0;
             for (int y = 0; y < height; y++) {
                 R org = c1Bitmap[y];
@@ -3467,7 +3507,7 @@ public:
         }
         const int width = c1.width;
 
-        R *res = this->r[world].prepare(width, height, c1.color);
+        R *res = this->r[world].prepare(c1);
         flood<R>(res, c1Bitmap, width, height, c2.x, c2.y);
     }
 
@@ -3501,16 +3541,16 @@ public:
     virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Rect &c2 = this->s2->r[world];
-        const Rect rect = intersection(c1.getRect(), c2);
+        const Rect rect = intersection(c1.getRect2(), c2);
 
         const int width = rect.width();
         const int height = rect.height();
         if (rect.isEmpty() || !c1.bitmap) {
-            this->r[world].prepareEmpty(0, 0, c1.color);
+            this->r[world].prepareEmpty(rect.x1, rect.y1, 0, 0, c1.color);
         } else {
             const R* c1Bitmap = c1.bitmap + rect.y1;
             const R mask = bitmask<R>(width);
-            R* res = this->r[world].prepare(width, height, c1.color);
+            R* res = this->r[world].prepare(rect.x1, rect.y1, width, height, c1.color);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] >> rect.x1) & mask;
             }
@@ -3565,7 +3605,7 @@ public:
                 if ((used[y] & (((R)1) << x)) == 0) {
                     // cout << "fill " << x << endl;
                     Mono<R> *mono = res.newItem();
-                    R* figure = mono->prepare(width, height, color);
+                    R* figure = mono->prepare(0, 0, width, height, color);
                     flood(figure, used, width, height, x, y);
                     orMask<R>(used, used, figure, height);
                 }
@@ -3596,7 +3636,7 @@ template<typename R> Image<R>* text2image(int width, const int height, const std
     }
 
     Image<R> *img = memory.allocate<Image<R> >();
-    img->prepare(width, height);
+    img->prepare(0, 0, width, height);
 
     R* bitmaps[COLORS];
     uint16_t colors = 0;
@@ -3676,7 +3716,7 @@ template<int WORLDS, typename R> Image<R>* randomImage(int width, const int heig
         const int col3 = col2 + 1 + rand() % (COLORS - 1 - col2);
 
         new (img + world) Image<R>();
-        img[world].prepare(width, height);
+        img[world].prepare(0, 0, width, height);
         img[world].colors = 1 | (1 << col1) | (1 << col2) | (1 << col3);
 
         memory.allocate<R>(height);
@@ -3723,11 +3763,11 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, const int height
         col_t col = rand() % (COLORS + 1) - 1;
         new (mono + world) Mono<R>();
         if (rand() % 10 != 0) {
-            R* dest = mono[world].prepare(width, height, col);
+            R* dest = mono[world].prepare(0, 0, width, height, col);
             R* bitmap = randomBitmap<R>(width, height);
             memcpy(dest, bitmap, height * sizeof(R));
         } else {
-            mono[world].prepareEmpty(width, height, col);
+            mono[world].prepareEmpty(0, 0, width, height, col);
         }
 
         if (!mono[world].verify()) {
@@ -4386,7 +4426,7 @@ public:
             }
         }
         Image<R> *img = memory.allocate<Image<R> >();
-        img->prepare(width, height);
+        img->prepare(0, 0, width, height);
 
         R* bitmaps[COLORS];
         uint16_t colors = 0;
