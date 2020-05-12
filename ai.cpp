@@ -330,6 +330,19 @@ struct Rect: public Value {
     bool operator == (const Rect &r) const {
         return x1 == r.x1 && y1 == r.y1 && x2 == r.x2 && y2 == r.y2;
     }
+
+    int area() const {
+        return (y2 - y1) * (x2 - x1);
+    }
+
+    static Rect empty() {
+        Rect rect;
+        rect.x1 = 0;
+        rect.y1 = 0;
+        rect.x2 = 0;
+        rect.y2 = 0;
+        return rect;
+    }
 };
 
 Rect intersection(const Rect a, const Rect b) {
@@ -680,6 +693,17 @@ template<typename R> struct Mono: public Bitmap<R> {
         return bitmap;
     }
 
+    static Mono<R> empty() {
+        Mono<R> mono;
+        mono.bitmap = NULL;
+        mono.x1 = 0;
+        mono.y1 = 0;
+        mono.width = 0;
+        mono.height = 0;
+        mono.color = -1;
+        return mono;
+    }
+
     void localFilter(const Mono<R>& a, R (* kernel)(R prev, R cur, R next)) {
         if (!a.bitmap || !a.height) {
             this->prepareEmpty(a);
@@ -941,6 +965,17 @@ template<typename R> struct Image: public Bitmap<R> {
             return false;
         }
         return !memcmp(this->bitmaps, img.bitmaps, colorTables.count[this->colors] * this->height * sizeof(R));
+    }
+
+    static Image<R> empty() {
+        Image<R> img;
+        img.bitmaps = memory.allocate<R>(0);
+        img.x1 = 0;
+        img.y1 = 0;
+        img.width = 0;
+        img.height = 0;
+        img.colors = 0;
+        return img;
     }
 };
 
@@ -3629,6 +3664,51 @@ public:
     virtual ~FindShapesMono() {};
 };
 
+template<int WORLDS, class T, class L> class PickFromList: public Transform1<WORLDS, T, L> {
+    virtual void recalc(const int world) {
+        ListItem<T>* item = this->s1->r[world].list;
+        T *res = NULL;
+        while (item != NULL) {
+            if (checkIfBetter(&item->val, res)) {
+                res = &item->val;
+            }
+            item = item->next;
+        }
+        if (res != NULL) {
+            this->r[world] = *res;
+        } else {
+            this->r[world] = T::empty();
+        }
+    }
+
+    virtual bool checkIfBetter(const T* a, const T* b) const=0;
+};
+
+template<int WORLDS, typename R> class PickLargestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual bool checkIfBetter(const Mono<R>* a, const Mono<R>* b) const {
+        return b == NULL || a->getRect().area() > b->getRect().area();
+    }
+
+    static PickLargestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickLargestMono<WORLDS, R> *obj = memory.allocate<PickLargestMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class PickSmallestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual bool checkIfBetter(const Mono<R>* a, const Mono<R>* b) const {
+        return b == NULL || a->getRect().area() < b->getRect().area();
+    }
+
+    static PickSmallestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickSmallestMono<WORLDS, R> *obj = memory.allocate<PickSmallestMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
 
 
 template<typename R> Image<R>* text2image(int width, const int height, const std::string arr[]) {
@@ -3818,6 +3898,7 @@ template<int WORLDS, typename R> struct TestData {
     TransformTempl<WORLDS, Pos>* p2;
     TransformTempl<WORLDS, Rect>* r1;
     TransformTempl<WORLDS, Rect>* r2;
+    TransformTempl<WORLDS, MonoList<R> >* monoList;
 };
 
 template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<WORLDS, R> &data), const int width, const int height) {
@@ -3838,6 +3919,11 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         Mono<R>* lmono2 = randomMono<WORLDS, R>(width, height);
         d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
         d.mono2->setAllData(lmono2);
+        MonoList<R>* lmonoList = memory.allocate<MonoList<R> >();
+        *lmonoList->newItem() = *lmono1;
+        *lmonoList->newItem() = *lmono2;
+        d.monoList = memory.allocate<Source<WORLDS, MonoList<R> > >();
+        d.monoList->setAllData(lmonoList);
 
         Num *lnum1 = randomNum<WORLDS>();
         d.n1 = memory.allocate<Source<WORLDS, Num> >();
@@ -4066,6 +4152,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST_FIG(Horizontal3x3)
     TEST_FIG(Vertical3x3)
     TEST(FindShapesMono)
+    TEST(PickLargestMono)
+    TEST(PickSmallestMono)
 }
 
 void test2() {
@@ -5277,10 +5365,10 @@ int main() {
         //testTask("0520fde7"); //divideW, Xor - works
         //testTask("06df4c85");
         //testTask("1cf80156"); //works
-        test2();
+        //test2();
         //testTask("00d62c1b"); //flood - works
         //testTask("1f85a75f");
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
 
