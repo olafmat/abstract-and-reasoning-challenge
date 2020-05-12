@@ -20,8 +20,9 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 #define MAX_TRAIN_SIZE 2
+#define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
 typedef int8_t num_t;
@@ -336,7 +337,7 @@ struct Rect: public Value {
     }
 
     static Rect empty() {
-        Rect rect;
+        static Rect rect;
         rect.x1 = 0;
         rect.y1 = 0;
         rect.x2 = 0;
@@ -540,7 +541,7 @@ template<typename R> void localFilter2(R* res, const R* a, const int width, cons
     R prev = 0;
     R next = a[0];
     int height1 = height - 1;
-    for (int i = 0; i < height; i ++) {
+    for (int i = 0; i < height; i++) {
         R cur = next;
         next = i < height1 ? a[i + 1] : (R)0;
         res[i] = kernel(prev, cur, next);
@@ -548,7 +549,20 @@ template<typename R> void localFilter2(R* res, const R* a, const int width, cons
     }
 };
 
-
+template<typename R> int countWhite(const R* src, const int height) {
+    if (!src) {
+        return 0;
+    }
+    int count = 0;
+    for (int i = 0; i < height; i++) {
+        R row = src[i];
+        while (row != (R)0) {
+            row &= row - 1;
+            count++;
+        }
+    }
+    return count;
+}
 
 static struct HashEmpty {
     long hash[MAX_SIZE + 1];
@@ -694,7 +708,7 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 
     static Mono<R> empty() {
-        Mono<R> mono;
+        static Mono<R> mono;
         mono.bitmap = NULL;
         mono.x1 = 0;
         mono.y1 = 0;
@@ -968,7 +982,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     static Image<R> empty() {
-        Image<R> img;
+        static Image<R> img;
         img.bitmaps = memory.allocate<R>(0);
         img.x1 = 0;
         img.y1 = 0;
@@ -2197,8 +2211,10 @@ public:
             this->r[world].prepareEmpty(c1);
         } else {
             R *res = this->r[world].prepare(c1);
-            res[0] = c1Bitmap[height - 1];
-            memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
+            if (height > 0) {
+                res[0] = c1Bitmap[height - 1];
+                memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
+            }
         }
     }
 
@@ -2227,8 +2243,10 @@ public:
             this->r[world].prepareEmpty(c1);
         } else {
             R *res = this->r[world].prepare(c1);
-            res[height - 1] = c1Bitmap[0];
-            memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
+            if (height > 0) {
+                res[height - 1] = c1Bitmap[0];
+                memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
+            }
         }
     }
 
@@ -2324,8 +2342,10 @@ public:
             this->r[world].prepareEmpty(c1);
         } else {
             R *res = this->r[world].prepare(c1);
-            res[0] = 0;
-            memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
+            if (height > 0) {
+                res[0] = 0;
+                memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
+            }
         }
     }
 
@@ -2348,8 +2368,10 @@ public:
             this->r[world].prepareEmpty(c1);
         } else {
             R *res = this->r[world].prepare(c1);
-            res[height - 1] = 0;
-            memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
+            if (height > 0) {
+                res[height - 1] = 0;
+                memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
+            }
         }
     }
 
@@ -3455,7 +3477,7 @@ public:
     virtual ~JoinVertical() {};
 };
 
-template<typename R> void flood(R* res, const R* c1Bitmap, const int width, const int height, const int x, const int y) {
+template<typename R> void flood(R* res, const R* c1Bitmap, const int width, const int height, const int x, const int y, bool corners) {
     memset(res, 0, height * sizeof(R));
     if (y < 0 || y >= height) {
         return;
@@ -3489,6 +3511,9 @@ template<typename R> void flood(R* res, const R* c1Bitmap, const int width, cons
                     startU = y;
                     res[y] = mask;
                 }
+                if (corners) {
+                    mask = mask | (mask << 1) | (mask >> 1);
+                }
             }
         }
         startD = -1;
@@ -3515,6 +3540,9 @@ template<typename R> void flood(R* res, const R* c1Bitmap, const int width, cons
                 if (res[y] != mask) {
                     startD = y;
                     res[y] = mask;
+                }
+                if (corners) {
+                    mask = mask | (mask << 1) | (mask >> 1);
                 }
             }
         }
@@ -3546,7 +3574,7 @@ public:
         const int width = c1.width;
 
         R *res = this->r[world].prepare(c1);
-        flood<R>(res, c1Bitmap, width, height, c2.x, c2.y);
+        flood<R>(res, c1Bitmap, width, height, c2.x, c2.y, false);
     }
 
     static FloodFillPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -3619,7 +3647,13 @@ public:
 };*/
 
 template<int WORLDS, typename R> class FindShapesMono: public Transform1<WORLDS, MonoList<R>, Mono<R> > {
+    bool corners;
+
 public:
+    FindShapesMono(bool corners = true) {
+        this->corners = corners;
+    }
+
     virtual void recalc(const int world) {
         const Mono<R> &mono = this->s1->r[world];
         const R* bitmap = mono.bitmap;
@@ -3643,7 +3677,7 @@ public:
                 if ((used[y] & (((R)1) << x)) == 0) {
                     // cout << "fill " << x << endl;
                     R figure[height];
-                    flood(figure, used, width, height, x, y);
+                    flood<R>(figure, used, width, height, x, y, corners);
 
                     Mono<R> *mono = res.newItem();
                     trimBlack(*mono, figure, height, color);
@@ -3664,13 +3698,31 @@ public:
     virtual ~FindShapesMono() {};
 };
 
+template<int WORLDS, typename R> class FindShapesMono2: public FindShapesMono<WORLDS, R> {
+public:
+    FindShapesMono2():
+        FindShapesMono<WORLDS, R>(false) {
+    }
+
+    static FindShapesMono2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindShapesMono2<WORLDS, R> *obj = memory.allocate<FindShapesMono2<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~FindShapesMono2() {};
+};
+
 template<int WORLDS, class T, class L> class PickFromList: public Transform1<WORLDS, T, L> {
     virtual void recalc(const int world) {
         ListItem<T>* item = this->s1->r[world].list;
         T *res = NULL;
+        int score = 1 << (sizeof(int) * 8 - 1); // INT_MIN
         while (item != NULL) {
-            if (checkIfBetter(&item->val, res)) {
+            int sc = calcScore(item->val);
+            if (sc > score) {
                 res = &item->val;
+                score = sc;
             }
             item = item->next;
         }
@@ -3681,13 +3733,13 @@ template<int WORLDS, class T, class L> class PickFromList: public Transform1<WOR
         }
     }
 
-    virtual bool checkIfBetter(const T* a, const T* b) const=0;
+    virtual int calcScore(const T& item) const=0;
 };
 
 template<int WORLDS, typename R> class PickLargestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
 public:
-    virtual bool checkIfBetter(const Mono<R>* a, const Mono<R>* b) const {
-        return b == NULL || a->getRect().area() > b->getRect().area();
+    virtual int calcScore(const Mono<R>& item) const {
+        return item.getRect().area();
     }
 
     static PickLargestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -3699,12 +3751,77 @@ public:
 
 template<int WORLDS, typename R> class PickSmallestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
 public:
-    virtual bool checkIfBetter(const Mono<R>* a, const Mono<R>* b) const {
-        return b == NULL || a->getRect().area() < b->getRect().area();
+    virtual int calcScore(const Mono<R>& item) const {
+        return -item.getRect().area();
     }
 
     static PickSmallestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
         PickSmallestMono<WORLDS, R> *obj = memory.allocate<PickSmallestMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class PickWhitestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual int calcScore(const Mono<R>& item) const {
+        return countWhite<R>(item.bitmap, item.height);
+    }
+
+    static PickWhitestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickWhitestMono<WORLDS, R> *obj = memory.allocate<PickWhitestMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class PickLeftMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual int calcScore(const Mono<R>& item) const {
+        return ((255 - (int)item.x1) << 8) - item.y1;
+    }
+
+    static PickLeftMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickLeftMono<WORLDS, R> *obj = memory.allocate<PickLeftMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class PickRightMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual int calcScore(const Mono<R>& item) const {
+        return (((int)item.x1 + item.width) << 8) + item.y1;
+    }
+
+    static PickRightMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickRightMono<WORLDS, R> *obj = memory.allocate<PickRightMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class PickTopMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual int calcScore(const Mono<R>& item) const {
+        return ((255 - (int)item.y1) << 8) - item.x1;
+    }
+
+    static PickTopMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickTopMono<WORLDS, R> *obj = memory.allocate<PickTopMono<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class PickBottomMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+public:
+    virtual int calcScore(const Mono<R>& item) const {
+        return (((int)item.y1 + item.height) << 8) + item.x1;
+    }
+
+    static PickBottomMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PickBottomMono<WORLDS, R> *obj = memory.allocate<PickBottomMono<WORLDS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
@@ -4152,8 +4269,14 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST_FIG(Horizontal3x3)
     TEST_FIG(Vertical3x3)
     TEST(FindShapesMono)
+    TEST(FindShapesMono2)
     TEST(PickLargestMono)
     TEST(PickSmallestMono)
+    TEST(PickWhitestMono)
+    TEST(PickLeftMono)
+    TEST(PickRightMono)
+    TEST(PickTopMono)
+    TEST(PickBottomMono)
 }
 
 void test2() {
@@ -4283,6 +4406,14 @@ void test2() {
     shapes->Transform::recalcWithAncestors(0);
     shapes->print(0);
 
+    cout << 2 << endl;
+    FindShapesMono2<1, test_t> * shapes2 = memory.allocate<FindShapesMono2<1, test_t> >();
+    pick->recalc(0);
+    pick->print(0);
+    shapes2->setData(pick);
+    shapes2->Transform::recalcWithAncestors(0);
+    shapes2->print(0);
+
     memory.clear();
 }
 
@@ -4411,7 +4542,15 @@ public:
 
 #define forEach(V, var, queue) \
     bool var##_new = queue->firstInGeneration == NULL; \
-    for (TransformTempl<WORLDS, V>* var = queue->first; var && var != queue->lastInGeneration->next; (var = var->next),(var##_new |= (var == queue->firstInGeneration)))
+    for (TransformTempl<WORLDS, V>* var = queue->first; \
+        var && var != queue->lastInGeneration->next; \
+        (var = var->next), \
+          (var##_new |= (var == queue->firstInGeneration)))
+
+#define forAll(V, var, queue) \
+    for (TransformTempl<WORLDS, V>* var = queue->first; \
+        var; \
+        (var = var->next))
 
 #ifdef DEBUG
     #define saveStat1(Type) this->statistics[#Type].all++;
@@ -4575,7 +4714,7 @@ public:
         testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
         testInput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
         foundSolution = NULL;
-        if (loadSolutions && json->getChildren()[0]->getChildren().size() > 1) {
+        if (loadSolutions && json->getChildren()[0]->getChildren()[1]->getChildren()[0]->getChildren().size() > 1) {
             testOutput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 1);
         } else {
             testOutput = NULL;
@@ -4738,6 +4877,26 @@ public:
         }
 
         newObject(NotBackground, monoQueue, Mono<R>, input);
+
+        forAll(Mono<R>, mono, monoQueue) {
+            newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
+            newObject(PickLargestMono, monoQueue, Mono<R>, shapes);
+            newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
+            newObject(PickLeftMono, monoQueue, Mono<R>, shapes);
+            newObject(PickRightMono, monoQueue, Mono<R>, shapes);
+            newObject(PickTopMono, monoQueue, Mono<R>, shapes);
+            newObject(PickBottomMono, monoQueue, Mono<R>, shapes);
+            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes);
+
+            newObject2(shapes2, FindShapesMono2, monoListQueue, MonoList<R>, mono);
+            newObject(PickLargestMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickWhitestMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickLeftMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickRightMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickTopMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickBottomMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes2);
+        }
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
         addObject(monoQueue, memory.allocate<EmptySquare3x3<WORLDS, R> >());
@@ -5186,8 +5345,8 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
     return task;
 }
 
-Task* readTask(std::string id, bool loadSolutions) {
-    std::string path = "../ARC/data/training/" + id + ".json";
+Task* readTask2(std::string branch, std::string id, bool loadSolutions) {
+    std::string path = "../ARC/data/" + branch + "/" + id + ".json";
     std::string jsonStr = readFile(path);
     return readTask(id, jsonStr, loadSolutions);
 }
@@ -5254,8 +5413,8 @@ std::string solveDir(std::string path, clock_t maxTime) {
     return output;
 }
 
-void testTask(std::string id) {
-    Task *task = readTask(id, true);
+void testTask(std::string branch, std::string id) {
+    Task *task = readTask2(branch, id, true);
     try {
         task->print();
         task->solve(1200 * CLOCKS_PER_SEC);
@@ -5361,20 +5520,21 @@ int main() {
     try {
         clock_t begin = clock();
 
-        //testTask("253bf280"); //joins - works
-        //testTask("0520fde7"); //divideW, Xor - works
-        //testTask("06df4c85");
-        //testTask("1cf80156"); //works
+        //testTask("training", "253bf280"); //joins - works
+        //testTask("training", "0520fde7"); //divideW, Xor - works
+        //testTask("training", "06df4c85");
+        //testTask("training", "1cf80156"); //works
         //test2();
-        //testTask("00d62c1b"); //flood - works
-        //testTask("1f85a75f");
-        testOperations();
+        //testTask("training", "00d62c1b"); //flood - works
+        //testTask("training", "1f85a75f");
+        //testTask("evaluation", "c1990cce");
+        //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
-        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
 
         #ifdef DEBUG
             printRecipeStats();
