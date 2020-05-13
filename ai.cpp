@@ -3662,6 +3662,104 @@ public:
     virtual ~FloodFillWhite() {};
 };
 
+template<int WORLDS, typename R> class StampMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        const Mono<R>* c1 = this->s1->r;
+        const Mono<R>* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const int c1Width = c1[world].width;
+            const int c1Height = c1[world].height;
+            const int c2Width = c2[world].width;
+            const int c2Height = c2[world].height;
+            const int area2 = c2Width * c2Height;
+            if (c1Width < c2Width || c1Height < c2Height ||
+                area2 < 2 ||
+                !c1[world].bitmap || !c2[world].bitmap) {
+                return false;
+            }
+            const int cnt = countWhite<R>(c1[world].bitmap, c1Height);
+            if (cnt < 1 || cnt > 10 || cnt * area2 > c1Width * c1Height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const int c1Width = c1.width;
+        const int c1Height = c1.height;
+        const int c2Width = c2.width;
+        const int c2Height = c2.height;
+        const R* c1Bitmap = c1.bitmap;
+        const R* c2Bitmap = c2.bitmap;
+        if (!c1Width || !c1Height || !c1Bitmap || !c2Bitmap) {
+            this->r[world].prepareEmpty(c1);
+        } else {
+            R *res = this->r[world].prepare(c1.x1, c1.y1, c1Width, c1Height, c2.color);
+            memset(res, 0, c1Height * sizeof(R));
+            const int c2Width2 = c2Width >> 1;
+            const int c2Height2 = c2Height >> 1;
+            const R bmask = bitmask<R>(c1Width);
+            for (int y = 0; y < c1Height; y++) {
+                R row = c1Bitmap[y];
+                if (row != (R)0) {
+                    R mask = 1;
+                    const int maxX = c1Width - c2Width2;
+                    const int y1 = y - c2Height2;
+                    for(int x = c2Width2; x > 0; x--) {
+                        if ((row & mask) != (R)0) {
+                            for (int i = 0; i < c2Height; i++) {
+                                const int y2 = y1 + i;
+                                if (y2 >= 0 && y2 < c1Height) {
+                                    res[y2] |= (c2Bitmap[i] >> x);
+                                }
+                            }
+                            /*const int maxI = min(c1Height, y - c2Height2 + c2Height);
+                            for (int i = max(0, y - c2Height2); i < maxI; i++) {
+                                res[y + i] |= (c2Bitmap[i] >> x);
+                            }*/
+                        }
+                        mask <<= 1;
+                    }
+                    for(int x = 0; x < maxX; x++) {
+                        if ((row & mask) != (R)0) {
+                            for (int i = 0; i < c2Height; i++) {
+                                const int y2 = y1 + i;
+                                if (y2 >= 0 && y2 < c1Height) {
+                                    res[y2] |= ((c2Bitmap[i] << x) & bmask);
+                                }
+                            }
+                            /*const int maxI = min(c1Height - y, y - c2Height2 + c2Height);
+                            for (int i = max(0, c2Height2 - y); i < maxI; i++) {
+                                res[y + i] |= ((c2Bitmap[i] << x) & bmask);
+                            }*/
+                        }
+                        mask <<= 1;
+                    }
+                }
+            }
+            /*cout << "START" << endl;
+            printBitmap<R>(c1Bitmap, c1Width, c1Height);
+            cout << endl;
+            printBitmap<R>(c2Bitmap, c2Width, c2Height);
+            cout << endl;
+            printBitmap<R>(res, c2Width, c1Height);
+            cout << "END" << endl;*/
+        }
+    }
+
+    static StampMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        StampMono<WORLDS, R> *obj = memory.allocate<StampMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~StampMono() {};
+};
+
 template<int WORLDS, typename R> class CutRectMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
 public:
     virtual bool isReasonable() const {
@@ -4335,6 +4433,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(FloodFillPos)
     TEST(FloodFillBorder)
     TEST(FloodFillWhite)
+    TEST(StampMono)
     TEST(RectPosPos)
     TEST(PosXY)
     TEST(CutRectMono)
@@ -4495,6 +4594,49 @@ void test2() {
     memory.clear();
 }
 
+void test3() {
+    /*std::string dataA[] = {"2201002020222", "0201111111111", "2222222222222"};
+    Transform * a = text2source(3, dataA);
+    std::string dataB[] = {"0100101000001", "0101112111101", "0011112222111"};
+    Transform * b = text2source(3, dataB);*/
+
+    std::string dataA[] = {
+        "1000000000000",
+        "0000000000000",
+        "0000000000000",
+        "0000000100000",
+        "0000000000000",
+        "1000000000010",
+        "0010000000000",
+        "0000000000000",
+        "0000000000000",
+        "0000000000001"
+    };
+    TransformTempl<1, Image<uint16_t> > * ai = (TransformTempl<1, Image<uint16_t> >*) text2source(10, dataA);
+    NotBackground<1, uint16_t> * a = memory.allocate<NotBackground<1, uint16_t> >();
+    a->setData(ai);
+    a->recalc(0);
+    a->print(0);
+
+    std::string dataB[] = {
+        "00000",
+        "01100",
+        "00100",
+        "01010",
+        "00000",
+    };
+    Source<1, Image<uint16_t> > *bi = memory.allocate<Source<1, Image<uint16_t> > >();
+    bi->setData(0, text2image<uint16_t> (5, 5, dataB));
+    NotBackground<1, uint16_t> * b = memory.allocate<NotBackground<1, uint16_t> >();
+    b->setData(bi);
+    b->recalc(0);
+    b->print(0);
+
+    StampMono<1, uint16_t> * r = memory.allocate<StampMono<1, uint16_t> >();
+    r->setData(a, b);
+    r->Transform::recalcWithAncestors(0);
+    r->print(0);
+}
 
 struct JsonNode {
     virtual void print(std::string indent = "") const=0;
@@ -5096,6 +5238,7 @@ public:
                     newObject(OrMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(FloodFillWhite, monoQueue, Mono<R>, mono, mono2);
+                    newObject(StampMono, monoQueue, Mono<R>, mono, mono2);
                 }
             }
             forEach(Pos, pos, posQueue) {
@@ -5614,6 +5757,7 @@ int main() {
         //testTask("training", "06df4c85");
         //testTask("training", "1cf80156"); //works
         //test2();
+        //test3();
         //testTask("training", "00d62c1b"); //flood - works for 7
         //testTask("training", "1f85a75f");
         //testTask("evaluation", "c1990cce");
