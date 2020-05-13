@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -158,34 +158,35 @@ template<class T> class HashSet {
     int bits;
     int mask;
     int length;
+    int limit;
     T** table;
-    #ifdef DEBUG
-        uint64_t count;
-    #endif
+    uint64_t count;
 public:
     long lastHash;
 
-    HashSet(const int bits = 20) {
+    HashSet(const int bits = 26) {
         this-> bits = bits;
         length = 1 << bits;
+        limit = length * 4 / 5;
         mask = length - 1;
         table = memory.allocate<T*>(length);
         memset(table, 0, length * sizeof(T));
-        #ifdef DEBUG
-            count = 0;
-        #endif
+        count = 0;
     }
 
     template<class T2> T2* addIfAbsent(T2 *item) {
         long hash = item->hash();
         lastHash = hash;
         int ptr = (hash ^ (hash >> this->bits)) & mask;
+        bool rolled = false;
         while (true) {
             if (!table[ptr]) {
                 table[ptr] = item;
-                #ifdef DEBUG
-                    count++;
-                #endif
+                count++;
+                if (count > limit) {
+                    memory.print();
+                    throw "hashset overflow 1";
+                }
                 return item;
             }
             if (*item == table[ptr]) {
@@ -193,16 +194,19 @@ public:
             }
             ptr++;
             if (ptr >= length) {
+                if (rolled) {
+                    memory.print();
+                    throw "hashset overflow 2";
+                }
+                rolled = true;
                 ptr = 0;
             }
         }
     }
 
-    #ifdef DEBUG
-        uint64_t getCount() {
-            return count;
-        }
-    #endif
+    uint64_t getCount() {
+        return count;
+    }
 };
 
 
@@ -4545,7 +4549,8 @@ public:
     for (TransformTempl<WORLDS, V>* var = queue->first; \
         var && var != queue->lastInGeneration->next; \
         (var = var->next), \
-          (var##_new |= (var == queue->firstInGeneration)))
+          (var##_new |= (var == queue->firstInGeneration)), \
+          checkTime())
 
 #define forAll(V, var, queue) \
     for (TransformTempl<WORLDS, V>* var = queue->first; \
@@ -4565,7 +4570,13 @@ public:
     #define saveStat2(Type);
 #endif
 
-#define newObject(Type, queue, V, ...) { \
+void saveDeb(const char* str) {
+    FILE *f = fopen("debug.txt", "wt");
+    fprintf(f, "%s", str);
+    fclose(f);
+}
+
+#define newObject(Type, queue, V, ...) { /*saveDeb(#Type);*/ \
             checkTime(); \
             const MemState save = memory.save(); \
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
@@ -4574,9 +4585,9 @@ public:
             if (!obj->isReasonable() || addObject<V>(queue, obj) != obj) { \
                 memory.restore(save); \
             }\
-            saveStat2(Type)\
+            saveStat2(Type); /*saveDeb(#Type " ok");*/\
         }
-#define newObjectSol(Type, queue, V, ...) { \
+#define newObjectSol(Type, queue, V, ...) { /*saveDeb(#Type);*/ \
             checkTime(); \
             const MemState save = memory.save(); \
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
@@ -4585,11 +4596,11 @@ public:
             if (!obj->isReasonable() || /*!obj->couldBeSolution(output) || */addObject<V>(queue, obj) != obj) { \
                 memory.restore(save); \
             }\
-            saveStat2(Type)\
+            saveStat2(Type); /*saveDeb(#Type " ok");*/ \
         }
 #define newObject2(obj, Type, queue, V, ...) \
         TransformTempl<WORLDS, V> *obj;\
-        { \
+        { /*saveDeb(#Type);*/\
             checkTime(); \
             const MemState save = memory.save(); \
             Type<WORLDS, R>* obj2 = memory.allocate<Type<WORLDS, R> >(); \
@@ -4601,7 +4612,7 @@ public:
                 memory.restore(save); \
                 obj = obj3;\
             }\
-            saveStat2(Type)\
+            saveStat2(Type); /*saveDeb(#Type " ok");*/ \
         }
 #define newObject3(obj, Type, queue, V, ...) \
     newObject2(obj, Type, queue, V, __VA_ARGS__);\
@@ -5139,6 +5150,7 @@ public:
             cout << "mono " << monoQueue->size << endl;
             cout << "image " << imageQueue->size << endl;
             cout << "monoList " << monoListQueue->size << endl;
+            cout << "count " << set->getCount() << endl;
         #endif
         memory.print();
     }
@@ -5417,7 +5429,7 @@ void testTask(std::string branch, std::string id) {
     Task *task = readTask2(branch, id, true);
     try {
         task->print();
-        task->solve(1200 * CLOCKS_PER_SEC);
+        task->solve(360 * CLOCKS_PER_SEC);
         cout << task->getOutputString();
     } catch (char const *ex) {
         cout << ex << endl;
@@ -5489,9 +5501,7 @@ void testHash() {
     cout << "down2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(down2) << " " << false << endl;
     cout << "up2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(up2) << " " << false << endl;
     cout << "down2 " << set.addIfAbsent<TransformTempl<1, Mono<uint16_t> > >(down2) << " " << false << endl;
-    #ifdef DEBUG
-        cout << "count " << set.getCount() << endl;
-    #endif
+    cout << "count " << set.getCount() << endl;
 }
 
 void testSolving() {
@@ -5522,7 +5532,7 @@ int main() {
 
         //testTask("training", "253bf280"); //joins - works
         //testTask("training", "0520fde7"); //divideW, Xor - works
-        //testTask("training", "06df4c85");
+        testTask("training", "06df4c85");
         //testTask("training", "1cf80156"); //works
         //test2();
         //testTask("training", "00d62c1b"); //flood - works
@@ -5534,7 +5544,7 @@ int main() {
 
         //solveDir("../ARC/data/training", 600);
         //solveDir("../ARC/data/evaluation", 600);
-        solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
 
         #ifdef DEBUG
             printRecipeStats();
