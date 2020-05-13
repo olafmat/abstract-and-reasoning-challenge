@@ -3698,7 +3698,7 @@ public:
         if (!c1Width || !c1Height || !c1Bitmap || !c2Bitmap) {
             this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1.x1, c1.y1, c1Width, c1Height, c2.color);
+            R *res = this->r[world].prepare(c1.x1, c1.y1, c1Width, c1Height, (c1.color == 0 ? c2.color : c1.color));
             memset(res, 0, c1Height * sizeof(R));
             const int c2Width2 = c2Width >> 1;
             const int c2Height2 = c2Height >> 1;
@@ -3741,13 +3741,6 @@ public:
                     }
                 }
             }
-            /*cout << "START" << endl;
-            printBitmap<R>(c1Bitmap, c1Width, c1Height);
-            cout << endl;
-            printBitmap<R>(c2Bitmap, c2Width, c2Height);
-            cout << endl;
-            printBitmap<R>(res, c2Width, c1Height);
-            cout << "END" << endl;*/
         }
     }
 
@@ -3758,6 +3751,73 @@ public:
     }
 
     virtual ~StampMono() {};
+};
+
+template<int WORLDS, typename R> class FractalMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        const Mono<R>* c1 = this->s1->r;
+        const Mono<R>* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const int c1Width = c1[world].width;
+            const int c1Height = c1[world].height;
+            const int c2Width = c2[world].width;
+            const int c2Height = c2[world].height;
+            const int width = c1Width * c2Width;
+            const int height = c1Height * c2Height;
+            if (width < 1 || width > (sizeof(R) << 3) ||
+                height < 1 || height > (sizeof(R) << 3) ||
+                !c1[world].bitmap || !c2[world].bitmap) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const int c1Width = c1.width;
+        const int c1Height = c1.height;
+        const int c2Width = c2.width;
+        const int c2Height = c2.height;
+        const int width = c1Width * c2Width;
+        const int height = c1Height * c2Height;
+        const R* c1Bitmap = c1.bitmap;
+        const R* c2Bitmap = c2.bitmap;
+        if (!width || !height ||
+            width > (sizeof(R) << 3) ||
+            height > (sizeof(R) << 3) ||
+            !c1Bitmap || !c2Bitmap) {
+            this->r[world].prepareEmpty(c1);
+        } else {
+            R *res = this->r[world].prepare(0, 0, width, height, (c1.color == 0 ? c2.color : c1.color));
+            memset(res, 0, height * sizeof(R));
+            int y = 0;
+            for (int y1 = 0; y1 < c1Height; y1++) {
+                R row = c1Bitmap[y1];
+                int x = 0;
+                while (row != (R)0) {
+                    if (row & 1) {
+                        for (int i = 0; i < c2Height; i++) {
+                            res[y + i] |= (c2Bitmap[i] << x);
+                        }
+                    }
+                    x += c2Width;
+                    row >>= 1;
+                }
+                y += c2Height;
+            }
+        }
+    }
+
+    static FractalMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FractalMono<WORLDS, R> *obj = memory.allocate<FractalMono<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~FractalMono() {};
 };
 
 template<int WORLDS, typename R> class CutRectMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
@@ -4434,6 +4494,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(FloodFillBorder)
     TEST(FloodFillWhite)
     TEST(StampMono)
+    TEST(FractalMono)
     TEST(RectPosPos)
     TEST(PosXY)
     TEST(CutRectMono)
@@ -4612,8 +4673,9 @@ void test3() {
         "0000000000000",
         "0000000000001"
     };
-    TransformTempl<1, Image<uint16_t> > * ai = (TransformTempl<1, Image<uint16_t> >*) text2source(10, dataA);
-    NotBackground<1, uint16_t> * a = memory.allocate<NotBackground<1, uint16_t> >();
+    Source<1, Image<uint64_t> > *ai = memory.allocate<Source<1, Image<uint64_t> > >();
+    ai->setData(0, text2image<uint64_t> (10, 10, dataA));
+    NotBackground<1, uint64_t> * a = memory.allocate<NotBackground<1, uint64_t> >();
     a->setData(ai);
     a->recalc(0);
     a->print(0);
@@ -4625,15 +4687,15 @@ void test3() {
         "01010",
         "00000",
     };
-    Source<1, Image<uint16_t> > *bi = memory.allocate<Source<1, Image<uint16_t> > >();
-    bi->setData(0, text2image<uint16_t> (5, 5, dataB));
-    NotBackground<1, uint16_t> * b = memory.allocate<NotBackground<1, uint16_t> >();
+    Source<1, Image<uint64_t> > *bi = memory.allocate<Source<1, Image<uint64_t> > >();
+    bi->setData(0, text2image<uint64_t> (5, 5, dataB));
+    NotBackground<1, uint64_t> * b = memory.allocate<NotBackground<1, uint64_t> >();
     b->setData(bi);
     b->recalc(0);
     b->print(0);
 
-    StampMono<1, uint16_t> * r = memory.allocate<StampMono<1, uint16_t> >();
-    r->setData(a, b);
+    FractalMono<1, uint64_t> * r = memory.allocate<FractalMono<1, uint64_t> >();
+    r->setData(b, b);
     r->Transform::recalcWithAncestors(0);
     r->print(0);
 }
@@ -5239,6 +5301,7 @@ public:
                     newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(FloodFillWhite, monoQueue, Mono<R>, mono, mono2);
                     newObject(StampMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(FractalMono, monoQueue, Mono<R>, mono, mono2);
                 }
             }
             forEach(Pos, pos, posQueue) {
