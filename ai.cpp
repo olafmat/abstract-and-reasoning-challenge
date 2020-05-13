@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -3481,15 +3481,8 @@ public:
     virtual ~JoinVertical() {};
 };
 
-template<typename R> void flood(R* res, const R* c1Bitmap, const int width, const int height, const int x, const int y, bool corners) {
-    memset(res, 0, height * sizeof(R));
-    if (y < 0 || y >= height) {
-        return;
-    }
+template<typename R> void flood2(R* res, const R* c1Bitmap, const int width, const int height, int startD, int startU, bool corners) {
     const R bmask = bitmask<R>(width);
-    res[y] = ((R)1) << x;
-    int startD = y, startU = y;
-
     while(startD >= 0 || startU >= 0) {
         if (startD >= 0) {
             R mask = 0;
@@ -3511,7 +3504,7 @@ template<typename R> void flood(R* res, const R* c1Bitmap, const int width, cons
                     }
                     mask = nmask;
                 }
-                if (res[y] != mask) {
+                if (res[y] != mask && y > startU) {
                     startU = y;
                     res[y] = mask;
                 }
@@ -3554,6 +3547,30 @@ template<typename R> void flood(R* res, const R* c1Bitmap, const int width, cons
     }
 }
 
+template<typename R> void flood(R* res, const R* c1Bitmap, const int width, const int height, const int x, const int y, bool corners) {
+    memset(res, 0, height * sizeof(R));
+    if (y < 0 || y >= height) {
+        return;
+    }
+    res[y] = ((R)1) << x;
+    flood2<R>(res, c1Bitmap, width, height, y, y, corners);
+}
+
+template<typename R> void floodBorder(R* res, const R* c1Bitmap, const int width, const int height, bool corners) {
+    memset(res, 0, height * sizeof(R));
+    if (!width || !height) {
+        return;
+    }
+    const int height1 = height - 1;
+    res[0] = res[height1] = bitmask<R>(width);
+    R mask = (((R)1) << (width - 1)) | (R)1;
+    for (int y = 1; y < height1; y++) {
+        res[y] = mask;
+    }
+    flood2<R>(res, c1Bitmap, width, height, 0, height1, corners);
+}
+
+
 template<int WORLDS, typename R> class FloodFillPos: public Transform2<WORLDS, Mono<R>, Mono<R>, Pos> {
 public:
     virtual bool isReasonable() const {
@@ -3570,15 +3587,13 @@ public:
     virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
         const Pos c2 = this->s2->r[world];
-        const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
             c1Bitmap = zeroMask<R>();
         }
-        const int width = c1.width;
 
         R *res = this->r[world].prepare(c1);
-        flood<R>(res, c1Bitmap, width, height, c2.x, c2.y, false);
+        flood<R>(res, c1Bitmap, c1.width, c1.height, c2.x, c2.y, false);
     }
 
     static FloodFillPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -3588,6 +3603,63 @@ public:
     }
 
     virtual ~FloodFillPos() {};
+};
+
+template<int WORLDS, typename R> class FloodFillBorder: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const R* c1Bitmap = c1.bitmap;
+        if (!c1Bitmap) {
+            c1Bitmap = zeroMask<R>();
+        }
+
+        R *res = this->r[world].prepare(c1);
+        floodBorder<R>(res, c1Bitmap, c1.width, c1.height, false);
+    }
+
+    static FloodFillBorder<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FloodFillBorder<WORLDS, R> *obj = memory.allocate<FloodFillBorder<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~FloodFillBorder() {};
+};
+
+template<int WORLDS, typename R> class FloodFillWhite: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const int width = c1.width;
+        const int height = c1.height;
+        const R* c2Bitmap = c2.bitmap;
+        if (width != c2.width || height != c2.height || !width || !height || !c2Bitmap) {
+            this->r[world].prepareEmpty(c1);
+        } else {
+            const R* c1Bitmap = c1.bitmap;
+            if (!c1Bitmap) {
+                c1Bitmap = zeroMask<R>();
+            }
+
+            R *res = this->r[world].prepare(c1);
+            memcpy(res, c2Bitmap, height * sizeof(R));
+            flood2<R>(res, c1Bitmap, width, height, 0, height - 1, false);
+        }
+    }
+
+    static FloodFillWhite<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FloodFillWhite<WORLDS, R> *obj = memory.allocate<FloodFillWhite<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~FloodFillWhite() {};
 };
 
 template<int WORLDS, typename R> class CutRectMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
@@ -4261,6 +4333,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(JoinHorizontal)
     TEST(JoinVertical)
     TEST(FloodFillPos)
+    TEST(FloodFillBorder)
+    TEST(FloodFillWhite)
     TEST(RectPosPos)
     TEST(PosXY)
     TEST(CutRectMono)
@@ -5013,6 +5087,7 @@ public:
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
                 newObject(JoinVertical, monoQueue, Mono<R>, mono);
+                newObject(FloodFillBorder, monoQueue, Mono<R>, mono);
             }
             forEach(Mono<R>, mono2, monoQueue) {
                 if (mono_new || mono2_new) {
@@ -5020,6 +5095,7 @@ public:
                     newObject(AndNotMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(OrMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(FloodFillWhite, monoQueue, Mono<R>, mono, mono2);
                 }
             }
             forEach(Pos, pos, posQueue) {
@@ -5431,6 +5507,9 @@ void testTask(std::string branch, std::string id) {
         task->print();
         task->solve(360 * CLOCKS_PER_SEC);
         cout << task->getOutputString();
+        if (task->confirmSolution()) {
+            cout << "confirmed" << endl;
+        }
     } catch (char const *ex) {
         cout << ex << endl;
     }
@@ -5532,19 +5611,53 @@ int main() {
 
         //testTask("training", "253bf280"); //joins - works
         //testTask("training", "0520fde7"); //divideW, Xor - works
-        testTask("training", "06df4c85");
+        //testTask("training", "06df4c85");
         //testTask("training", "1cf80156"); //works
         //test2();
-        //testTask("training", "00d62c1b"); //flood - works
+        //testTask("training", "00d62c1b"); //flood - works for 7
         //testTask("training", "1f85a75f");
         //testTask("evaluation", "c1990cce");
+
+        //carpet patching:
+        /*testTask("training", "05269061");
+        testTask("training", "0dfd9992");
+        testTask("training", "29ec7d0e");
+        testTask("training", "3631a71a");
+        testTask("training", "484b58aa");
+        testTask("training", "c3f564a4");
+        testTask("training", "dc0a314f"); // more complicated
+        testTask("training", "e26a3af2");
+        testTask("training", "ff805c23");
+        testTask("evaluation", "0934a4d8");
+        testTask("evaluation", "903d1b4a");
+        testTask("evaluation", "929ab4e9");
+        testTask("evaluation", "c663677b");
+        testTask("evaluation", "ca8f78db");
+        testTask("evaluation", "de493100");
+        testTask("evaluation", "e66aafb8");
+        testTask("evaluation", "e95e3d8e");
+        testTask("evaluation", "ea959feb");
+        testTask("evaluation", "f4081712");
+        testTask("evaluation", "f9d67f8b");  // with translation
+        testTask("training", "73251a56"); // carpet with extrapolation
+        testTask("training", "9ecd008a"); // carpet with symmetry
+        testTask("training", "b8825c91"); // carpet with symmetry
+        testTask("evaluation", "1e97544e"); // carpet with extrapolation
+        testTask("evaluation", "25094a63");
+        testTask("evaluation", "47996f11"); // with translation
+        testTask("evaluation", "4aab4007");
+        testTask("evaluation", "67b4a34d");
+        testTask("evaluation", "981571dc"); //with translation
+        testTask("evaluation", "af22c60d"); //with translation
+        */
+
         //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
-        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 8 - 300);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
             printRecipeStats();
