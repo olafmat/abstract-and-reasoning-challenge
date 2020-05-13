@@ -2947,6 +2947,57 @@ public:
     virtual ~ConstImage() {};
 };
 
+template<int WORLDS, typename R> class StripesH: public Transform2<WORLDS, Mono<R>, Rect, Col> {
+public:
+    virtual void recalc(const int world) {
+        const Rect c1 = this->s1->r[world];
+        const col_t c2 = this->s2->r[world];
+        const int width = c1.width();
+        const int height = c1.height();
+        R* res = this->r[world].prepare(0, 0, width, height, c2);
+        R mask = bitmask<R>(width);
+        memset(res, 0, height * sizeof(R));
+        for (int y = 0; y < height; y += 2) {
+            res[y] = mask;
+        }
+    }
+
+    static StripesH<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        StripesH<WORLDS, R> *obj = memory.allocate<StripesH<WORLDS, R> >();
+        obj->setData(data.r1, data.c1);
+        return obj;
+    }
+
+    virtual ~StripesH() {};
+};
+
+template<int WORLDS, typename R> class StripesV: public Transform2<WORLDS, Mono<R>, Rect, Col> {
+public:
+    virtual void recalc(const int world) {
+        const Rect c1 = this->s1->r[world];
+        const col_t c2 = this->s2->r[world];
+        const int width = c1.width();
+        const int height = c1.height();
+        R* res = this->r[world].prepare(0, 0, width, height, c2);
+        R mask = 0;
+        for (int x = 0; x < width; x += 2) {
+            mask <<= 2;
+            mask++;
+        }
+        for (int y = 0; y < height; y++) {
+            res[y] = mask;
+        }
+    }
+
+    static StripesV<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        StripesV<WORLDS, R> *obj = memory.allocate<StripesV<WORLDS, R> >();
+        obj->setData(data.r1, data.c1);
+        return obj;
+    }
+
+    virtual ~StripesV() {};
+};
+
 template<int WORLDS, typename R> class MonoToImage: public Transform1<WORLDS, Image<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
@@ -4472,6 +4523,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(BoundsWhite)
     TEST(TrimBlack)
     TEST(ConstImage)
+    TEST(StripesH)
+    TEST(StripesV)
     TEST(MonoToImage)
     TEST(BoundsImage)
     TEST(BoundsMono)
@@ -5195,6 +5248,14 @@ public:
         addObject(monoQueue, memory.allocate<Corners3x3<WORLDS, R> >());
         addObject(monoQueue, memory.allocate<Horizontal3x3<WORLDS, R> >());
         addObject(monoQueue, memory.allocate<Vertical3x3<WORLDS, R> >());
+
+        newObject2(stripesH, StripesH, monoQueue, Mono<R>, bounds, mostPopularCol);
+        newObject2(stripesV, StripesV, monoQueue, Mono<R>, bounds, mostPopularCol);
+        newObject2(chessboard, XorMono, monoQueue, Mono<R>, stripesH, stripesV);
+        newObject(Negative, monoQueue, Mono<R>, stripesH);
+        newObject(Negative, monoQueue, Mono<R>, stripesV);
+        newObject(Negative, monoQueue, Mono<R>, chessboard);
+
         printQueues();
     }
 
