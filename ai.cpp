@@ -5223,7 +5223,7 @@ public:
         forAll(Mono<R>, mono, monoQueue) {
             newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
             newObject(PickLargestMono, monoQueue, Mono<R>, shapes);
-            newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
+            /*newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
             newObject(PickLeftMono, monoQueue, Mono<R>, shapes);
             newObject(PickRightMono, monoQueue, Mono<R>, shapes);
             newObject(PickTopMono, monoQueue, Mono<R>, shapes);
@@ -5237,7 +5237,7 @@ public:
             newObject(PickRightMono, monoQueue, Mono<R>, shapes2);
             newObject(PickTopMono, monoQueue, Mono<R>, shapes2);
             newObject(PickBottomMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes2);
+            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes2);*/
         }
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
