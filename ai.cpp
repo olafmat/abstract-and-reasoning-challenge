@@ -5194,6 +5194,8 @@ public:
             colors >>= 1;
         }
 
+        newObject(NotBackground, monoQueue, Mono<R>, input);
+
         int outputWidth = output->r[0].width;
         int outputHeight = output->r[0].height;
         bool sameSize = true;
@@ -5214,11 +5216,11 @@ public:
             rect.y2 = outputHeight;
             Source<WORLDS, Rect> *source = memory.allocate<Source<WORLDS, Rect> >();
             source->setAllData(&rect);
+            addObject<Rect>(rectQueue, source);
             Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
-            newObject(ConstImage, imageQueue, Image<R>, source, col);
-        }
-
-        newObject(NotBackground, monoQueue, Mono<R>, input);
+            newObject2(empty, ConstImage, imageQueue, Image<R>, source, col);
+            newObject(NotBackground, monoQueue, Mono<R>, empty);
+        } //TODO same diff, same div
 
         forAll(Mono<R>, mono, monoQueue) {
             newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
