@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -188,6 +188,7 @@ public:
         long hash = item->hash();
         int ptr = (hash ^ (hash >> this->bits)) & mask;
         bool rolled = false;
+        bool important = false;
         while (true) {
             if (!table[ptr]) {
                 table[ptr] = item;
@@ -199,7 +200,9 @@ public:
                 return item;
             }
             if (*table[ptr] == item) {
-                if (!table[ptr]->foundIdentical(item)) {
+                if (table[ptr]->foundIdentical(item)) {
+                    important = true;
+                } else if (!important) {
                     return (T2*)table[ptr];
                 }
             }
@@ -4316,6 +4319,7 @@ public:
         cout << "equality " << (*this->goal == ((Transform*)obj)) << endl;
         //cout << "FOUND IDENTICAL2 " << id << endl;
         */
+        //cout << typeid(*obj).name() << " " << combiner << endl;
         combiner->setChannel(id, dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(obj));
         return true;
     }
@@ -4512,10 +4516,12 @@ public:
                     combo = mti;
                 }
                 combo->recalcAll();
-                cout << "channel " << col << endl;
+                /*cout << "channel " << col << endl;
+                cout << this->layers[col] << endl;
+                cout << typeid(*this->layers[col]).name() << endl;
                 this->layers[col]->print(0);
                 cout << "color " << col << endl;
-                color->print(0);
+                color->print(0);*/
                 //cout << combo << " " << layers[col] << " " << color << endl;
             }
         }
@@ -5407,7 +5413,7 @@ void saveDeb(const char* str) {
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
             if (!obj->isReasonable() || addObject<V>(queue, obj) != obj) { \
-                /*TODO memory.restore(save);*/ \
+                memory.restore(save); \
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/\
         }
@@ -5418,7 +5424,7 @@ void saveDeb(const char* str) {
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
             if (!obj->isReasonable() || /*!obj->couldBeSolution(output) || */addObject<V>(queue, obj) != obj) { \
-                /*TODO memory.restore(save);*/ \
+                memory.restore(save); \
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/ \
         }
@@ -5433,7 +5439,7 @@ void saveDeb(const char* str) {
             TransformTempl<WORLDS, V> *obj3 = addObject<V>(queue, obj2); \
             obj = obj2;\
             if (obj3 != obj2) { \
-                /*TODO memory.restore(save);*/ \
+                memory.restore(save); \
                 obj = obj3;\
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/ \
@@ -6492,14 +6498,14 @@ int main() {
         */
 
         //testTask("evaluation", "f5c89df1");
-        //testTask("training", "44f52bb0");
+        //testTask("training", "25ff71a9");
 
-        testOperations();
+        //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
