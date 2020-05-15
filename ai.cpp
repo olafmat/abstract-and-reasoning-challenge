@@ -5117,7 +5117,7 @@ public:
 
 class Task {
 public:
-    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)20) {
+    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
         return false;
     }
 
@@ -5156,7 +5156,7 @@ public:
         if (memory.getObjectsNum() % 100000 == 0) { \
             printQueues(); \
         } \
-    }
+    };
 #else
     #define saveStat1(Type);
     #define saveStat2(Type);
@@ -5236,7 +5236,7 @@ public:
     Queue<TransformTempl<WORLDS, Image<R> > > *imageQueue;
     Queue<TransformTempl<WORLDS, MonoList<R> > > *monoListQueue;
 
-    clock_t end;
+    int64_t end;
 
     #ifdef DEBUG
         std::map<std::string, Counter> statistics;
@@ -5702,10 +5702,10 @@ public:
         printQueues();
     }
 
-    virtual bool solve(clock_t maxTime = CLOCKS_PER_SEC * (clock_t)20) {
+    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
         try {
             end = clock() + maxTime;
-            cout << "max time = " << maxTime / CLOCKS_PER_SEC << " " << end << endl;
+            cout << "max time = " << double(maxTime) / CLOCKS_PER_SEC << " " << end << endl;
 
             boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
@@ -6001,8 +6001,8 @@ Task* readTask2(std::string branch, std::string id, bool loadSolutions) {
     }
 #endif
 
-std::string solveDir(std::string path, clock_t maxTime) {
-    clock_t end = clock() + maxTime * CLOCKS_PER_SEC;
+std::string solveDir(std::string path, int64_t maxTime) {
+    int64_t end = clock() + maxTime * CLOCKS_PER_SEC;
 
     int files = 0;
     struct dirent *ent;
@@ -6029,14 +6029,21 @@ std::string solveDir(std::string path, clock_t maxTime) {
         cout << id << endl;
         Task * task = readTask(id, jsonStr, true);
         try {
-            if (task->solve((end - clock()) / (clock_t) files)) {
+            int64_t cl = clock();
+            if (cl > end) {
+                cout << "End of time for all tasks" << endl;
+                break;
+            }
+            cout << "end=" << end << " cl=" << cl << " files=" << files << endl;
+            if (task->solve((end - cl) / (int64_t) files)) {
                 solved++;
                 if (task->confirmSolution()) {
                     confirmed++;
-                    cout << "confirmed" << endl;
+                    cout << "CONFIRMED" << endl;
                 }
             }
         } catch(char const *ex) {
+            cerr << ex << endl;
         }
         output += task->getOutputString();
         delete task;
@@ -6065,7 +6072,7 @@ void testTask(std::string branch, std::string id) {
             cout << "confirmed" << endl;
         }
     } catch (char const *ex) {
-        cout << ex << endl;
+        cerr << ex << endl;
     }
     delete task;
     //memory.clear();
@@ -6161,7 +6168,7 @@ void handler(int sig) {
 int main() {
     signal(SIGSEGV, handler);
     try {
-        clock_t begin = clock();
+        int64_t begin = clock();
 
         //testTask("training", "253bf280"); //joins - works
         //testTask("training", "0520fde7"); //divideW, Xor - works
@@ -6211,15 +6218,15 @@ int main() {
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
             printRecipeStats();
         #endif
 
-        clock_t end = clock();
+        int64_t end = clock();
         double elapsed = double(end - begin) / CLOCKS_PER_SEC;
         memory.print();
         cout << "Time " << elapsed << endl;
