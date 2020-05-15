@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -2032,12 +2032,8 @@ public:
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
-        if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
-        } else {
-               R* res = this->r[world].prepare(c1);
-            notMask<R>(res, c1Bitmap, width, height);
-        }
+        R* res = this->r[world].prepare(c1);
+        notMask<R>(res, c1Bitmap ? c1Bitmap : zeroMask<R>(), width, height);
     }
 
     static Negative<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -4311,10 +4307,13 @@ public:
 
     virtual bool foundIdentical(Hasheable *obj) {
         /*cout << "identical " << id << endl;
+        cout << "goal hash " << this->goal->hash() << endl;
         this->goal->print(0);
-        ((Transform*)obj)->print(0);*/
+        cout << "candidate hash " << obj->hash() << endl;
+        ((Transform*)obj)->print(0);
+        cout << "equality " << (*this->goal == ((Transform*)obj)) << endl;
         //cout << "FOUND IDENTICAL2 " << id << endl;
-
+        */
         combiner->setChannel(id, dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(obj));
         return true;
     }
@@ -4340,8 +4339,10 @@ public:
     virtual bool foundIdentical(Hasheable *src) {
         TransformTempl<WORLDS, Mono<R> >* src2 = dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(src);
         if (src2) {
-            //cout << "FOUND IDENTICAL " << typeid(*src2).name() << " " << typeid(*this).name() << endl;
+            /*cout << "FOUND IDENTICAL " << typeid(*src2).name() << " " << typeid(*this).name() << endl;
+            cout << src2->hash() << " " << this->hash() << " " << this->goal->hash() << endl;*/
             TransformTempl<WORLDS, Mono<R> >* dest = createForwardTrans(src2);
+            //cout << dest->hash() << " " << target->goal->hash() << endl;
             target->foundIdentical(dest);
         }
         return true;
@@ -4508,12 +4509,12 @@ public:
                     mti->setData(this->layers[col], color);
                     combo = mti;
                 }
-                /*cout << col << endl;
-                combo->print(0);
-                cout << "color " << col << endl;
-                color->print(0);*/
-                //cout << combo << " " << layers[col] << " " << color << endl;
                 combo->recalcAll();
+                cout << "channel " << col << endl;
+                this->layers[col]->print(0);
+                cout << "color " << col << endl;
+                color->print(0);
+                //cout << combo << " " << layers[col] << " " << color << endl;
             }
         }
         if (!combo) {
@@ -4529,6 +4530,8 @@ public:
             throw combo;
         } else {
             cout << "ERROR unequal" << endl;
+            this->goal->print(0);
+            combo->print(0);
         }
     }
 };
@@ -6485,12 +6488,14 @@ int main() {
         */
 
         //testTask("evaluation", "f5c89df1");
+        //testTask("training", "44f52bb0");
+
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
