@@ -4313,6 +4313,8 @@ public:
         /*cout << "identical " << id << endl;
         this->goal->print(0);
         ((Transform*)obj)->print(0);*/
+        //cout << "FOUND IDENTICAL2 " << id << endl;
+
         combiner->setChannel(id, dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(obj));
         return true;
     }
@@ -4325,34 +4327,80 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class NegativeGoal: public PartialGoalParam<WORLDS, R, Mono<R> > {
+template<int WORLDS, typename R, class FORWARD, class BACKWARD> class TransformGoal: public PartialGoalParam<WORLDS, R, Mono<R> > {
+    PartialGoalParam<WORLDS, R, Mono<R> >* target;
+
 public:
-    void setData(TransformTempl<WORLDS, Mono<R> >* dest) {
+    void setTarget(PartialGoalParam<WORLDS, R, Mono<R> >* target) {
+        this->target = target;
+        TransformTempl<WORLDS, Mono<R> >* dest = target->goal;
         this->setGoal(this->createBackwardTrans(dest));
     }
 
     virtual bool foundIdentical(Hasheable *src) {
-        TransformTempl<WORLDS, Mono<R> >* dest = dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(src);
-        if (dest) {
-            TransformTempl<WORLDS, Mono<R> >* obj = createForwardTrans(src);
-            //TODO set.addIfAbsent(obj);
+        TransformTempl<WORLDS, Mono<R> >* src2 = dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(src);
+        if (src2) {
+            //cout << "FOUND IDENTICAL " << typeid(*src2).name() << " " << typeid(*this).name() << endl;
+            TransformTempl<WORLDS, Mono<R> >* dest = createForwardTrans(src2);
+            target->foundIdentical(dest);
         }
         return true;
     }
 
-    TransformTempl<WORLDS, Mono<R> >* createForwardTrans(const TransformTempl<WORLDS, Mono<R> >* src) {
-        Negative<WORLDS, R>* trans = memory.allocate<Negative<WORLDS, R> >();
+    TransformTempl<WORLDS, Mono<R> >* createForwardTrans(TransformTempl<WORLDS, Mono<R> >* src) {
+        FORWARD* trans = memory.allocate<FORWARD>();
         trans->setData(src);
         trans->recalcAll();
         return trans;
     }
 
     TransformTempl<WORLDS, Mono<R> >* createBackwardTrans(TransformTempl<WORLDS, Mono<R> >* dest) {
-        Negative<WORLDS, R>* trans = memory.allocate<Negative<WORLDS, R> >();
+        BACKWARD* trans = memory.allocate<BACKWARD>();
         trans->setData(dest);
         trans->recalcAll();
         return trans;
     }
+};
+
+
+template<int WORLDS, typename R> class NegativeGoal:
+    public TransformGoal<WORLDS, R, Negative<WORLDS, R>, Negative<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class HorizontalFlipGoal:
+    public TransformGoal<WORLDS, R, HorizontalFlip<WORLDS, R>, HorizontalFlip<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class VerticalFlipGoal:
+    public TransformGoal<WORLDS, R, VerticalFlip<WORLDS, R>, VerticalFlip<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class RotateLeftGoal:
+    public TransformGoal<WORLDS, R, RotateLeft<WORLDS, R>, RotateRight<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class RotateRightGoal:
+    public TransformGoal<WORLDS, R, RotateRight<WORLDS, R>, RotateLeft<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class Rotate180Goal:
+    public TransformGoal<WORLDS, R, Rotate180<WORLDS, R>, Rotate180<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleDownGoal:
+    public TransformGoal<WORLDS, R, CycleDown<WORLDS, R>, CycleUp<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleUpGoal:
+    public TransformGoal<WORLDS, R, CycleUp<WORLDS, R>, CycleDown<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleLeftGoal:
+    public TransformGoal<WORLDS, R, CycleLeft<WORLDS, R>, CycleRight<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleRightGoal:
+    public TransformGoal<WORLDS, R, CycleRight<WORLDS, R>, CycleLeft<WORLDS, R> > {
 };
 
 
@@ -5553,6 +5601,27 @@ public:
         return b2;
     }
 
+    #define addMonoTransformer(T) {\
+            T<WORLDS, R>* mono = memory.allocate<T<WORLDS, R> >();\
+            mono->setTarget(goal);\
+            set->addGoal(mono); \
+        }
+
+    void addMonoGoal(PartialGoalParam<WORLDS, R, Mono<R> >* goal) {
+        set->addGoal(goal);
+
+        addMonoTransformer(NegativeGoal);
+        addMonoTransformer(HorizontalFlipGoal);
+        addMonoTransformer(VerticalFlipGoal);
+        addMonoTransformer(RotateLeftGoal);
+        addMonoTransformer(RotateRightGoal);
+        addMonoTransformer(Rotate180Goal);
+        addMonoTransformer(CycleDownGoal);
+        addMonoTransformer(CycleUpGoal);
+        addMonoTransformer(CycleLeftGoal);
+        addMonoTransformer(CycleRightGoal);
+    }
+
     void addConstants() {
         //memory.print();
         ColorChannelCombiner<WORLDS, R> *combiner = memory.allocate<ColorChannelCombiner<WORLDS, R> >();
@@ -5614,7 +5683,7 @@ public:
 
             ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
             goal->setData(combiner, COLORS, mostPopularCol);
-            set->addGoal(goal);
+            addMonoGoal(goal);
         }
         newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
         if (secondPopularCol) {
@@ -5625,7 +5694,7 @@ public:
 
             ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
             goal->setData(combiner, COLORS + 1, secondPopularCol);
-            set->addGoal(goal);
+            addMonoGoal(goal);
         }
         combiner->setColors(mostPopularCol, secondPopularCol);
 
@@ -5656,6 +5725,17 @@ public:
             combiner2 = memory.allocate<OverlayCombiner<WORLDS, R> >();
             if (combiner2->setData(mostPopularCol, secondPopularCol, input, output)) {
                 set->addGoal(combiner2);
+
+                if (mostPopularCol) {
+                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal->setData(combiner2, COLORS, mostPopularCol);
+                    addMonoGoal(goal);
+                }
+                if (secondPopularCol) {
+                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal->setData(combiner2, COLORS + 1, secondPopularCol);
+                    addMonoGoal(goal);
+                }
             } else {
                 memory.restore(state);
                 combiner2 = NULL;
@@ -5686,16 +5766,13 @@ public:
 
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                 goal->setData(combiner, c, col);
-                set->addGoal(goal);
+                addMonoGoal(goal);
 
                 if (combiner2) {
                     ColorChannelGoal<WORLDS, R>* goal2 = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal2->setData(combiner2, c, col);
-                    set->addGoal(goal2);
+                    addMonoGoal(goal2);
                 }
-                //NegativeGoal<WORLDS, R>* neg = memory.allocate<NegativeGoal<WORLDS, R> >();
-                //neg->setData(colorChannel);
-                //set->addGoal(neg);
             }
             colors >>= 1;
         }
@@ -6412,9 +6489,9 @@ int main() {
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
-        solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
             printRecipeStats();
