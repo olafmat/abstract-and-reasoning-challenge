@@ -117,12 +117,12 @@ public:
     }
 
     void restore(const MemState point) {
-        /*TODO #ifdef DEBUG
+        #ifdef DEBUG
             if (state.cur > point.cur) {
                 memset(pool + point.cur, 0xCD, state.cur - point.cur);
             }
         #endif
-        state = point;*/
+        state = point;
     }
 
     size_t getFreeMem() const {
@@ -208,6 +208,32 @@ public:
                 if (rolled) {
                     memory.print();
                     throw "hashset overflow 2";
+                }
+                rolled = true;
+                ptr = 0;
+            }
+        }
+    }
+
+    template<class T2> T2* addGoal(T2 *item) {
+        long hash = item->hash();
+        int ptr = (hash ^ (hash >> this->bits)) & mask;
+        bool rolled = false;
+        while (true) {
+            if (!table[ptr]) {
+                table[ptr] = item;
+                count++;
+                if (count > limit) {
+                    memory.print();
+                    throw "hashset overflow 3";
+                }
+                return item;
+            }
+            ptr++;
+            if (ptr >= length) {
+                if (rolled) {
+                    memory.print();
+                    throw "hashset overflow 4";
                 }
                 rolled = true;
                 ptr = 0;
@@ -496,11 +522,11 @@ template<typename R> const R* zeroMask() {
 };
 
 template<typename R> R* nullifyIfEmpty(R* map, const int height, const MemState memState) {
-    /*TODO static const R zeros[MAX_SIZE] = {0};
+    static const R zeros[MAX_SIZE] = {0};
     if (memcmp(map, zeros, height * sizeof(R)) == 0) {
         memory.restore(memState);
         return NULL;
-    }*/
+    }
     return map;
 };
 
@@ -1513,6 +1539,78 @@ public:
     }
 
     virtual ~OverlayOriginalColor() {};
+};
+
+template<int WORLDS, typename R> class ImageDifference: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
+public:
+    bool reversible;
+
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r);
+    }
+
+    virtual bool isReasonable() const {
+        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
+    }
+
+    virtual void recalc(const int world) {
+        const Image<R> &c1 = this->s1->r[world];
+        const Image<R> &c2 = this->s2->r[world];
+        const num_t width = c1.width;
+        const int height = c1.height;
+        Image<R> &res = this->r[world];
+        res.prepare(c1);
+        R* background = memory.allocate<R>(height);
+        const R* background1 = c1.getBackground();
+        const R* background2 = c2.getBackground();
+        andNotMask<R>(background, background2, background1, height);
+        reversible = memcmp(background, zeroMask<R>(), height * sizeof(R)) == 0;
+        uint16_t colors = 1;
+        forColors2(&c1, &c2) {
+            if (!col) {
+                continue;
+            }
+            R* b;
+            if (!isBitmap1) {
+                if (!isBitmap2) {
+                    b = NULL;
+                } else {
+                    MemState memState = memory.save();
+                    b = memory.allocate<R>(height);
+                    memcpy(b, bitmap2, height * sizeof(R));
+                    b = nullifyIfEmpty<R>(b, height, memState);
+                }
+            } else {
+                if (!isBitmap2) {
+                    b = NULL;
+                } else {
+                    MemState memState = memory.save();
+                    b = memory.allocate<R>(height);
+                    b = nullifyIfEmpty<R>(
+                        andNotMask<R>(b, bitmap2, bitmap1, height),
+                        height, memState);
+                }
+            }
+            if (b != NULL) {
+                colors |= (((uint16_t)1) << col);
+            }
+        }
+        res.colors = colors;
+        res.createBackground();
+        /*cout << "diff" << endl;
+        c1.print(0);
+        c2.print(0);
+        res.print(0);
+        cout << "end diff" << endl;*/
+    }
+
+    static ImageDifference<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ImageDifference<WORLDS, R> *obj = memory.allocate<ImageDifference<WORLDS, R> >();
+        obj->setData(data.img1, data.img2);
+        return obj;
+    }
+
+    virtual ~ImageDifference() {};
 };
 
 template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
@@ -4259,22 +4357,8 @@ public:
 
 
 template<int WORLDS, typename R> class Combiner: public PartialGoalParam<WORLDS, R, Image<R> > {
-public:
-    virtual bool foundIdentical(Hasheable *obj) {
-        TransformTempl<WORLDS, Image<R> >* trans = dynamic_cast<TransformTempl<WORLDS, Image<R> >*>(obj);
-        if (trans) {
-            cout << "found1" <<endl;
-            throw trans;
-        }
-        return true;
-    }
-
-    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans)=0;
-};
-
-template<int WORLDS, typename R> class ColorChannelCombiner: public Combiner<WORLDS, R> {
+protected:
     TransformTempl<WORLDS, Mono<R> >* layers[COLORS + 2];
-    BoundsImage<WORLDS, R>* bounds;
     TransformTempl<WORLDS, Col>* mostPopularCol;
     TransformTempl<WORLDS, Col>* secondPopularCol;
 
@@ -4292,28 +4376,7 @@ template<int WORLDS, typename R> class ColorChannelCombiner: public Combiner<WOR
         return col;
     }
 
-public:
-    ColorChannelCombiner<WORLDS, R>() {
-        memset(layers, 0, sizeof(layers[0]) * (COLORS + 2));
-    }
-
-    void setColors(
-        TransformTempl<WORLDS, Col>* mostPopularCol,
-        TransformTempl<WORLDS, Col>* secondPopularCol)
-    {
-        this->bounds = memory.allocate<BoundsImage<WORLDS, R> >();
-        bounds->setData(this->goal);
-        bounds->recalcAll();
-        this->mostPopularCol = mostPopularCol;
-        this->secondPopularCol = secondPopularCol;
-    }
-
-    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
-        layers[id] = trans;
-        /*cout << "channel " << id << " " << layers[10] << endl;
-        trans->print(0);
-        trans->print(1);*/
-
+    bool isReady() {
         for (int world = 0; world < WORLDS; world++) {
             uint16_t colors = this->goal->r[world].colors &~ 1;
             for (int col = 1; col < COLORS; col++) {
@@ -4328,9 +4391,56 @@ public:
                 colors &=~ (((R)1) << secondPopularCol->r[world].v);
             }
             if (colors != 0) {
-                return;
+                return false;
             }
         }
+        return true;
+    }
+
+    Combiner<WORLDS, R>() {
+        memset(layers, 0, sizeof(layers[0]) * (COLORS + 2));
+    }
+
+public:
+    virtual bool foundIdentical(Hasheable *obj) {
+        TransformTempl<WORLDS, Image<R> >* trans = dynamic_cast<TransformTempl<WORLDS, Image<R> >*>(obj);
+        if (trans) {
+            cout << "found1" <<endl;
+            throw trans;
+        }
+        return true;
+    }
+
+    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans)=0;
+};
+
+template<int WORLDS, typename R> class ColorChannelCombiner: public Combiner<WORLDS, R> {
+    BoundsImage<WORLDS, R>* bounds;
+
+public:
+    ColorChannelCombiner<WORLDS, R>():
+        Combiner<WORLDS, R> () {
+    }
+
+    void setColors(
+        TransformTempl<WORLDS, Col>* mostPopularCol,
+        TransformTempl<WORLDS, Col>* secondPopularCol)
+    {
+        this->bounds = memory.allocate<BoundsImage<WORLDS, R> >();
+        bounds->setData(this->goal);
+        bounds->recalcAll();
+        this->mostPopularCol = mostPopularCol;
+        this->secondPopularCol = secondPopularCol;
+    }
+
+    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
+        this->layers[id] = trans;
+        if (!this->isReady()) {
+            return;
+        }
+        /*cout << "channel " << id << " " << layers[10] << endl;
+        trans->print(0);
+        trans->print(1);*/
 
         //cout << "bounds " <<endl;
         //bounds->print(0);
@@ -4339,15 +4449,15 @@ public:
         ci->recalcAll();*/
         TransformTempl<WORLDS, Image<R> >* combo = NULL;
         for (int col = 1; col < COLORS + 2; col++) {
-            if (layers[col]) {
-                TransformTempl<WORLDS, Col>* color = getColor(col);
+            if (this->layers[col]) {
+                TransformTempl<WORLDS, Col>* color = this->getColor(col);
                 if (combo) {
                     OverlayMono<WORLDS, R>* over = memory.allocate<OverlayMono<WORLDS, R> >();
-                    over->setData(combo, layers[col], color);
+                    over->setData(combo, this->layers[col], color);
                     combo = over;
                 } else {
                     MonoToImage<WORLDS, R>* mti = memory.allocate<MonoToImage<WORLDS, R> >();
-                    mti->setData(layers[col], color);
+                    mti->setData(this->layers[col], color);
                     combo = mti;
                 }
                 /*cout << col << endl;
@@ -4361,14 +4471,82 @@ public:
         if (!combo) {
             return;
         }
-        cout << "COMBO " << combo->hash() <<endl;
+        cout << "COMBO" << endl;
         /*for (int world = 0; world < WORLDS; world++) {
             combo->print(world);
             this->goal->print(world);
         }*/
-        cout << ((*this->goal == combo) ? "equal" : "ERROR not equal") << endl;
-        cout << "found2" <<endl;
-        throw combo;
+        if (*this->goal == combo) {
+            cout << "found2" <<endl;
+            throw combo;
+        } else {
+            cout << "ERROR unequal" << endl;
+        }
+    }
+};
+
+template<int WORLDS, typename R> class OverlayCombiner: public Combiner<WORLDS, R> {
+    TransformTempl<WORLDS, Image<R> >* input;
+    TransformTempl<WORLDS, Image<R> >* output;
+
+public:
+    OverlayCombiner<WORLDS, R>():
+        Combiner<WORLDS, R> () {
+    }
+
+    bool setData(
+        TransformTempl<WORLDS, Col>* mostPopularCol,
+        TransformTempl<WORLDS, Col>* secondPopularCol,
+        TransformTempl<WORLDS, Image<R> >* input,
+        TransformTempl<WORLDS, Image<R> >* output
+    ) {
+        this->mostPopularCol = mostPopularCol;
+        this->secondPopularCol = secondPopularCol;
+        this->input = input;
+        this->output = output;
+
+        ImageDifference<WORLDS, R>* diff = memory.allocate<ImageDifference<WORLDS, R> >();
+        diff->setData(input, output);
+        diff->recalcAll();
+        if (!diff->reversible) {
+            return false;
+        }
+        cout << "attempt OverlayCombo" << endl;
+        this->setGoal(diff);
+        return true;
+    }
+
+    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
+        this->layers[id] = trans;
+        if (!this->isReady()) {
+            return;
+        }
+        /*cout << "channel " << id << " " << layers[10] << endl;
+        trans->print(0);
+        trans->print(1);*/
+
+        TransformTempl<WORLDS, Image<R> >* combo = input;
+        for (int col = 1; col < COLORS + 2; col++) {
+            if (this->layers[col]) {
+                TransformTempl<WORLDS, Col>* color = this->getColor(col);
+                OverlayMono<WORLDS, R>* over = memory.allocate<OverlayMono<WORLDS, R> >();
+                over->setData(combo, this->layers[col], color);
+                combo = over;
+                combo->recalcAll();
+            }
+        }
+        if (*combo == output) {
+            cout << "COMBO" << endl;
+            /*for (int world = 0; world < WORLDS; world++) {
+                combo->print(world);
+                this->goal->print(world);
+            }*/
+            cout << ((*this->goal == combo) ? "equal" : "ERROR not equal") << endl;
+            cout << "found3" <<endl;
+            throw combo;
+        } else {
+            cout << "unsuccessful combo" << endl;
+        }
     }
 };
 
@@ -4828,6 +5006,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PickRightMono)
     TEST(PickTopMono)
     TEST(PickBottomMono)
+    TEST(ImageDifference)
 }
 
 void test2() {
@@ -5175,7 +5354,7 @@ void saveDeb(const char* str) {
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
             if (!obj->isReasonable() || addObject<V>(queue, obj) != obj) { \
-                memory.restore(save); \
+                /*TODO memory.restore(save);*/ \
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/\
         }
@@ -5186,7 +5365,7 @@ void saveDeb(const char* str) {
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
             if (!obj->isReasonable() || /*!obj->couldBeSolution(output) || */addObject<V>(queue, obj) != obj) { \
-                memory.restore(save); \
+                /*TODO memory.restore(save);*/ \
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/ \
         }
@@ -5201,7 +5380,7 @@ void saveDeb(const char* str) {
             TransformTempl<WORLDS, V> *obj3 = addObject<V>(queue, obj2); \
             obj = obj2;\
             if (obj3 != obj2) { \
-                memory.restore(save); \
+                /*TODO memory.restore(save);*/ \
                 obj = obj3;\
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/ \
@@ -5378,7 +5557,7 @@ public:
         //memory.print();
         ColorChannelCombiner<WORLDS, R> *combiner = memory.allocate<ColorChannelCombiner<WORLDS, R> >();
         combiner->setGoal(output);
-        set->addIfAbsent(combiner);
+        set->addGoal(combiner);
 
         addObject<Image<R> >(imageQueue, input);
 
@@ -5435,7 +5614,7 @@ public:
 
             ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
             goal->setData(combiner, COLORS, mostPopularCol);
-            set->addIfAbsent(goal);
+            set->addGoal(goal);
         }
         newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
         if (secondPopularCol) {
@@ -5446,31 +5625,9 @@ public:
 
             ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
             goal->setData(combiner, COLORS + 1, secondPopularCol);
-            set->addIfAbsent(goal);
+            set->addGoal(goal);
         }
         combiner->setColors(mostPopularCol, secondPopularCol);
-
-        uint16_t colors = getUsedColors();
-        for (col_t c = 0; c < COLORS; c++) {
-            if (colors & 1) {
-                Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, c);
-                newObject(ConstImage, imageQueue, Image<R>, bounds, col);
-                newObject2(colorChannel, ColorChannel, monoQueue, Mono<R>, input, col);
-                newObject(TrimBlack, monoQueue, Mono<R>, colorChannel);
-                newObject(BoundsWhite, rectQueue, Rect, colorChannel);
-
-                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
-                goal->setData(combiner, c, col);
-                set->addIfAbsent(goal);
-
-                //NegativeGoal<WORLDS, R>* neg = memory.allocate<NegativeGoal<WORLDS, R> >();
-                //neg->setData(colorChannel);
-                //set->addIfAbsent(neg);
-            }
-            colors >>= 1;
-        }
-
-        newObject(NotBackground, monoQueue, Mono<R>, input);
 
         int outputWidth = output->r[0].width;
         int outputHeight = output->r[0].height;
@@ -5488,10 +5645,21 @@ public:
                 sameAsInput = false;
             }
         }
+
+        OverlayCombiner<WORLDS, R> *combiner2 = NULL;
         if (sameAsInput) {
             Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
             newObject2(empty, ConstImage, imageQueue, Image<R>, bounds, col);
             newObject(NotBackground, monoQueue, Mono<R>, empty);
+
+            MemState state = memory.save();
+            combiner2 = memory.allocate<OverlayCombiner<WORLDS, R> >();
+            if (combiner2->setData(mostPopularCol, secondPopularCol, input, output)) {
+                set->addGoal(combiner2);
+            } else {
+                memory.restore(state);
+                combiner2 = NULL;
+            }
         }
         if (fixedSize) {
             Rect rect;
@@ -5506,6 +5674,33 @@ public:
             newObject2(empty, ConstImage, imageQueue, Image<R>, source, col);
             newObject(NotBackground, monoQueue, Mono<R>, empty);
         } //TODO same diff, same div
+
+        uint16_t colors = getUsedColors();
+        for (col_t c = 0; c < COLORS; c++) {
+            if (colors & 1) {
+                Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, c);
+                newObject(ConstImage, imageQueue, Image<R>, bounds, col);
+                newObject2(colorChannel, ColorChannel, monoQueue, Mono<R>, input, col);
+                newObject(TrimBlack, monoQueue, Mono<R>, colorChannel);
+                newObject(BoundsWhite, rectQueue, Rect, colorChannel);
+
+                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                goal->setData(combiner, c, col);
+                set->addGoal(goal);
+
+                if (combiner2) {
+                    ColorChannelGoal<WORLDS, R>* goal2 = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal2->setData(combiner2, c, col);
+                    set->addGoal(goal2);
+                }
+                //NegativeGoal<WORLDS, R>* neg = memory.allocate<NegativeGoal<WORLDS, R> >();
+                //neg->setData(colorChannel);
+                //set->addGoal(neg);
+            }
+            colors >>= 1;
+        }
+
+        newObject(NotBackground, monoQueue, Mono<R>, input);
 
         forAll(Mono<R>, mono, monoQueue) {
             newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
@@ -6034,7 +6229,6 @@ std::string solveDir(std::string path, int64_t maxTime) {
                 cout << "End of time for all tasks" << endl;
                 break;
             }
-            cout << "end=" << end << " cl=" << cl << " files=" << files << endl;
             if (task->solve((end - cl) / (int64_t) files)) {
                 solved++;
                 if (task->confirmSolution()) {
@@ -6218,9 +6412,9 @@ int main() {
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
-        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
+        solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
             printRecipeStats();
