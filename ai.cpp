@@ -354,7 +354,7 @@ struct Rect: public Value {
     }
 
     bool verify() const {
-        return x2 >= x1 && y2 >= y1;
+        return x2 >= x1 - 1 && y2 >= y1 - 1;
     }
 
     void print(bool oneLine = false) const {
@@ -2903,17 +2903,19 @@ public:
             R *res = this->r[world].prepare(c1);
             R cur = c1Bitmap[0];
             R prev;
-            res[0] = 0;
-            for (int y = 1; y < height; y++) {
-                prev = cur;
-                cur = c1Bitmap[y];
-                const R o = prev | cur;
-                const R a = prev & cur;
-                const R add1 = o & (a >> 1);
-                const R add2 = o & (a << 1);
-                const R add = add1 | (add1 << 1) | add2 | (add2 >> 1);
-                res[y - 1] |= add;
-                res[y] = add;
+            if (height) {
+                res[0] = 0;
+                for (int y = 1; y < height; y++) {
+                    prev = cur;
+                    cur = c1Bitmap[y];
+                    const R o = prev | cur;
+                    const R a = prev & cur;
+                    const R add1 = o & (a >> 1);
+                    const R add2 = o & (a << 1);
+                    const R add = add1 | (add1 << 1) | add2 | (add2 >> 1);
+                    res[y - 1] |= add;
+                    res[y] = add;
+                }
             }
         }
     }
@@ -4757,8 +4759,8 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width, const int height
 template<int WORLDS> Pos* randomPos(int width, const int height) {
     Pos *pos = memory.allocate<Pos>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
-        pos[world].x = rand() % width;
-        pos[world].y = rand() % height;
+        pos[world].x = width ? rand() % width : 0;
+        pos[world].y = height ? rand() % height : 0;
     }
     return pos;
 }
@@ -4766,9 +4768,9 @@ template<int WORLDS> Pos* randomPos(int width, const int height) {
 template<int WORLDS> Rect* randomRect(int width, const int height) {
     Rect *r = memory.allocate<Rect>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
-        r[world].x1 = rand() % width;
+        r[world].x1 = width ? rand() % width : 0;
         r[world].x2 = r[world].x1 + rand() % (width - r[world].x1 + 1);
-        r[world].y1 = rand() % height;
+        r[world].y1 = height ? rand() % height : 0;
         r[world].y2 = r[world].y1 + rand() % (height - r[world].y1 + 1);
     }
     return r;
@@ -6353,6 +6355,8 @@ void testTask(std::string branch, std::string id) {
 }
 
 void testOperations() {
+    testAll<2, uint8_t>(0, 0);
+    testAll<2, uint8_t>(1, 1);
     testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
     testAll<3, uint8_t>(8, 8);
@@ -6490,12 +6494,12 @@ int main() {
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "44f52bb0");
 
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
