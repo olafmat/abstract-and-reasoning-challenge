@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
+//#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -6368,9 +6368,10 @@ std::string solveDir(std::string path, int64_t maxTime) {
     dir = opendir(path.c_str());
     int solved = 0;
     int confirmed = 0;
+    std::string ending = ".json";
     while ((ent = readdir (dir)) != NULL) {
         std::string id = ent->d_name;
-        if (id.size() < 6) {
+        if (id.size() < 6 || !std::equal(ending.rbegin(), ending.rend(), id.rbegin())) {
             continue;
         }
         id.resize(id.size() - 5);
@@ -6565,13 +6566,13 @@ int main() {
 
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
-        testTask("evaluation", "22a4bbc2");
+        //testTask("evaluation", "22a4bbc2");
 
         //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/training", 60);
         //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
