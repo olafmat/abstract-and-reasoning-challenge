@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -3689,6 +3689,67 @@ public:
     virtual ~JoinVertical() {};
 };
 
+template<int WORLDS, typename R> class LineHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const int height = c1.height;
+        const R* c1Bitmap = c1.bitmap;
+        if (!c1Bitmap) {
+            this->r[world].prepareEmpty(c1);
+        } else {
+            R mask = bitmask<R>(c1.width);
+            R *res = this->r[world].prepare(c1);
+            for (int y = 0; y < height; y++) {
+                const R org = c1Bitmap[y];
+                if (org != (R)0) {
+                    res[y] = mask;
+                } else {
+                    res[y] = 0;
+                }
+            }
+        }
+    }
+
+    static LineHorizontal<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        LineHorizontal<WORLDS, R> *obj = memory.allocate<LineHorizontal<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~LineHorizontal() {};
+};
+
+template<int WORLDS, typename R> class LineVertical: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const int height = c1.height;
+        const R* c1Bitmap = c1.bitmap;
+        if (!c1Bitmap) {
+            this->r[world].prepareEmpty(c1);
+        } else {
+            R mask = 0;
+            for (int y = 0; y < height; y++) {
+                mask |= c1Bitmap[y];
+            }
+            R *res = this->r[world].prepare(c1);
+            for (int y = 0; y < height; y++) {
+                res[y] = mask;
+            }
+        }
+    }
+
+    static LineVertical<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        LineVertical<WORLDS, R> *obj = memory.allocate<LineVertical<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~LineVertical() {};
+};
+
+
 template<typename R> void flood2(R* res, const R* c1Bitmap, const int width, const int height, int startD, int startU, bool corners) {
     const R bmask = bitmask<R>(width);
     while(startD >= 0 || startU >= 0) {
@@ -4974,7 +5035,8 @@ template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t
     }
 
 template<int WORLDS, typename R> void testAll(int width, const int height) {
-    cout << endl << endl << "Tests for " << width << "x" << height << " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
+    cout << endl << endl << "Tests for " << width << "x" << height <<
+        " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
     TEST(OverlayImage)
     TEST(OverlayMono)
     TEST(OverlayOriginalColor)
@@ -5040,6 +5102,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(SecondPopularColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
+    TEST(LineHorizontal)
+    TEST(LineVertical)
     TEST(FloodFillPos)
     TEST(FloodFillBorder)
     TEST(FloodFillWhite)
@@ -5407,7 +5471,7 @@ void saveDeb(const char* str) {
 }
 
 #define newObject(Type, queue, V, ...) { /*saveDeb(#Type);*/ \
-            checkTime(); \
+            checkTime(); /*cout << #Type << endl;*/ \
             const MemState save = memory.save(); \
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
@@ -5418,7 +5482,7 @@ void saveDeb(const char* str) {
             saveStat2(Type); /*saveDeb(#Type " ok");*/\
         }
 #define newObjectSol(Type, queue, V, ...) { /*saveDeb(#Type);*/ \
-            checkTime(); \
+            checkTime(); /*cout << #Type << endl;*/ \
             const MemState save = memory.save(); \
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
@@ -5431,7 +5495,7 @@ void saveDeb(const char* str) {
 #define newObject2(obj, Type, queue, V, ...) \
         TransformTempl<WORLDS, V> *obj;\
         { /*saveDeb(#Type);*/\
-            checkTime(); \
+            checkTime(); /*cout << #Type << endl;*/ \
             const MemState save = memory.save(); \
             Type<WORLDS, R>* obj2 = memory.allocate<Type<WORLDS, R> >(); \
             obj2->setData(__VA_ARGS__); \
@@ -5922,6 +5986,8 @@ public:
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
                 newObject(JoinVertical, monoQueue, Mono<R>, mono);
+                newObject(LineHorizontal, monoQueue, Mono<R>, mono);
+                newObject(LineVertical, monoQueue, Mono<R>, mono);
                 newObject(FloodFillBorder, monoQueue, Mono<R>, mono);
             }
             forEach(Mono<R>, mono2, monoQueue) {
@@ -6499,13 +6565,14 @@ int main() {
 
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
+        testTask("evaluation", "22a4bbc2");
 
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
