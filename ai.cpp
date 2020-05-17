@@ -510,6 +510,13 @@ template<typename R> R* overlayMask(R* res, const R* a, const R* background, con
     return res;
 };
 
+template<typename R> void trimWidth(R* b, num_t width, int height) {
+    const R mask = bitmask<R>(width);
+    for (int y = 0; y < height; y++) {
+        b[y] &= mask;
+    }
+}
+
 template<typename R> R* cloneMask(const R* src, const int height) {
     if (!src) {
         return NULL;
@@ -630,7 +637,7 @@ template<typename R> void printBitmap(const R* bitmap, int width, int height) {
         }
         if (width < (sizeof(R) << 3) && (bitmap[y] >> width) != 0) {
             cout << endl << "ERROR too broad " << (int)width << ' ' << (uint64_t)bitmap[y] << ' ' << (int)y << endl;
-            throw "too broad";
+            // throw "too broad";
         }
         cout << endl;
     }
@@ -1183,17 +1190,11 @@ public:
 
     virtual void print(int world) const=0;
 
+    virtual void printRecipe(std::string indent = "")=0;
+
     virtual bool foundIdentical(Hasheable *obj) {
         return false;
     }
-
-    virtual void printRecipe(std::string indent = "") {
-        const char* name = typeid(*this).name();
-        cout << indent << name << endl;
-        #ifdef DEBUG
-            recipeStats[name].added++;
-        #endif
-    };
 
     virtual ~Transform() {};
 };
@@ -1250,6 +1251,17 @@ public:
         r[world].print();
     }
 
+    virtual void printRecipe(std::string indent = "") {
+        const char* name = typeid(*this).name();
+        cout << indent << name << endl;
+        #ifdef DEBUG
+            if (!this->r[0].verify()) {
+                cout << "ERROR invalid data " << typeid(*this).name() << endl;
+            }
+            recipeStats[name].added++;
+        #endif
+    };
+
     virtual bool operator == (const Hasheable *obj) const {
         const TransformTempl<WORLDS, V>* obj2 = dynamic_cast<const TransformTempl<WORLDS, V>*>(obj);
         if (!obj2) {
@@ -1289,7 +1301,7 @@ public:
     }
 
     virtual void printRecipe(std::string indent = "") {
-        Transform::printRecipe(indent);
+        TransformTempl<WORLDS, V>::printRecipe(indent);
         for (int world = 0; world < WORLDS; world++) {
             cout << indent << "    ";
             this->r[world].print(true);
@@ -1316,7 +1328,14 @@ public:
     }
 
     virtual void printRecipe(std::string indent = "") {
-        Transform::printRecipe(indent);
+        TransformTempl<WORLDS, V>::printRecipe(indent);
+        #ifdef DEBUG
+        if (!this->r[0].verify()) {
+            cout << "s1 " << typeid(*this->s1).name() << endl;
+            this->s1->print(0);
+            cout << "ends" << endl;
+        }
+        #endif
         this->s1->printRecipe(indent + "    ");
     }
 
@@ -1343,7 +1362,16 @@ public:
     }
 
     virtual void printRecipe(std::string indent = "") {
-        Transform::printRecipe(indent);
+        TransformTempl<WORLDS, V>::printRecipe(indent);
+        #ifdef DEBUG
+        if (!this->r[0].verify()) {
+            cout << "s1 " << typeid(*this->s1).name() << endl;
+            this->s1->print(0);
+            cout << "s2 " << typeid(*this->s2).name() << endl;
+            this->s2->print(0);
+            cout << "ends" << endl;
+        }
+        #endif
         this->s1->printRecipe(indent + "    ");
         this->s2->printRecipe(indent + "    ");
     }
@@ -1374,7 +1402,18 @@ public:
     }
 
     virtual void printRecipe(std::string indent = "") {
-        Transform::printRecipe(indent);
+        TransformTempl<WORLDS, V>::printRecipe(indent);
+        #ifdef DEBUG
+        if (!this->r[0].verify()) {
+            cout << "s1 " << typeid(*this->s1).name() << endl;
+            this->s1->print(0);
+            cout << "s2 " << typeid(*this->s2).name() << endl;
+            this->s2->print(0);
+            cout << "s3 " << typeid(*this->s3).name() << endl;
+            this->s3->print(0);
+            cout << "ends" << endl;
+        }
+        #endif
         this->s1->printRecipe(indent + "    ");
         this->s2->printRecipe(indent + "    ");
         this->s3->printRecipe(indent + "    ");
@@ -1397,7 +1436,9 @@ public:
         const Image<R> &c1 = this->s1->r[world];
         const Image<R> &c2 = this->s2->r[world];
         const num_t width = c1.width;
-        const int height = c1.height;
+        const num_t width2 = c2.width;
+        const num_t height = c1.height;
+        const num_t minHeight = min(height, c2.height);
         Image<R> &res = this->r[world];
         res.prepare(c1);
         memory.allocate<R>(height);
@@ -1413,16 +1454,29 @@ public:
                     b = NULL;
                 } else {
                     b = memory.allocate<R>(height);
-                    memcpy(b, bitmap2, height * sizeof(R));
+                    memcpy(b, bitmap2, minHeight * sizeof(R));
+                    if (width < width2) {
+                        trimWidth<R>(b, width, minHeight);
+                    }
+                    if (minHeight < height) {
+                        memset(b + minHeight, 0, (height - minHeight) * sizeof(R));
+                    }
                 }
             } else {
                 MemState memState = memory.save();
                 b = memory.allocate<R>(height);
                 if (!isBitmap2) {
-                    b = nullifyIfEmpty<R>(andMask<R>(b, bitmap1, background, height), height, memState);
+                    andMask<R>(b, bitmap1, background, minHeight);
                 } else {
-                    b = nullifyIfEmpty<R>(overlayMask<R>(b, bitmap1, background, bitmap2, height), height, memState);
+                    overlayMask<R>(b, bitmap1, background, bitmap2, minHeight);
                 }
+                if (minHeight < height) {
+                    memcpy(b + minHeight, bitmap1 + minHeight, (height - minHeight) * sizeof(R));
+                }
+                if (width < width2) {
+                    trimWidth<R>(b, width, height);
+                }
+                b = nullifyIfEmpty<R>(b, height, memState);
             }
             if (b != NULL) {
                 colors |= (((uint16_t)1) << col);
@@ -1446,9 +1500,10 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
         col = 0;
     }
     const num_t width = c1.width;
-    const int height = c1.height;
+    const int c1Height = c1.height;
+    const int height = min(c1Height, (int)c2.height);
     res.prepare(c1);
-    const R* bitmap = c1.bitmaps;
+    R* bitmap = c1.bitmaps;
     const R* bitmap2 = c2.bitmap ? c2.bitmap : zeroMask<R>();
     const uint16_t c1Colors = c1.colors;
     const uint16_t colors = c1Colors | (((uint16_t)1) << col);
@@ -1456,19 +1511,31 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
          cols;
          cols &= (cols - 1)) {
         col_t cur = colorTables.first[cols];
-        R* b = memory.allocate<R>(height);
+        R* b = memory.allocate<R>(c1Height);
         if ((((uint16_t)1) << cur) & c1Colors) {
             if (cur == col) {
                 //cout << "col1 " << (int)cur << endl;
                 orMask<R>(b, bitmap, bitmap2, height);
+                if (width < c2.width) {
+                    trimWidth<R>(b, width, height);
+                }
             } else {
                 //cout << "col2 " << (int)cur << " " << bitmap << " " << bitmap2 << endl;
                 andNotMask<R>(b, bitmap, bitmap2, height);
             }
-            bitmap += height;
+            if (height < c1Height) {
+                memcpy(b + height, bitmap + height, (c1Height - height) * sizeof(R));
+            }
+            bitmap += c1Height;
         } else {
             //cout << "col3 " << (int)cur << " " << bitmap2 << endl;
             memcpy(b, bitmap2, height * sizeof(R));
+            if (width < c2.width) {
+                trimWidth<R>(b, width, height);
+            }
+            if (height < c1Height) {
+                memset(b + height, 0, (c1Height - height) * sizeof(R));
+            }
         }
     }
     res.colors = colors;
@@ -1564,33 +1631,37 @@ public:
         Image<R> &res = this->r[world];
         res.prepare(c1);
         R* background = memory.allocate<R>(height);
-        const R* background1 = c1.getBackground();
-        const R* background2 = c2.getBackground();
-        andNotMask<R>(background, background1, background2, height);
-        reversible = memcmp(background, zeroMask<R>(), height * sizeof(R)) == 0;
         uint16_t colors = 1;
-        forColors2(&c1, &c2) {
-            if (!col) {
-                continue;
-            }
-            R* b;
-            if (!isBitmap1) {
-                b = NULL;
-            } else {
-                if (!isBitmap2) {
-                    b = memory.allocate<R>(height);
-                    memcpy(b, bitmap1, height * sizeof(R));
+        if (width == c2.width || height == c2.height) {
+            const R* background1 = c1.getBackground();
+            const R* background2 = c2.getBackground();
+            andNotMask<R>(background, background1, background2, height);
+            reversible = memcmp(background, zeroMask<R>(), height * sizeof(R)) == 0;
+            forColors2(&c1, &c2) {
+                if (!col) {
+                    continue;
+                }
+                R* b;
+                if (!isBitmap1) {
+                    b = NULL;
                 } else {
-                    MemState memState = memory.save();
-                    b = memory.allocate<R>(height);
-                    b = nullifyIfEmpty<R>(
-                        andNotMask<R>(b, bitmap1, bitmap2, height),
-                        height, memState);
+                    if (!isBitmap2) {
+                        b = memory.allocate<R>(height);
+                        memcpy(b, bitmap1, height * sizeof(R));
+                    } else {
+                        MemState memState = memory.save();
+                        b = memory.allocate<R>(height);
+                        b = nullifyIfEmpty<R>(
+                            andNotMask<R>(b, bitmap1, bitmap2, height),
+                            height, memState);
+                    }
+                }
+                if (b != NULL) {
+                    colors |= (((uint16_t)1) << col);
                 }
             }
-            if (b != NULL) {
-                colors |= (((uint16_t)1) << col);
-            }
+        } else {
+            cout << "ERROR Comparison of images of different sizes" << endl;
         }
         res.colors = colors;
         res.createBackground();
@@ -4026,6 +4097,9 @@ public:
                     }
                 }
             }
+            for (int y = 0; y < c1Height; y++) {
+                res[y] &= bmask;
+            }
         }
     }
 
@@ -4592,9 +4666,8 @@ public:
         if (!this->isReady()) {
             return;
         }
-        /*cout << "channel " << id << " " << layers[10] << endl;
-        trans->print(0);
-        trans->print(1);*/
+        //trans->print(0);
+        //trans->print(1);
 
         //cout << "bounds " <<endl;
         //bounds->print(0);
@@ -4815,7 +4888,9 @@ template<typename R> R* randomBitmap(int width, const int height) {
     return bitmap;
 }
 
-template<int WORLDS, typename R> Image<R>* randomImage(int width, const int height) {
+template<int WORLDS, typename R> Image<R>* randomImage(int width1, const int height1) {
+    int width = rand() % (width1 + 1);
+    int height = rand() % (height1 + 1);
     Image<R> *img = memory.allocate<Image<R> >(WORLDS);
 
     for (int world = 0; world < WORLDS; world++) {
@@ -4865,7 +4940,9 @@ template<int WORLDS> Col* randomColor() {
     return col;
 }
 
-template<int WORLDS, typename R> Mono<R>* randomMono(int width, const int height) {
+template<int WORLDS, typename R> Mono<R>* randomMono(int width1, const int height1) {
+    int width = rand() % (width1 + 1);
+    int height = rand() % (height1 + 1);
     Mono<R> * mono = memory.allocate<Mono<R> >(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         col_t col = rand() % (COLORS + 1) - 1;
@@ -5208,6 +5285,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PickTopMono)
     TEST(PickBottomMono)
     TEST(ImageDifference)
+    memory.clear();
 }
 
 void test2() {
@@ -6017,7 +6095,7 @@ public:
                     }
                 }*/
             }
-            forEach(Mono<R>, mono, monoQueue) {
+            /*forEach(Mono<R>, mono, monoQueue) {
                 bool img12_new = img1_new || mono_new;
                 if (img12_new) {
                     newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
@@ -6037,7 +6115,7 @@ public:
                         newObjectSol(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
                     }
                 }
-            }
+            }*/
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
@@ -6184,9 +6262,13 @@ public:
             cout << "FOUND SOLUTION" << endl;
             foundSolution = memory.allocate<Image<R> >(testSize);
             for (int world = 0; world < testSize; world++) {
+                //cout << "test input " << world << endl;
                 input->setData(0, testInput[world]);
+                //input->print(0);
                 recipe->recalcWithAncestors(0);
+                //recipe->printRecipe();
                 foundSolution[world] = recipe->r[0];
+                cout << "world " << world << endl;
                 foundSolution[world].print();
             }
             recipe->printRecipe();
@@ -6536,6 +6618,8 @@ void testOperations() {
     testAll<3, uint64_t>(40, 11);
     testAll<3, uint64_t>(11, 40);
     testAll<3, uint64_t>(64, 3);
+    testAll<3, uint64_t>(3, 64);
+    testAll<7, uint64_t>(64, 64);
 }
 
 void testHash() {
@@ -6659,13 +6743,14 @@ int main() {
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
         //testTask("evaluation", "22a4bbc2");
-
+        //testTask("training", "ff28f65a");
+        //testTask("training", "9f236235");
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
