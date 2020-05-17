@@ -6329,7 +6329,7 @@ public:
             ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
             goal->setData(combiner, COLORS, COLORS, mostPopularCol);
             addMonoGoal(goal);
-            for (col_t col = 0; col < COLORS; col++) {
+            for (col_t col = -1; col < COLORS; col++) {
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                 goal->setData(combiner, col, COLORS, mostPopularCol);
                 addMonoGoal(goal);
@@ -6344,7 +6344,7 @@ public:
             ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
             goal->setData(combiner, COLORS + 1, COLORS + 1, secondPopularCol);
             addMonoGoal(goal);
-            for (col_t col = 0; col < COLORS; col++) {
+            for (col_t col = -1; col < COLORS; col++) {
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                 goal->setData(combiner, col, COLORS + 1, secondPopularCol);
                 addMonoGoal(goal);
@@ -6383,7 +6383,7 @@ public:
                     ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal->setData(combiner2, COLORS, COLORS, mostPopularCol);
                     addMonoGoal(goal);
-                    for (col_t col = 0; col < COLORS; col++) {
+                    for (col_t col = -1; col < COLORS; col++) {
                         ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                         goal->setData(combiner2, col, COLORS, mostPopularCol);
                         addMonoGoal(goal);
@@ -6393,7 +6393,7 @@ public:
                     ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal->setData(combiner2, COLORS + 1, COLORS + 1, secondPopularCol);
                     addMonoGoal(goal);
-                    for (col_t col = 0; col < COLORS; col++) {
+                    for (col_t col = -1; col < COLORS; col++) {
                         ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                         goal->setData(combiner2, col, COLORS + 1, secondPopularCol);
                         addMonoGoal(goal);
@@ -6436,7 +6436,7 @@ public:
                     goal2->setData(combiner2, c, c, col);
                     addMonoGoal(goal2);
                 }
-                for (col_t col2 = 0; col2 < COLORS; col2++) {
+                for (col_t col2 = -1; col2 < COLORS; col2++) {
                     if (col2 != c) {
                         ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                         goal->setData(combiner, col2, c, col);
@@ -6530,9 +6530,9 @@ public:
             }
             forEach(Mono<R>, mono, monoQueue) {
                 bool img12_new = img1_new || mono_new;
-                if (img12_new) {
-                    //OC newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
-                }
+                /*if (img12_new) {
+                    newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
+                }*/
                 forEach(Col, col, colQueue) {
                     if (img12_new || col_new) {
                         newObjectSol(OverlayMono, imageQueue, Image<R>, img1, mono, col);
@@ -6552,8 +6552,8 @@ public:
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
-                //OC newObjectSol(MonoToImageOriginalColor, imageQueue, Image<R>, mono);
-                //OC newObject(OriginalColor, colQueue, Col, mono);//T
+                //newObjectSol(MonoToImageOriginalColor, imageQueue, Image<R>, mono);
+                newObject(OriginalColor, colQueue, Col, mono);//T
                 newObject(BoundsWhite, rectQueue, Rect, mono);//T
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
