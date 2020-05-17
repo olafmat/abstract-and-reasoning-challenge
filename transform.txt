@@ -1,0 +1,423 @@
+funkcje image, image => image
+++OverlayImage - nałożenie obrazka na inny (tło przeźroczyste)
+
+funkcje image, image, rect => image
++CopyRectImage - skopiowanie prostokąta z jednego do drugiego
+
+funkcje image, image, pos => image
+-OverlayImagePos - wklejenie na pozycji
+-OverlayWithExtensionImage - wklejenie na pozycji z poszerzeniem
+
+funkcje image, color => bw
++ColorChannel - wycięcie koloru
+
+funkcje image, color, color => image
++ReplaceColor - zastąpienie koloru drugim
+
+funkcje image => bw
+++NotBackground - wycięcie nie-tła
+
+funkcje => bw
++Square3x3 - kwadrat 3x3
++EmptySquare3x3 - kwadrat 3x3 z dziurką
++Diamond3x3 - brzegi 3x3
++Cross3x3 - krzyż 3x3
++Skew3x3 - krzyż skośny 3x3
++Corners3x3 - rogi 3x3
++Horizontal3x3 - kreska pozioma 3x3
++Vertical3x3 - kreska pionowa 3x3
+
+funkcje bw => bw
+++Negative - negatyw
+++Dilation - rozlanie o 1 piksel (bez środka)
+++Dilation2 - rozlanie o 1 piksel z rogami (bez środka)
+++Erosion - erozja o 1 piksel
+++HorizontalFlip - odbicie lustrzane w poziomie
+++VerticalFlip - odbicie lustrzane w pionie
+++*RotateLeft - obrót o 90 stopni w lewo
+++*RotateRight - obrót o 90 stopni w prawo
+++Rotate180- obrót o 180 stopni
+++CycleDown - przesunięcie cykliczne o 1 w dół
+++CycleLeft - przesunięcie cykliczne o 1 w lewo
+++CycleRight - przesunięcie cykliczne o 1 w prawo
+++CycleUp - przesunięcie cykliczne o 1 w górę
+++MoveDown - przesunięcie o 1 w dół
+++MoveLeft - przesunięcie o 1 w lewo
+++MoveRight - przesunięcie o 1 w prawo
+++MoveUp - przesunięcie o 1 w górę
+++MoveDownEnlarge - przesunięcie o 1 w dół z powiększeniem
+++MoveRightEnlarge - przesunięcie o 1 w prawo z powiększeniem
+++LineDown - kreska od każdego w dół
+++LineRightDown - kreska od każdego na skos
+++IsolatedHV - znalezienie izolowanych punktów (w poziomie i pionie)
++Isolated - znalezienie izolowanych punktów (w każdą stronę)
++BaloonsDown - *opadanie białych w dół
++FindSquare3x3 - *środki kwadratów 3x3
++FindEmptySuqare3x3 - *środki kwadratów 3x3 z dziurką
++FindDiamond3x3 - środki kółek 3x3
+++FindCross3x3 - środki krzyży 3x3
++FindSkew3x3 - środki krzyży skośnych 3x3
+++CompleteSquare2x2 - uzupełnienie czwartego piksla z kwadratu 2x2 gdy trzy są białe
+TrimBlack - obcięcie czarnych brzegów
+++JoinHorizontal - łączenie białych w poziomie
+++JoinVertical - łączenie białych w pionie
+
+funkcje image, bw, color => image
+++OverlayMono nałożenie na obrazek
+
+funkcje image, bw => image
+++OverlayOriginalColor - nałożenie na obrazek w oryginalnym kolorze
+
+funkcje image, bw => rect[]
+** wyszukanie kształtu
+
+funkcje image, bw, pos, color => image
+nałożenie na obrazek na danej pozycji środka
+nałożenie na obrazek na danej pozycji lewego górnego rogu
+
+funkcje image, bw, pos => image
+-OverlayOriginalColorPos nałożenie na obrazek na danej pozycji lewego górnego rogu w oryginalnym kolorze
+
+funkcje image, bw, color, color => image
+-ChangeColorUnderMask - zamiana kolorów w wybranych miejscach
+
+funkcje bw, bw, rect => bw
+-CopyRectMono - skopiowanie prostokąta z jednego do drugiego
+
+funkcje bw => image
+++MonoToImage - zrób z tym samym kolorem
+
+funkcje image, pos => image
+wklejenie obrazka
+
+funkcje image, num => bw
+StripesH zebra w pionie
+StripesV zebra w poziomie
+n-ta linia w pionie
+n-ta linia w poziomie
+
+funkcje image, num => image
+przesunięcie cykliczne o num w dół
+przesunięcie cykliczne o num w lewo
+usunięcie kratki num x num
+-MagnifyImage - powiększenie n razy
+
+funkcje image, num, color => image
+dołożenie kratki num x num
+
+funkcje bw, bw => bw
+++OrMono OR
+++AndMono AND
+++AndNotMono
+++XorMono
+FloodFillWhite * wypełnienie od każdej pozycji
+++FractalMono zastąpienie białych piksli całym drugim obrazem
+++StampMono * stemplowanie drugim obrazem
+linie pomiędzy pikslami jednego a drugiego
+
+funkcje bw, image => image
+- ReplacePixels zastąpienie białych piksli całym drugim obrazem
+zastąpienie kolorowych piksli obrazem bw w tym samym kolorze
+* stemplowanie drugim obrazem
+
+funkcje bw, pos => bw
+zamalowanie piksla na biało
+zamalowanie piksla na czarno
+FloodFillPos * wypełnienie od pozycji
+** dosunięcie wszystkich białych do danej pozycji
+
+funkcje bw, num => bw
+* dosunięcie wszystkich białych w poziomie do kolumny
+* powielenie białych w prawo co num
+* powielenie białych w lewo co num
+* powielenie białych w górę co num
+* powielenie białych w dół co num
+
+funkcje bw, bw => bw
+* dosunięcie białych do białych z drugiego obrazka
+
+funkcje bw => pos
+** skrajny biały z lewej
+** skrajny biały z prawej
+** skrajny biały z góry
+** skrajny biały z dołu
+** skrajny biały od każdego rogu po kolei
+znalezienie środka
+
+funkcje image => rect
+BoundsImage
+
+funkcje bw => rect
+BoundsMono - select all
+BoundsWhite - prostokąt wokół białych
+skąd był wycięty
+
+funkcje bw => color
+OriginalColor jakim był kolorem
+
+funkcje rect => pos
+CornerTL CornerTR Corner BL CornerBR RectCenter DivideW DivideH punkty kardynalne w podziale na 2, 3, 4, 5 (w tym 0, 1), zaokrąglamy
+
+funkcje image => image
+odbicie lustrzane w poziomie
+odbicie lustrzane w pionie
+obrót o 90 stopni w lewo
+obrót o 90 stopni w prawo
+obrót o 180 stopni
+przesunięcie cykliczne o 1 w dół
+przesunięcie cykliczne o 1 w lewo
+przesunięcie cykliczne o 1 w prawo
+przesunięcie cykliczne o 1 w górę
+przesunięcie o 1 w dół
+przesunięcie o 1 w lewo
+przesunięcie o 1 w prawo
+przesunięcie o 1 w górę
+** wydzielenie cykliczności
+przesunięcie o 1 w dół z powiększeniem
+przesunięcie o 1 w prawo z powiększeniem
+górna połowa
+dolna połowa
+lewa połowa
+prawa połowa
+* uzupełnienie czwartego piksla z kwadratu 2x2 gdy trzy mają ten sam kolor
+-JoinHorizontalImage - łączenie białych w poziomie
+
+
+funkcje image, num, num => image
+ustawienie obok siebie żeby stworzyć obraz o danych wymiarach
+rozszerzenie każdego piksla do podanych wymiarów
+-CompletePattern **uzupełnianie powtarzalnego wzorka  
+
+funkcje pos => num
+x
+y
+
+funkcje num, num => pos
+PosXY utworzenie
+
+funkcje image, rect => image
+-CutRectImage wycięcie fragmentu
+
+funkcje bw, rect => bw
+-CutRectMono wycięcie fragmentu
+
+funkcje pos, pos => rect
+RectPosPos konwersja na prostokąt
+
+funkcje pos, pos => pos
++
+-
+
+funkcje bw, bw => rect[]
+** znalezienie współliniowych
+** znalezienie obrazu w drugim
+
+funkcje bw => rect[]
+-FindRectsMono ** znalezienie maksym. prostokątów odcinających się od otoczenia
+* znalezienie jednolitych kwadratów 2x2
+* znalezienie jednolitych kwadratów 3x3
+++FindShapesMono FindShapesMono2 **znalezienie spójnych figur
+** znalezienie białych par punktów w jednej linii
+-FindFullVertical - znalezienie pionowych kresek od końca do końca
+-FindFullHorizontal - znalezienie poziomych kresek od końca do końca
+** każdy biały
+
+funkcje rect[] => rect
+PickLargestMono wybór największego
+PickSmallestMono wybór najmniejszego
+PickTopMono najwyżej
+PickBottomMono najniżej
+PickLeftMono najbardziej z lewej
+PickRightMono najbardziej z prawej
+
+funkcje rect[] => rect[]
+tylko kwadraty
+nie będące punktem
+poziome linie
+pionowe linie
+-InflateRects powiększ o 1 w każdą stronę
+-SortByArea sortowanie wg powierzchni
+
+funkcje rect[], num => rect
+-NthRect - wybór n-tego
+
+funkcje rect[], num => rect[]
+minimalna szerokość
+minimalna wysokość
+maksymalna szerokość
+maksymalna wysokość
+minimalna powierzchnia nie-tła
+maksymalna powierzhcnia nie-tła
+
+funkcje bw, rect[] => rect[]
+tylko odcinające się od otoczenia
+
+funkcje bw, rect[] => rect
+-MostWhiteRect ** wybór mającego najwięcej koloru
+
+funkcje bw, rect[] => bw
+na biało
+zaznacz brzegi
+zaznacz rogi
+
+funkcje image => rect[]
+** znalezienie maksym. prostokątów
+** znalezienie jednolitych kwadratów 2x2
+** znalezienie jednolitych kwadratów 3x3
+-ExtractFigures ** znalezienie spójnych figur
+** znalezienie par punktów o tym samym kolorze w jednej linii
+-FrameColors ** obramowanie każdego koloru
+
+funkcje rect[] => num
+-ListLength - długość listy
+
+funkcje rect[] => bool
+isNotEmpty
+
+funkcje bw, rect[] => bw
+białe prostokąty
+
+funkcje image, rect[] => image
+-OverlayList - nałóż na siebie listę
+
+funkcje image, pos => color
+-GetColorAt pobranie koloru
+
+funkcje rect, color => image
+++ConstImage - jednolity kolor
+
+funkcje rect => bw
+-BlackMono
+-WhiteMono
+
+funkcje image => color
+** najczęstszy kolor nieczarny
+** drugi w kolejności kolor nieczarny
+** trzeci w kolejności kolor nieczarny
+
+funkcje image => num
+** liczba użytych kolorów
+** liczba użytych kolorów poza tłem
+szerokość
+wysokość
+
+funkcje bw => num
+** liczba białych
+** liczba czarnych
+szerokość
+wysokość
+-LeftMono
+-TopMono
+-RightMono
+-BottomMono
+
+funkcje num => num
++1
+-1
++2
+-2
+*2
+/2
+*3
+/3
+
+funkcje num, num => num
+Plus +
+Multiplicate *
+Minus -
+Divide //
+Reminder %
+Min min
+Max max
+
+funkcje num, num => bool
+Greater >
+Smaller <
+SmallerOrEquals <=
+GreaterOrEquals >=
+Equals ==
+NotEquals !=
+
+funkcje col, col => bool
+EqualsCol
+NotEqualsCol
+
+funkcje num => bool
+czy parzysta
+
+funkcje bool, bool => bool
+Or
+And
+AndNot
+Xor
+
+funkcje bool => bool
+Not
+
+funkcje bool, num, num => num
+IfElseNum if else
+
+funkcje bool, color, color => color
+IfElseCol if else
+
+funkcje bool, bw, bw => bw
+IfElseMono if else
+
+funkcje bool, image, image => image
+IfElseImage if else
+
+funkcje bool, pos, pos => oz
+if else
+
+funkcje bool, rect, rect => bw
+if else
+
+funkcje num, num, col => image
+utworzenie obrazka
+
+funkcje rect => rect
+poszerzenie prostokąta o 1
+-ShrinkRectByOne zwężenie prostokąta o 1
+zwężenie dłuższego boku prostokąta o 1
+
+funkcje rect => num
+-RectX1
+-RectY1
+RectWidth
+RectHeight
+
+funkcje => num
+++stałe 0,1,2,3,4,5
+
+funkcje => color
+++każdy używany kolor po kolei
+++MinColor - najmniejszy użyty bez backgroundu
+++MaxColor
+MostPopularColor
+
+funkcje bw, image, image => image
+zastąpienie każdego białego piksla jednym obrazem a czarnego drugim
+
+funkcje image, image => bool
+** ==
+
+funkcje image, image, image => image
+** wyszukanie i zastąpienie obrazka drugim
+** wyszukanie i zastąpienie obrazka drugim z obrotami i odbiciami
+
+funkcje bw, bw => bool
+** ==
+
+??
+cykliczna zamiana kolorów od środka
+
+funkcje nxn => bool:
+sprawdza czy jest odcinek długości 2
+
+algorytmy
+dosuwanie dwóch elementów a la tetris do kwadratu 3x3
+najbliższy w metryce miejskiej, zabarwiamy gdy odl. parzysta
+przyciąganie do prostokąta
+kontynuacja w prawo tego samego szlaczka co powyżej
+różnica między image
+
