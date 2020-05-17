@@ -21,7 +21,7 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define SKIP_IDLE_PASS
-//#define DEBUG
+#define DEBUG
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -3972,7 +3972,19 @@ public:
     virtual ~RectPosPos() {};
 };
 
-template<int WORLDS, typename R> class MostPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+template<int WORLDS, typename R> class PopularColor: public Transform1<WORLDS, Col, Image<R> > {
+public:
+    bool isEverywhereDefined() const {
+        for (int world = 0; world < WORLDS; world++) {
+            if (this->r[world].v <= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+template<int WORLDS, typename R> class MostPopularColor: public PopularColor<WORLDS, R> {
 public:
     virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
@@ -4007,7 +4019,7 @@ public:
     virtual ~MostPopularColor() {};
 };
 
-template<int WORLDS, typename R> class SecondPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+template<int WORLDS, typename R> class SecondPopularColor: public PopularColor<WORLDS, R> {
 public:
     virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
@@ -5152,14 +5164,14 @@ public:
             cout << "found3" <<endl;
             throw combo;
         } else {
-            cout << "unsuccessful combo" << endl;
+            cout << "ERROR: unsuccessful combo" << endl;
             cout << combo->hash() << " " << output->hash() << endl;
-            /*for (int world = 0; world < WORLDS; world++) {
+            for (int world = 0; world < WORLDS; world++) {
                 cout << "world " << world << endl;
                 combo->print(world);
-                this->goal->print(world);
+                output->print(world);
             }
-            cout<< "<end>" << endl;*/
+            cout<< "<end>" << endl;
             cout << "input" << endl;
             input->print(0);
             for (int col = 1; col < COLORS + 2; col++) {
@@ -5172,6 +5184,8 @@ public:
             combo->print(0);
             cout << "goal" << endl;
             this->goal->print(0);
+            cout << "output" << endl;
+            output->print(0);
             cout<< "<end>" << endl;
         }
     }
@@ -5987,6 +6001,11 @@ public:
 
 class Task {
 public:
+    bool wasSolved;
+
+    Task(): wasSolved(false) {
+    }
+
     virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
         return false;
     }
@@ -6334,13 +6353,15 @@ public:
             newObject(TrimBlack, monoQueue, Mono<R>, mostPopularChannel);
             newObject(BoundsWhite, rectQueue, Rect, mostPopularChannel);
 
-            ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
-            goal->setData(combiner, COLORS, COLORS, mostPopularCol);
-            addMonoGoal(goal);
-            for (col_t col = -1; col < COLORS; col++) {
+            if (((PopularColor<WORLDS, R>*)mostPopularCol)->isEverywhereDefined()) {
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
-                goal->setData(combiner, col, COLORS, mostPopularCol);
+                goal->setData(combiner, COLORS, COLORS, mostPopularCol);
                 addMonoGoal(goal);
+                for (col_t col = -1; col < COLORS; col++) {
+                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal->setData(combiner, col, COLORS, mostPopularCol);
+                    addMonoGoal(goal);
+                }
             }
         }
         if (secondPopularCol) {
@@ -6349,13 +6370,15 @@ public:
             newObject(TrimBlack, monoQueue, Mono<R>, secondPopularChannel);
             newObject(BoundsWhite, rectQueue, Rect, secondPopularChannel);
 
-            ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
-            goal->setData(combiner, COLORS + 1, COLORS + 1, secondPopularCol);
-            addMonoGoal(goal);
-            for (col_t col = -1; col < COLORS; col++) {
+            if (((PopularColor<WORLDS, R>*)secondPopularCol)->isEverywhereDefined()) {
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
-                goal->setData(combiner, col, COLORS + 1, secondPopularCol);
+                goal->setData(combiner, COLORS + 1, COLORS + 1, secondPopularCol);
                 addMonoGoal(goal);
+                for (col_t col = -1; col < COLORS; col++) {
+                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal->setData(combiner, col, COLORS + 1, secondPopularCol);
+                    addMonoGoal(goal);
+                }
             }
         }
 
@@ -6387,7 +6410,7 @@ public:
             if (combiner2->setData(mostPopularCol, secondPopularCol, input, output)) {
                 set->addGoal(combiner2);
 
-                if (mostPopularCol) {
+                if (((PopularColor<WORLDS, R>*)mostPopularCol)->isEverywhereDefined()) {
                     ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal->setData(combiner2, COLORS, COLORS, mostPopularCol);
                     addMonoGoal(goal);
@@ -6397,7 +6420,7 @@ public:
                         addMonoGoal(goal);
                     }
                 }
-                if (secondPopularCol) {
+                if (secondPopularCol && ((PopularColor<WORLDS, R>*)secondPopularCol)->isEverywhereDefined()) {
                     ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal->setData(combiner2, COLORS + 1, COLORS + 1, secondPopularCol);
                     addMonoGoal(goal);
@@ -6784,6 +6807,7 @@ public:
                 foundSolution[world].print();
             }
             recipe->printRecipe();
+            this->wasSolved = true;
             return true;
         }
     }
@@ -7022,12 +7046,6 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
     return task;
 }
 
-Task* readTask2(std::string branch, std::string id, bool loadSolutions) {
-    std::string path = "../ARC/data/" + branch + "/" + id + ".json";
-    std::string jsonStr = readFile(path);
-    return readTask(id, jsonStr, 2, loadSolutions);
-}
-
 #ifdef DEBUG
     void printRecipeStats() {
         for (std::map<std::string, Counter>::const_iterator it = recipeStats.begin(); it != recipeStats.end(); ++it) {
@@ -7035,6 +7053,33 @@ Task* readTask2(std::string branch, std::string id, bool loadSolutions) {
         }
     }
 #endif
+
+Task* solve(std::string id, std::string jsonStr, int64_t maxTime) {
+    cout << id << endl;
+    Task * task = readTask(id, jsonStr, 1, true);
+    #ifdef SKIP_IDLE_PASS
+    if (!knownData) {
+    #endif
+        try {
+            try {
+                task->solve(maxTime);
+            } catch(NeedFullPicture ex) {
+                cout << "Other outputs doesn't match, trying again for all inputs" << endl;
+                delete task;
+                memory.print();
+                memory.clear();
+
+                task = readTask(id, jsonStr, 7, true);
+                task->solve(maxTime * 3L);
+            }
+        } catch(char const *ex) {
+            cerr << ex << endl;
+        }
+    #ifdef SKIP_IDLE_PASS
+    }
+    #endif
+    return task;
+}
 
 std::string solveDir(std::string path, int64_t maxTime) {
     int64_t end = clock() + maxTime * CLOCKS_PER_SEC;
@@ -7068,52 +7113,21 @@ std::string solveDir(std::string path, int64_t maxTime) {
         }
         id.resize(id.size() - 5);
         std::string jsonStr = readFile(path + '/' + ent->d_name);
-        cout << id << endl;
-        Task * task = readTask(id, jsonStr, 1, true);
 
-        #ifdef SKIP_IDLE_PASS
-        if (!knownData) {
-        #endif
-        try {
-            int64_t cl = clock();
-            if (cl > end) {
-                cout << "End of time for all tasks" << endl;
-                break;
+        int64_t cl = clock();
+        if (cl > end) {
+            cout << "End of time for all tasks" << endl;
+            break;
+        }
+        Task * task = solve(id, jsonStr, (end - cl) / (int64_t) files);
+        if (task->wasSolved) {
+            solved++;
+            if (task->confirmSolution()) {
+                confirmed++;
+                cout << "CONFIRMED" << endl;
             }
-            bool wasSolved = false;
-            try {
-                if (task->solve((end - cl) / (int64_t) files)) {
-                    wasSolved = true;
-                }
-            } catch(NeedFullPicture ex) {
-                cout << "Other outputs doesn't match, trying again for all inputs" << endl;
-                delete task;
-                memory.print();
-                memory.clear();
+        }
 
-                task = readTask(id, jsonStr, 7, true);
-                int64_t cl = clock();
-                if (cl > end) {
-                    cout << "End of time for all tasks" << endl;
-                    break;
-                }
-                if (task->solve((end - cl) * 3 / (int64_t) files)) {
-                    wasSolved = true;
-                }
-            }
-            if (wasSolved) {
-                solved++;
-                if (task->confirmSolution()) {
-                    confirmed++;
-                    cout << "CONFIRMED" << endl;
-                }
-            }
-        } catch(char const *ex) {
-            cerr << ex << endl;
-        }
-        #ifdef SKIP_IDLE_PASS
-        }
-        #endif
         output += task->getOutputString();
         delete task;
         memory.print();
@@ -7139,19 +7153,20 @@ std::string solveDir(std::string path, int64_t maxTime) {
 }
 
 void testTask(std::string branch, std::string id) {
-    Task *task = readTask2(branch, id, true);
+    std::string path = "../ARC/data/" + branch + "/" + id + ".json";
+    std::string jsonStr = readFile(path);
+
     try {
-        task->print();
-        task->solve(360 * CLOCKS_PER_SEC);
+        Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC);
         cout << task->getOutputString();
         if (task->confirmSolution()) {
             cout << "confirmed" << endl;
         }
+        delete task;
+        //memory.clear();
     } catch (char const *ex) {
         cerr << ex << endl;
     }
-    delete task;
-    //memory.clear();
 }
 
 void testOperations() {
@@ -7299,13 +7314,13 @@ int main() {
         //testTask("training", "ff28f65a");
         //testTask("training", "9f236235");
         //testTask("evaluation", "a8610ef7"); //color 8???
-        //testTask("training", "a5f85a15"); //unsuccessful combo
+        testTask("training", "a5f85a15"); //unsuccessful combo
         //testOperations();
         //testHash();
         //testSolving();
 
         //solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
