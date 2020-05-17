@@ -3460,6 +3460,312 @@ public:
     virtual ~Minus() {};
 };
 
+template<int WORLDS, typename R> class Plus: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v + this->s2->r[world].v;
+    }
+
+    static Plus<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Plus<WORLDS, R> *obj = memory.allocate<Plus<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Plus() {};
+};
+
+template<int WORLDS, typename R> class Divide: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        const num_t b = this->s2->r[world].v;
+        this->r[world].v = b > 0 ? this->s1->r[world].v / b : 64;
+    }
+
+    static Divide<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Divide<WORLDS, R> *obj = memory.allocate<Divide<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Divide() {};
+};
+
+template<int WORLDS, typename R> class Reminder: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        const num_t b = this->s2->r[world].v;
+        this->r[world].v = b > 0 ? this->s1->r[world].v % b : 0;
+    }
+
+    static Reminder<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Reminder<WORLDS, R> *obj = memory.allocate<Reminder<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Reminder() {};
+};
+
+template<int WORLDS, typename R> class Multiplicate: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v * this->s2->r[world].v;
+    }
+
+    static Multiplicate<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Multiplicate<WORLDS, R> *obj = memory.allocate<Multiplicate<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Multiplicate() {};
+};
+
+template<int WORLDS, typename R> class Min: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = min(this->s1->r[world].v, this->s2->r[world].v);
+    }
+
+    static Min<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Min<WORLDS, R> *obj = memory.allocate<Min<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Min() {};
+};
+
+template<int WORLDS, typename R> class Max: public Transform2<WORLDS, Num, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = max(this->s1->r[world].v, this->s2->r[world].v);
+    }
+
+    static Max<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Max<WORLDS, R> *obj = memory.allocate<Max<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Max() {};
+};
+
+template<int WORLDS, typename R> class Divisible: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        const num_t b = this->s2->r[world].v;
+        this->r[world].v = b && this->s1->r[world].v % b == 0;
+    }
+
+    static Divisible<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Divisible<WORLDS, R> *obj = memory.allocate<Divisible<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Divisible() {};
+};
+
+template<int WORLDS, typename R> class Equals: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v == this->s2->r[world].v;
+    }
+
+    static Equals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Equals<WORLDS, R> *obj = memory.allocate<Equals<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Equals() {};
+};
+
+template<int WORLDS, typename R> class Greater: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v > this->s2->r[world].v;
+    }
+
+    static Greater<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Greater<WORLDS, R> *obj = memory.allocate<Greater<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Greater() {};
+};
+
+template<int WORLDS, typename R> class Smaller: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v < this->s2->r[world].v;
+    }
+
+    static Smaller<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Smaller<WORLDS, R> *obj = memory.allocate<Smaller<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~Smaller() {};
+};
+
+template<int WORLDS, typename R> class NotEquals: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v != this->s2->r[world].v;
+    }
+
+    static NotEquals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        NotEquals<WORLDS, R> *obj = memory.allocate<NotEquals<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~NotEquals() {};
+};
+
+template<int WORLDS, typename R> class GreaterOrEquals: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v >= this->s2->r[world].v;
+    }
+
+    static GreaterOrEquals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        GreaterOrEquals<WORLDS, R> *obj = memory.allocate<GreaterOrEquals<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~GreaterOrEquals() {};
+};
+
+template<int WORLDS, typename R> class SmallerOrEquals: public Transform2<WORLDS, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v <= this->s2->r[world].v;
+    }
+
+    static SmallerOrEquals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        SmallerOrEquals<WORLDS, R> *obj = memory.allocate<SmallerOrEquals<WORLDS, R> >();
+        obj->setData(data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~SmallerOrEquals() {};
+};
+
+template<int WORLDS, typename R> class EqualsCol: public Transform2<WORLDS, Bool, Col, Col> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v == this->s2->r[world].v;
+    }
+
+    static EqualsCol<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        EqualsCol<WORLDS, R> *obj = memory.allocate<EqualsCol<WORLDS, R> >();
+        obj->setData(data.c1, data.c2);
+        return obj;
+    }
+
+    virtual ~EqualsCol() {};
+};
+
+template<int WORLDS, typename R> class NotEqualsCol: public Transform2<WORLDS, Bool, Col, Col> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v != this->s2->r[world].v;
+    }
+
+    static NotEqualsCol<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        NotEqualsCol<WORLDS, R> *obj = memory.allocate<NotEqualsCol<WORLDS, R> >();
+        obj->setData(data.c1, data.c2);
+        return obj;
+    }
+
+    virtual ~NotEqualsCol() {};
+};
+
+template<int WORLDS, typename R> class Not: public Transform1<WORLDS, Bool, Bool> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = !this->s1->r[world].v;
+    }
+
+    static Not<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Not<WORLDS, R> *obj = memory.allocate<Not<WORLDS, R> >();
+        obj->setData(data.b1);
+        return obj;
+    }
+
+    virtual ~Not() {};
+};
+
+template<int WORLDS, typename R> class And: public Transform2<WORLDS, Bool, Bool, Bool> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v && this->s2->r[world].v;
+    }
+
+    static And<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        And<WORLDS, R> *obj = memory.allocate<And<WORLDS, R> >();
+        obj->setData(data.b1, data.b2);
+        return obj;
+    }
+
+    virtual ~And() {};
+};
+
+template<int WORLDS, typename R> class AndNot: public Transform2<WORLDS, Bool, Bool, Bool> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v && !this->s2->r[world].v;
+    }
+
+    static AndNot<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        AndNot<WORLDS, R> *obj = memory.allocate<AndNot<WORLDS, R> >();
+        obj->setData(data.b1, data.b2);
+        return obj;
+    }
+
+    virtual ~AndNot() {};
+};
+
+template<int WORLDS, typename R> class Or: public Transform2<WORLDS, Bool, Bool, Bool> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v || this->s2->r[world].v;
+    }
+
+    static Or<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Or<WORLDS, R> *obj = memory.allocate<Or<WORLDS, R> >();
+        obj->setData(data.b1, data.b2);
+        return obj;
+    }
+
+    virtual ~Or() {};
+};
+
+template<int WORLDS, typename R> class Xor: public Transform2<WORLDS, Bool, Bool, Bool> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v ^ this->s2->r[world].v;
+    }
+
+    static Xor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Xor<WORLDS, R> *obj = memory.allocate<Xor<WORLDS, R> >();
+        obj->setData(data.b1, data.b2);
+        return obj;
+    }
+
+    virtual ~Xor() {};
+};
+
+
+
+
 template<int WORLDS, typename R> class DivideBase: public Transform3<WORLDS, Num, Num, Num, Num> {
 public:
     virtual bool isReasonable() const {
@@ -4306,6 +4612,21 @@ public:
     virtual ~FindShapesMono2() {};
 };
 
+template<int WORLDS, typename R> class MonoListSize: public Transform1<WORLDS, Num, MonoList<R> > {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].size;
+    }
+
+    static MonoListSize<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        MonoListSize<WORLDS, R> *obj = memory.allocate<MonoListSize<WORLDS, R> >();
+        obj->setData(data.monoList);
+        return obj;
+    }
+
+    virtual ~MonoListSize() {};
+};
+
 template<int WORLDS, class T, class L> class PickFromList: public Transform1<WORLDS, T, L> {
     virtual void recalc(const int world) {
         ListItem<T>* item = this->s1->r[world].list;
@@ -4940,7 +5261,7 @@ template<int WORLDS> Col* randomColor() {
     return col;
 }
 
-template<int WORLDS, typename R> Mono<R>* randomMono(int width1, const int height1) {
+template<int WORLDS, typename R> Mono<R>* randomMono(const int width1, const int height1) {
     int width = rand() % (width1 + 1);
     int height = rand() % (height1 + 1);
     Mono<R> * mono = memory.allocate<Mono<R> >(WORLDS);
@@ -4963,7 +5284,7 @@ template<int WORLDS, typename R> Mono<R>* randomMono(int width1, const int heigh
     return mono;
 }
 
-template<int WORLDS> Pos* randomPos(int width, const int height) {
+template<int WORLDS> Pos* randomPos(const int width, const int height) {
     Pos *pos = memory.allocate<Pos>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         pos[world].x = width ? rand() % width : 0;
@@ -4972,7 +5293,7 @@ template<int WORLDS> Pos* randomPos(int width, const int height) {
     return pos;
 }
 
-template<int WORLDS> Rect* randomRect(int width, const int height) {
+template<int WORLDS> Rect* randomRect(const int width, const int height) {
     Rect *r = memory.allocate<Rect>(WORLDS);
     for (int world = 0; world < WORLDS; world++) {
         r[world].x1 = width ? rand() % width : 0;
@@ -4982,6 +5303,15 @@ template<int WORLDS> Rect* randomRect(int width, const int height) {
     }
     return r;
 }
+
+template<int WORLDS> Bool* randomBool() {
+    Bool *b = memory.allocate<Bool>(WORLDS);
+    for (int world = 0; world < WORLDS; world++) {
+        b[world].v = (rand() & 1) == 1;
+    }
+    return b;
+}
+
 
 template<int WORLDS, typename R> struct TestData {
     TransformTempl<WORLDS, Image<R> >* img1;
@@ -4997,6 +5327,8 @@ template<int WORLDS, typename R> struct TestData {
     TransformTempl<WORLDS, Pos>* p2;
     TransformTempl<WORLDS, Rect>* r1;
     TransformTempl<WORLDS, Rect>* r2;
+    TransformTempl<WORLDS, Bool>* b1;
+    TransformTempl<WORLDS, Bool>* b2;
     TransformTempl<WORLDS, MonoList<R> >* monoList;
 };
 
@@ -5053,6 +5385,12 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         Rect* lr2 = randomRect<WORLDS>(width, height);
         d.r2 = memory.allocate<Source<WORLDS, Rect> >();
         d.r2->setAllData(lr2);
+        Bool* lb1 = randomBool<WORLDS>();
+        d.b1 = memory.allocate<Source<WORLDS, Bool> >();
+        d.b1->setAllData(lb1);
+        Bool* lb2 = randomBool<WORLDS>();
+        d.b2 = memory.allocate<Source<WORLDS, Bool> >();
+        d.b2->setAllData(lb2);
 
         T* oper = create(d);
         for (int world = 0; world < WORLDS; world++) {
@@ -5251,6 +5589,26 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(CornerBR)
     TEST(RectCenter)
     TEST(Minus)
+    TEST(Plus)
+    TEST(Divide)
+    TEST(Reminder)
+    TEST(Multiplicate)
+    TEST(Min)
+    TEST(Max)
+    TEST(Divisible)
+    TEST(Greater)
+    TEST(Smaller)
+    TEST(SmallerOrEquals)
+    TEST(GreaterOrEquals)
+    TEST(Equals)
+    TEST(NotEquals)
+    TEST(EqualsCol)
+    TEST(NotEqualsCol)
+    TEST(Not)
+    TEST(Or)
+    TEST(And)
+    TEST(AndNot)
+    TEST(Xor)
     TEST(DivideW)
     TEST(DivideH)
     TEST(MostPopularColor)
@@ -5284,6 +5642,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PickRightMono)
     TEST(PickTopMono)
     TEST(PickBottomMono)
+    TEST(MonoListSize)
     TEST(ImageDifference)
     memory.clear();
 }
@@ -6026,6 +6385,7 @@ public:
 
         forAll(Mono<R>, mono, monoQueue) {
             newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
+            newObject(MonoListSize, numQueue, Num, shapes);
             newObject(PickLargestMono, monoQueue, Mono<R>, shapes);
             /*newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
             newObject(PickLeftMono, monoQueue, Mono<R>, shapes);
@@ -6035,6 +6395,7 @@ public:
             newObject(PickSmallestMono, monoQueue, Mono<R>, shapes);
 
             newObject2(shapes2, FindShapesMono2, monoListQueue, MonoList<R>, mono);
+            newObject(MonoListSize, numQueue, Num, shapes2);
             newObject(PickLargestMono, monoQueue, Mono<R>, shapes2);
             newObject(PickWhitestMono, monoQueue, Mono<R>, shapes2);
             newObject(PickLeftMono, monoQueue, Mono<R>, shapes2);
@@ -6215,6 +6576,40 @@ public:
             forEach(Num, num2, numQueue) {
                 if (num1_new || num2_new) {
                     newObject(Minus, numQueue, Num, num1, num2);
+                    newObject(Plus, numQueue, Num, num1, num2);
+                    newObject(Divide, numQueue, Num, num1, num2);
+                    newObject(Multiplicate, numQueue, Num, num1, num2);
+                    newObject(Reminder, numQueue, Num, num1, num2);
+                    newObject(Min, numQueue, Num, num1, num2);
+                    newObject(Max, numQueue, Num, num1, num2);
+                    newObject(Divisible, boolQueue, Bool, num1, num2);
+                    newObject(Greater, boolQueue, Bool, num1, num2);
+                    newObject(Smaller, boolQueue, Bool, num1, num2);
+                    newObject(SmallerOrEquals, boolQueue, Bool, num1, num2);
+                    newObject(GreaterOrEquals, boolQueue, Bool, num1, num2);
+                    newObject(Equals, boolQueue, Bool, num1, num2);
+                    newObject(NotEquals, boolQueue, Bool, num1, num2);
+                }
+            }
+        }
+        forEach(Col, col1, colQueue) {
+            forEach(Col, col2, colQueue) {
+                if (col1_new || col2_new) {
+                    newObject(EqualsCol, boolQueue, Bool, col1, col2);
+                    newObject(NotEqualsCol, boolQueue, Bool, col1, col2);
+                }
+            }
+        }
+        forEach(Bool, bool1, boolQueue) {
+            if (bool1_new) {
+                newObject(Not, boolQueue, Bool, bool1);
+            }
+            forEach(Bool, bool2, boolQueue) {
+                if (bool1_new || bool2_new) {
+                    newObject(Or, boolQueue, Bool, bool1, bool2);
+                    newObject(And, boolQueue, Bool, bool1, bool2);
+                    newObject(Xor, boolQueue, Bool, bool1, bool2);
+                    newObject(AndNot, boolQueue, Bool, bool1, bool2);
                 }
             }
         }
