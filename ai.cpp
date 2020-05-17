@@ -20,8 +20,8 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-#define DEBUG
-#define MAX_TRAIN_SIZE 2
+//#define DEBUG
+#define MAX_TRAIN_SIZE 1
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -162,6 +162,8 @@ public:
 
     virtual bool operator == (const Hasheable *obj) const=0;
 
+    virtual bool isGoal()=0;
+
     virtual bool foundIdentical(Hasheable *obj)=0;
 };
 
@@ -231,6 +233,10 @@ public:
                     throw "hashset overflow 3";
                 }
                 return item;
+            }
+            if (!table[ptr]->isGoal() && *item == table[ptr]) {
+                //cout << typeid(*table[ptr]).name() << endl;
+                item->foundIdentical(table[ptr]);
             }
             ptr++;
             if (ptr >= length) {
@@ -1193,6 +1199,10 @@ public:
     virtual void printRecipe(std::string indent = "")=0;
 
     virtual bool foundIdentical(Hasheable *obj) {
+        return false;
+    }
+
+    virtual bool isGoal() {
         return false;
     }
 
@@ -4804,6 +4814,10 @@ public:
 class PartialGoal: public Hasheable {
 public:
     virtual bool foundIdentical(Hasheable *obj)=0;
+
+    virtual bool isGoal() {
+        return true;
+    }
 };
 
 template<int WORLDS, typename R, class V> class PartialGoalParam: public PartialGoal {
@@ -4985,6 +4999,7 @@ protected:
     }
 
     bool isReady() const {
+        //cout << this->goal << endl;
         for (int world = 0; world < WORLDS; world++) {
             uint16_t colors = this->goal->r[world].colors &~ 1;
             for (int col = 1; col < COLORS; col++) {
@@ -5005,7 +5020,9 @@ protected:
         return true;
     }
 
-    Combiner<WORLDS, R>() {
+    Combiner<WORLDS, R>():
+        mostPopularCol(NULL),
+        secondPopularCol(NULL) {
         memset(layers, 0, sizeof(layers[0]) * (COLORS + 2));
     }
 
@@ -5042,6 +5059,10 @@ public:
     }
 
     virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
+        if (this->layers[id]) {
+            return;
+        }
+        //cout << "setChannel " << id << " " << this->mostPopularCol <<  " " << this->secondPopularCol << endl;
         this->layers[id] = trans;
         if (!this->isReady()) {
             return;
@@ -5082,6 +5103,7 @@ public:
         }
         cout << "COMBO" << endl;
         /*for (int world = 0; world < WORLDS; world++) {
+            cout << "world " << world << endl;
             combo->print(world);
             this->goal->print(world);
         }*/
@@ -6328,6 +6350,8 @@ public:
         newObject(RectPosPos, rectQueue, Rect, pos0_0, pos0_H1);
 
         newObject2(mostPopularCol, MostPopularColor, colQueue, Col, input);
+        newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
+        combiner->setColors(mostPopularCol, secondPopularCol);
         if (mostPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
             newObject2(mostPopularChannel, ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
@@ -6340,7 +6364,6 @@ public:
                 addMonoGoal(goal);
             }
         }
-        newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
         if (secondPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, secondPopularCol);
             newObject2(secondPopularChannel, ColorChannel, monoQueue, Mono<R>, input, secondPopularCol);
@@ -6355,7 +6378,6 @@ public:
                 }
             }
         }
-        combiner->setColors(mostPopularCol, secondPopularCol);
 
         int outputWidth = output->r[0].width;
         int outputHeight = output->r[0].height;
@@ -6519,7 +6541,7 @@ public:
                     }
                 }*/
             }
-            /*forEach(Mono<R>, mono, monoQueue) {
+            forEach(Mono<R>, mono, monoQueue) {
                 bool img12_new = img1_new || mono_new;
                 if (img12_new) {
                     newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
@@ -6539,14 +6561,14 @@ public:
                         newObjectSol(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
                     }
                 }
-            }*/
+            }
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
                 newObjectSol(MonoToImageOriginalColor, imageQueue, Image<R>, mono);
                 newObject(BoundsMono, rectQueue, Rect, mono);
-                //newObject(OriginalColor, colQueue, Col, mono);//T
-                //newObject(BoundsWhite, rectQueue, Rect, mono);//T
+                newObject(OriginalColor, colQueue, Col, mono);//T
+                newObject(BoundsWhite, rectQueue, Rect, mono);//T
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -7056,6 +7078,7 @@ std::string solveDir(std::string path, int64_t maxTime) {
         }
         output += task->getOutputString();
         delete task;
+        memory.print();
         memory.clear();
         files--;
     }
@@ -7231,12 +7254,13 @@ int main() {
         //testTask("evaluation", "22a4bbc2");
         //testTask("training", "ff28f65a");
         //testTask("training", "9f236235");
-        testOperations();
+        //testTask("evaluation", "a8610ef7"); //color 8???
+        //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
