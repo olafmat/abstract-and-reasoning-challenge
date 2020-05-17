@@ -20,6 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
+//#define SKIP_IDLE_PASS
 //#define DEBUG
 #define DEB cout << __LINE__ << endl
 
@@ -7041,11 +7042,18 @@ std::string solveDir(std::string path, int64_t maxTime) {
     int files = 0;
     struct dirent *ent;
     DIR *dir = opendir(path.c_str());
+    std::string ending = ".json";
+    bool knownData = false;
     while ((ent = readdir (dir)) != NULL) {
         std::string name = ent->d_name;
-        if (name.size() >= 6) {
-            files++;
+        if (name == "00576224.json") {
+            knownData = true;
         }
+        std::string id = ent->d_name;
+        if (id.size() < 6 || !std::equal(ending.rbegin(), ending.rend(), id.rbegin())) {
+            continue;
+        }
+        files++;
     }
     closedir(dir);
 
@@ -7053,7 +7061,6 @@ std::string solveDir(std::string path, int64_t maxTime) {
     dir = opendir(path.c_str());
     int solved = 0;
     int confirmed = 0;
-    std::string ending = ".json";
     while ((ent = readdir (dir)) != NULL) {
         std::string id = ent->d_name;
         if (id.size() < 6 || !std::equal(ending.rbegin(), ending.rend(), id.rbegin())) {
@@ -7063,6 +7070,10 @@ std::string solveDir(std::string path, int64_t maxTime) {
         std::string jsonStr = readFile(path + '/' + ent->d_name);
         cout << id << endl;
         Task * task = readTask(id, jsonStr, 1, true);
+
+        #ifdef SKIP_IDLE_PASS
+        if (!knownData) {
+        #endif
         try {
             int64_t cl = clock();
             if (cl > end) {
@@ -7100,6 +7111,9 @@ std::string solveDir(std::string path, int64_t maxTime) {
         } catch(char const *ex) {
             cerr << ex << endl;
         }
+        #ifdef SKIP_IDLE_PASS
+        }
+        #endif
         output += task->getOutputString();
         delete task;
         memory.print();
@@ -7109,6 +7123,12 @@ std::string solveDir(std::string path, int64_t maxTime) {
     closedir(dir);
     cout << output;
     cout << "Solved " << solved << " tasks, confirmed " << confirmed << endl;
+
+    #ifdef SKIP_IDLE_PASS
+    if (knownData) {
+        cout << "(Skipped idle pass)" << endl;
+    }
+    #endif
 
     ofstream subm;
     subm.open("submission.csv");
@@ -7279,12 +7299,12 @@ int main() {
         //testTask("training", "ff28f65a");
         //testTask("training", "9f236235");
         //testTask("evaluation", "a8610ef7"); //color 8???
-        testTask("training", "a5f85a15") //unsuccessful combo
+        //testTask("training", "a5f85a15"); //unsuccessful combo
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
