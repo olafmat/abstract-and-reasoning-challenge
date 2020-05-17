@@ -20,7 +20,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
-//#define DEBUG
+#define DEBUG
 #define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
@@ -3763,6 +3763,65 @@ public:
     virtual ~Xor() {};
 };
 
+template<int WORLDS, typename R> class IfElseNum: public Transform3<WORLDS, Num, Bool, Num, Num> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v ? this->s2->r[world].v : this->s3->r[world].v;
+    }
+
+    static IfElseNum<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        IfElseNum<WORLDS, R> *obj = memory.allocate<IfElseNum<WORLDS, R> >();
+        obj->setData(data.b1, data.n1, data.n2);
+        return obj;
+    }
+
+    virtual ~IfElseNum() {};
+};
+
+template<int WORLDS, typename R> class IfElseCol: public Transform3<WORLDS, Col, Bool, Col, Col> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].v ? this->s2->r[world].v : this->s3->r[world].v;
+    }
+
+    static IfElseCol<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        IfElseCol<WORLDS, R> *obj = memory.allocate<IfElseCol<WORLDS, R> >();
+        obj->setData(data.b1, data.c1, data.c2);
+        return obj;
+    }
+
+    virtual ~IfElseCol() {};
+};
+
+template<int WORLDS, typename R> class IfElseMono: public Transform3<WORLDS, Mono<R>, Bool, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        this->r[world] = this->s1->r[world].v ? this->s2->r[world] : this->s3->r[world];
+    }
+
+    static IfElseMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        IfElseMono<WORLDS, R> *obj = memory.allocate<IfElseMono<WORLDS, R> >();
+        obj->setData(data.b1, data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~IfElseMono() {};
+};
+
+template<int WORLDS, typename R> class IfElseImage: public Transform3<WORLDS, Image<R>, Bool, Image<R>, Image<R> > {
+public:
+    virtual void recalc(const int world) {
+        this->r[world] = this->s1->r[world].v ? this->s2->r[world] : this->s3->r[world];
+    }
+
+    static IfElseImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        IfElseImage<WORLDS, R> *obj = memory.allocate<IfElseImage<WORLDS, R> >();
+        obj->setData(data.b1, data.img1, data.img2);
+        return obj;
+    }
+
+    virtual ~IfElseImage() {};
+};
 
 
 
@@ -5644,6 +5703,10 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PickBottomMono)
     TEST(MonoListSize)
     TEST(ImageDifference)
+    TEST(IfElseNum)
+    TEST(IfElseCol)
+    TEST(IfElseMono)
+    TEST(IfElseImage)
     memory.clear();
 }
 
@@ -6612,6 +6675,34 @@ public:
                     newObject(AndNot, boolQueue, Bool, bool1, bool2);
                 }
             }
+            forEach(Num, num1, numQueue) {
+                forEach(Num, num2, numQueue) {
+                    if (bool1_new || num1_new || num2_new) {
+                        newObject(IfElseNum, numQueue, Num, bool1, num1, num2);
+                    }
+                }
+            }
+            forEach(Col, col1, colQueue) {
+                forEach(Col, col2, colQueue) {
+                    if (bool1_new || col1_new || col2_new) {
+                        newObject(IfElseCol, colQueue, Col, bool1, col1, col2);
+                    }
+                }
+            }
+            forEach(Mono<R>, mono1, monoQueue) {
+                forEach(Mono<R>, mono2, monoQueue) {
+                    if (bool1_new || mono1_new || mono2_new) {
+                        newObject(IfElseMono, monoQueue, Mono<R>, bool1, mono1, mono2);
+                    }
+                }
+            }
+            forEach(Image<R>, image1, imageQueue) {
+                forEach(Image<R>, image2, imageQueue) {
+                    if (image1_new || image1_new || image2_new) {
+                        newObject(IfElseImage, imageQueue, Image<R>, bool1, image1, image2);
+                    }
+                }
+            }
         }
         printQueues();
     }
@@ -7140,12 +7231,12 @@ int main() {
         //testTask("evaluation", "22a4bbc2");
         //testTask("training", "ff28f65a");
         //testTask("training", "9f236235");
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
