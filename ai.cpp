@@ -21,7 +21,6 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define DEBUG
-#define MAX_TRAIN_SIZE 2
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -6083,10 +6082,15 @@ void saveDeb(const char* str) {
         throw "Null object " #Type " " #obj; \
     };
 
+class NeedFullPicture {
+};
 
 template<int WORLDS, typename R> class TaskParameterized: public Task {
 public:
     std::string id;
+    Image<R>** inputImages;
+    Image<R>** outputImages;
+    int inputSize;
     Source<WORLDS, Image<R> >* input;
     Source<WORLDS, Image<R> >* output;
     int testSize;
@@ -6180,8 +6184,11 @@ public:
     TaskParameterized<WORLDS, R>(std::string id, JsonArray* json, bool loadSolutions) {
         this->id = id;
         // json->print();
-        input = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0));
-        output = makeSource(readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1));
+        inputSize = json->getChildren()[0]->getChildren()[0]->getChildren().size();
+        inputImages = readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 0);
+        input = makeSource(inputImages);
+        outputImages = readImages(json->getChildren()[0]->getChildren()[0]->getChildren(), 1);
+        output = makeSource(outputImages);
         testSize = json->getChildren()[0]->getChildren()[1]->getChildren().size();
         testInput = readImages(json->getChildren()[0]->getChildren()[1]->getChildren(), 0);
         foundSolution = NULL;
@@ -6753,6 +6760,16 @@ public:
 
             return false;
         } catch(TransformTempl<WORLDS, Image<R> >*recipe) {
+            for (int world = WORLDS; world < inputSize; world++) {
+                input->setData(0, inputImages[world]);
+                recipe->recalcWithAncestors(0);
+                bool match = recipe->r[0] == *outputImages[world];
+                cout << "world " << world << (match ? " matches" : " doesn't match") << endl;
+                if (!match) {
+                    throw NeedFullPicture();
+                }
+            }
+
             cout << "FOUND SOLUTION" << endl;
             foundSolution = memory.allocate<Image<R> >(testSize);
             for (int world = 0; world < testSize; world++) {
@@ -6891,7 +6908,7 @@ std::string readFile(std::string path) {
     return json;
 }
 
-Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
+Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadSolutions) {
     int pos = 0;
     JsonArray* json = readArray(jsonStr, pos);
 
@@ -6901,8 +6918,8 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
         cout << "max size " << maxSize << endl;
         cout << "train size " << trainSize << endl;
     #endif
-    if (trainSize > MAX_TRAIN_SIZE) {
-        trainSize = MAX_TRAIN_SIZE;
+    if (trainSize > maxTrainSize) {
+        trainSize = maxTrainSize;
     }
 
     Task *task = NULL;
@@ -7007,7 +7024,7 @@ Task* readTask(std::string id, std::string jsonStr, bool loadSolutions) {
 Task* readTask2(std::string branch, std::string id, bool loadSolutions) {
     std::string path = "../ARC/data/" + branch + "/" + id + ".json";
     std::string jsonStr = readFile(path);
-    return readTask(id, jsonStr, loadSolutions);
+    return readTask(id, jsonStr, 2, loadSolutions);
 }
 
 #ifdef DEBUG
@@ -7045,14 +7062,35 @@ std::string solveDir(std::string path, int64_t maxTime) {
         id.resize(id.size() - 5);
         std::string jsonStr = readFile(path + '/' + ent->d_name);
         cout << id << endl;
-        Task * task = readTask(id, jsonStr, true);
+        Task * task = readTask(id, jsonStr, 1, true);
         try {
             int64_t cl = clock();
             if (cl > end) {
                 cout << "End of time for all tasks" << endl;
                 break;
             }
-            if (task->solve((end - cl) / (int64_t) files)) {
+            bool wasSolved = false;
+            try {
+                if (task->solve((end - cl) / (int64_t) files)) {
+                    wasSolved = true;
+                }
+            } catch(NeedFullPicture ex) {
+                cout << "Other outputs doesn't match, trying again for all inputs" << endl;
+                delete task;
+                memory.print();
+                memory.clear();
+
+                task = readTask(id, jsonStr, 7, true);
+                int64_t cl = clock();
+                if (cl > end) {
+                    cout << "End of time for all tasks" << endl;
+                    break;
+                }
+                if (task->solve((end - cl) * 3 / (int64_t) files)) {
+                    wasSolved = true;
+                }
+            }
+            if (wasSolved) {
                 solved++;
                 if (task->confirmSolution()) {
                     confirmed++;
@@ -7168,7 +7206,7 @@ void testHash() {
 
 void testSolving() {
     std::string json = "{\"test\": [{\"input\": [[1, 1], [1, 0]]}], \"train\": [{\"input\": [[0, 1, 0, 1, 1], [2, 2, 0, 1, 2]], \"output\": [[0, 0, 0, 0, 0], [0, 1, 0, 1, 1]]}]}";
-    Task *task = readTask("test", json, false);
+    Task *task = readTask("test", json, 7, false);
     task->solve();
     cout << task->getOutputString();
     delete task;
@@ -7241,12 +7279,13 @@ int main() {
         //testTask("training", "ff28f65a");
         //testTask("training", "9f236235");
         //testTask("evaluation", "a8610ef7"); //color 8???
+        testTask("training", "a5f85a15") //unsuccessful combo
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
