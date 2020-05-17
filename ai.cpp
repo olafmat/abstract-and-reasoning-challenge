@@ -9,6 +9,7 @@
 #include <streambuf>
 #include <exception>
 #include <map>
+#include <algorithm>
 #include <stdio.h>
 #include <execinfo.h>
 #include <signal.h>
@@ -21,7 +22,7 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define SKIP_IDLE_PASS
-#define DEBUG
+//#define DEBUG
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -7054,9 +7055,9 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
     }
 #endif
 
-Task* solve(std::string id, std::string jsonStr, int64_t maxTime) {
+Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData) {
     cout << id << endl;
-    Task * task = readTask(id, jsonStr, 1, true);
+    Task * task = readTask(id, jsonStr, 2, true);
     #ifdef SKIP_IDLE_PASS
     if (!knownData) {
     #endif
@@ -7084,7 +7085,7 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime) {
 std::string solveDir(std::string path, int64_t maxTime) {
     int64_t end = clock() + maxTime * CLOCKS_PER_SEC;
 
-    int files = 0;
+    std::vector<std::string> files;
     struct dirent *ent;
     DIR *dir = opendir(path.c_str());
     std::string ending = ".json";
@@ -7094,32 +7095,31 @@ std::string solveDir(std::string path, int64_t maxTime) {
         if (name == "00576224.json") {
             knownData = true;
         }
-        std::string id = ent->d_name;
-        if (id.size() < 6 || !std::equal(ending.rbegin(), ending.rend(), id.rbegin())) {
+        if (name.size() < 6 || !std::equal(ending.rbegin(), ending.rend(), name.rbegin())) {
             continue;
         }
-        files++;
+        files.push_back(name);
     }
     closedir(dir);
 
+    std::sort(files.begin(), files.end());
+
     std::string output = "output_id,output\n";
-    dir = opendir(path.c_str());
     int solved = 0;
     int confirmed = 0;
-    while ((ent = readdir (dir)) != NULL) {
-        std::string id = ent->d_name;
-        if (id.size() < 6 || !std::equal(ending.rbegin(), ending.rend(), id.rbegin())) {
-            continue;
-        }
+    int cntFiles = files.size();
+    for(int i = 0; i < files.size(); i++) {
+        std::string name = files[i];
+        std::string id = name;
         id.resize(id.size() - 5);
-        std::string jsonStr = readFile(path + '/' + ent->d_name);
+        std::string jsonStr = readFile(path + '/' + name);
 
         int64_t cl = clock();
         if (cl > end) {
             cout << "End of time for all tasks" << endl;
             break;
         }
-        Task * task = solve(id, jsonStr, (end - cl) / (int64_t) files);
+        Task * task = solve(id, jsonStr, (end - cl) / ((int64_t) cntFiles + 3), knownData);
         if (task->wasSolved) {
             solved++;
             if (task->confirmSolution()) {
@@ -7132,9 +7132,8 @@ std::string solveDir(std::string path, int64_t maxTime) {
         delete task;
         memory.print();
         memory.clear();
-        files--;
+        cntFiles--;
     }
-    closedir(dir);
     cout << output;
     cout << "Solved " << solved << " tasks, confirmed " << confirmed << endl;
 
@@ -7157,7 +7156,7 @@ void testTask(std::string branch, std::string id) {
     std::string jsonStr = readFile(path);
 
     try {
-        Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC);
+        Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC, false);
         cout << task->getOutputString();
         if (task->confirmSolution()) {
             cout << "confirmed" << endl;
@@ -7314,13 +7313,13 @@ int main() {
         //testTask("training", "ff28f65a");
         //testTask("training", "9f236235");
         //testTask("evaluation", "a8610ef7"); //color 8???
-        testTask("training", "a5f85a15"); //unsuccessful combo
+        //testTask("training", "a5f85a15"); //unsuccessful combo
         //testOperations();
         //testHash();
         //testSolving();
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
