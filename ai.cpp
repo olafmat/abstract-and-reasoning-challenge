@@ -157,15 +157,18 @@ MemPool memory(15L << 30);
 
 class HashSet;
 
-class Hasheable {
+class Item {
 public:
-    virtual long hash() const=0;
-
-    virtual bool accepts(const Hasheable *obj) const=0;
+    virtual bool matches(const Item *obj) const=0;
 
     virtual bool isGoal()=0;
 
-    virtual bool foundIdentical(Hasheable *obj)=0;
+    virtual bool foundIdentical(Item *obj)=0;
+};
+
+class Hasheable: public Item {
+public:
+    virtual long hash() const=0;
 };
 
 class HashSet {
@@ -173,7 +176,7 @@ class HashSet {
     int mask;
     int length;
     int limit;
-    Hasheable ** table;
+    Item ** table;
     uint64_t count;
 
 public:
@@ -182,8 +185,8 @@ public:
         length = 1 << bits;
         limit = length * 4 / 5;
         mask = length - 1;
-        table = memory.allocate<Hasheable*>(length);
-        memset(table, 0, length * sizeof(Hasheable*));
+        table = memory.allocate<Item*>(length);
+        memset(table, 0, length * sizeof(Item*));
         count = 0;
     }
 
@@ -202,7 +205,7 @@ public:
                 }
                 return item;
             }
-            if (table[ptr]->accepts(item)) {
+            if (table[ptr]->matches(item)) {
                 if (table[ptr]->foundIdentical(item)) {
                     important = true;
                 } else if (!important) {
@@ -239,7 +242,7 @@ public:
                 }
                 return item;
             }
-            if (!table[ptr]->isGoal() && item->accepts(table[ptr])) {
+            if (!table[ptr]->isGoal() && item->matches(table[ptr])) {
                 //cout << typeid(*table[ptr]).name() << endl;
                 item->foundIdentical(table[ptr]);
             }
@@ -1190,7 +1193,7 @@ public:
 
     virtual void printRecipe(std::string indent = "")=0;
 
-    virtual bool foundIdentical(Hasheable *obj) {
+    virtual bool foundIdentical(Item *obj) {
         return false;
     }
 
@@ -1264,7 +1267,7 @@ public:
         #endif
     };
 
-    virtual bool accepts(const Hasheable *obj) const {
+    virtual bool matches(const Item *obj) const {
         const TransformTempl<WORLDS, V>* obj2 = dynamic_cast<const TransformTempl<WORLDS, V>*>(obj);
         if (!obj2) {
             return false;
@@ -1662,9 +1665,9 @@ public:
                     colors |= (((uint16_t)1) << col);
                 }
             }
-        } else {
+        } /*else {
             cout << "ERROR Comparison of images of different sizes" << endl;
-        }
+        }*/
         res.colors = colors;
         res.createBackground();
         /*cout << "diff" << endl;
@@ -3625,19 +3628,19 @@ public:
     virtual ~Reminder() {};
 };
 
-template<int WORLDS, typename R> class Multiplicate: public Transform2<WORLDS, Num, Num, Num> {
+template<int WORLDS, typename R> class Multiply: public Transform2<WORLDS, Num, Num, Num> {
 public:
     virtual void recalc(const int world) {
         this->r[world].v = this->s1->r[world].v * this->s2->r[world].v;
     }
 
-    static Multiplicate<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Multiplicate<WORLDS, R> *obj = memory.allocate<Multiplicate<WORLDS, R> >();
+    static Multiply<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        Multiply<WORLDS, R> *obj = memory.allocate<Multiply<WORLDS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
 
-    virtual ~Multiplicate() {};
+    virtual ~Multiply() {};
 };
 
 template<int WORLDS, typename R> class Min: public Transform2<WORLDS, Num, Num, Num> {
@@ -4937,7 +4940,7 @@ public:
 
 class PartialGoal: public Hasheable {
 public:
-    virtual bool foundIdentical(Hasheable *obj)=0;
+    virtual bool foundIdentical(Item *obj)=0;
 
     virtual bool isGoal() {
         return true;
@@ -4960,8 +4963,8 @@ public:
         return goal->hash();
     }
 
-    virtual bool accepts(const Hasheable *obj) const {
-        return goal->accepts(obj);
+    virtual bool matches(const Item *obj) const {
+        return goal->matches(obj);
     }
 };
 
@@ -4975,7 +4978,7 @@ public:
         this->setGoal(this->createBackwardTrans(dest));
     }
 
-    virtual bool foundIdentical(Hasheable *src) {
+    virtual bool foundIdentical(Item *src) {
         TransformTempl<WORLDS, Mono<R> >* src2 = dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(src);
         if (src2) {
             /*cout << "FOUND IDENTICAL " << typeid(*src2).name() << " " << typeid(*this).name() << endl;
@@ -5051,7 +5054,7 @@ protected:
     }
 
 public:
-    virtual bool foundIdentical(Hasheable *obj) {
+    virtual bool foundIdentical(Item *obj) {
         TransformTempl<WORLDS, Image<R> >* trans = dynamic_cast<TransformTempl<WORLDS, Image<R> >*>(obj);
         if (trans) {
             cout << "found1" <<endl;
@@ -5125,7 +5128,7 @@ public:
         cout << "end goal" << endl;*/
     }
 
-    virtual bool foundIdentical(Hasheable *obj) {
+    virtual bool foundIdentical(Item *obj) {
         /*cout << "identical " << id << endl;
         cout << "goal hash " << this->goal->hash() << endl;
         this->goal->print(0);
@@ -5230,7 +5233,7 @@ public:
             combo->print(world);
             this->goal->print(world);
         }*/
-        if (this->goal->accepts(combo)) {
+        if (this->goal->matches(combo)) {
             cout << "found2" <<endl;
             throw combo;
         } else {
@@ -5297,7 +5300,7 @@ public:
                 combo->recalcAll();
             }
         }
-        if (combo->accepts(output)) {
+        if (combo->matches(output)) {
             cout << "COMBO" << endl;
             /*for (int world = 0; world < WORLDS; world++) {
                 combo->print(world);
@@ -5333,7 +5336,7 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class CropCombiner: public PartialGoal {
+template<int WORLDS, typename R> class CropCombiner: public Item {
     TransformTempl<WORLDS, Image<R> >* input;
     TransformTempl<WORLDS, Image<R> >* output;
     TransformTempl<WORLDS, RectList >* rects;
@@ -5342,8 +5345,8 @@ public:
     CropCombiner<WORLDS, R>() {
     }
 
-    virtual long hash() const {
-        throw "ERROR CropCombiner.hash called";
+    virtual bool isGoal() {
+        return true;
     }
 
     bool setDataAndAddGoals(
@@ -5385,7 +5388,7 @@ public:
         return true;
     }
 
-    virtual bool accepts(const Hasheable *obj) const {
+    virtual bool matches(const Item *obj) const {
         const TransformTempl<WORLDS, Rect>* rect = dynamic_cast<const TransformTempl<WORLDS, Rect>*>(obj);
         if (rect == NULL) {
             return false;
@@ -5398,7 +5401,7 @@ public:
         return true;
     }
 
-    virtual bool foundIdentical(Hasheable *obj) {
+    virtual bool foundIdentical(Item *obj) {
         TransformTempl<WORLDS, Rect>* rect = dynamic_cast<TransformTempl<WORLDS, Rect>*>(obj);
         if (rect == NULL) {
             return true;
@@ -5406,7 +5409,7 @@ public:
         CropImage<WORLDS, R>* combo = memory.allocate<CropImage<WORLDS, R> >();
         combo->setData(input, rect);
         combo->recalcAll();
-        if (combo->accepts(output)) {
+        if (combo->matches(output)) {
             cout << "COMBO" << endl;
             /*for (int world = 0; world < WORLDS; world++) {
                 combo->print(world);
@@ -5895,7 +5898,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(Plus)
     TEST(Divide)
     TEST(Reminder)
-    TEST(Multiplicate)
+    TEST(Multiply)
     TEST(Min)
     TEST(Max)
     TEST(Divisible)
@@ -6938,10 +6941,11 @@ public:
         forEach(Num, num1, numQueue) {
             forEach(Num, num2, numQueue) {
                 if (num1_new || num2_new) {
+                    newObject(PosXY, posQueue, Pos, num1, num2);
                     newObject(Minus, numQueue, Num, num1, num2);
                     newObject(Plus, numQueue, Num, num1, num2);
                     newObject(Divide, numQueue, Num, num1, num2);
-                    newObject(Multiplicate, numQueue, Num, num1, num2);
+                    newObject(Multiply, numQueue, Num, num1, num2);
                     newObject(Reminder, numQueue, Num, num1, num2);
                     newObject(Min, numQueue, Num, num1, num2);
                     newObject(Max, numQueue, Num, num1, num2);
