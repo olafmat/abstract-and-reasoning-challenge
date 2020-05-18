@@ -3425,6 +3425,21 @@ public:
     virtual ~MonoToImage() {};
 };
 
+template<int WORLDS, typename R> class BoundsMono: public Transform1<WORLDS, Rect, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        this->r[world] = this->s1->r[world].getRect();
+    }
+
+    static BoundsMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        BoundsMono<WORLDS, R> *obj = memory.allocate<BoundsMono<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+
+    virtual ~BoundsMono() {};
+};
+
 template<int WORLDS, typename R> class BoundsImage: public Transform1<WORLDS, Rect, Image<R> > {
 public:
     virtual void recalc(const int world) {
@@ -4116,6 +4131,46 @@ public:
     }
 
     virtual ~RectPosPos() {};
+};
+
+template<int WORLDS, typename R> class EnlargeRectByOne: public Transform1<WORLDS, Rect, Rect> {
+public:
+    virtual void recalc(const int world) {
+        const Rect r1 = this->s1->r[world];
+        Rect &res = this->r[world];
+        res.x1 = r1.x1 - 1;
+        res.y1 = r1.y1 - 1;
+        res.x2 = r1.x2 + 1;
+        res.y2 = r1.y2 + 1;
+    }
+
+    static EnlargeRectByOne<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        EnlargeRectByOne<WORLDS, R> *obj = memory.allocate<EnlargeRectByOne<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~EnlargeRectByOne() {};
+};
+
+template<int WORLDS, typename R> class ShrinkRectByOne: public Transform1<WORLDS, Rect, Rect> {
+public:
+    virtual void recalc(const int world) {
+        const Rect r1 = this->s1->r[world];
+        Rect &res = this->r[world];
+        res.x1 = r1.x1 + 1;
+        res.y1 = r1.y1 + 1;
+        res.x2 = max((int)res.x1, r1.x2 - 1);
+        res.y2 = max((int)res.y1, r1.y2 - 1);
+    }
+
+    static ShrinkRectByOne<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ShrinkRectByOne<WORLDS, R> *obj = memory.allocate<ShrinkRectByOne<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~ShrinkRectByOne() {};
 };
 
 template<int WORLDS, typename R> class PopularColor: public Transform1<WORLDS, Col, Image<R> > {
@@ -4936,6 +4991,20 @@ public:
         return obj;
     }
 };
+
+template<int WORLDS, typename R> class CountWhite: public Transform1<WORLDS, Num, Mono<R> >  {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = countWhite<R>(this->s1->r[world].bitmap, this->s1->r[world].height);
+    }
+
+    static CountWhite<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CountWhite<WORLDS, R> *obj = memory.allocate<CountWhite<WORLDS, R> >();
+        obj->setData(data.mono1);
+        return obj;
+    }
+};
+
 
 
 class PartialGoal: public Hasheable {
@@ -5879,6 +5948,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(FindSkew3x3)
     TEST(CompleteSquare2x2)
     TEST(BoundsWhite)
+    TEST(CountWhite)
     TEST(TrimBlack)
     TEST(ConstImage)
     TEST(StripesH)
@@ -5886,6 +5956,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(MonoToImageOriginalColor)
     TEST(MonoToImage)
     TEST(BoundsImage)
+    TEST(BoundsMono)
     TEST(OriginalColor)
     TEST(RectWidth)
     TEST(RectHeight)
@@ -5928,6 +5999,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(FloodFillWhite)
     TEST(StampMono)
     TEST(FractalMono)
+    TEST(EnlargeRectByOne)
+    TEST(ShrinkRectByOne)
     TEST(RectPosPos)
     TEST(PosXY)
     TEST(CutRectMono)
@@ -6753,7 +6826,7 @@ public:
             newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
             newObject(MonoListSize, numQueue, Num, shapes);
             newObject(PickLargestMono, monoQueue, Mono<R>, shapes);
-            /*newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
+            newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
             newObject(PickLeftMono, monoQueue, Mono<R>, shapes);
             newObject(PickRightMono, monoQueue, Mono<R>, shapes);
             newObject(PickTopMono, monoQueue, Mono<R>, shapes);
@@ -6768,7 +6841,7 @@ public:
             newObject(PickRightMono, monoQueue, Mono<R>, shapes2);
             newObject(PickTopMono, monoQueue, Mono<R>, shapes2);
             newObject(PickBottomMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes2);*/
+            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes2);
         }
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
@@ -6849,6 +6922,8 @@ public:
                 //newObjectSol(MonoToImageOriginalColor, imageQueue, Image<R>, mono);
                 newObject(OriginalColor, colQueue, Col, mono);//T
                 newObject(BoundsWhite, rectQueue, Rect, mono);//T
+                newObject(BoundsMono, rectQueue, Rect, mono);
+                newObject(CountWhite, numQueue, Num, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -6919,7 +6994,9 @@ public:
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
-                /*newObject(CornerTL, posQueue, Pos, rect);//TD
+                newObject(EnlargeRectByOne, rectQueue, Rect, rect);
+                newObject(ShrinkRectByOne, rectQueue, Rect, rect);
+                newObject(CornerTL, posQueue, Pos, rect);//TD
                 newObject(CornerTR, posQueue, Pos, rect);
                 newObject(RectCenter, posQueue, Pos, rect);
                 newObject(CornerBL, posQueue, Pos, rect);
@@ -6929,7 +7006,7 @@ public:
                         newObject(DivideW, rectQueue, Rect, rect, nums[a], nums[b]);
                         newObject(DivideH, rectQueue, Rect, rect, nums[a], nums[b]);
                     }
-                }*/ //TU
+                } //TU
                 newObject(CropImage, imageQueue, Image<R>, input, rect);
             }
             /*forEach(Col, col, colQueue) {//TD
@@ -7583,8 +7660,8 @@ int main() {
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG

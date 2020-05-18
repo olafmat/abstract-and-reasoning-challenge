@@ -376,8 +376,8 @@ funkcje num, num, col => image
 utworzenie obrazka
 
 funkcje rect => rect
-poszerzenie prostokąta o 1
--ShrinkRectByOne zwężenie prostokąta o 1
+EnlargeRectByOne poszerzenie prostokąta o 1
+ShrinkRectByOne zwężenie prostokąta o 1
 zwężenie dłuższego boku prostokąta o 1
 
 funkcje rect => num
