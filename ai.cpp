@@ -161,7 +161,7 @@ class Hasheable {
 public:
     virtual long hash() const=0;
 
-    virtual bool operator == (const Hasheable *obj) const=0;
+    virtual bool accepts(const Hasheable *obj) const=0;
 
     virtual bool isGoal()=0;
 
@@ -202,7 +202,7 @@ public:
                 }
                 return item;
             }
-            if (*table[ptr] == item) {
+            if (table[ptr]->accepts(item)) {
                 if (table[ptr]->foundIdentical(item)) {
                     important = true;
                 } else if (!important) {
@@ -223,6 +223,10 @@ public:
 
     template<class T2> T2* addGoal(T2 *item) {
         long hash = item->hash();
+        return addGoalAt(item, hash);
+    }
+
+    template<class T2> T2* addGoalAt(T2 *item, long hash) {
         int ptr = (hash ^ (hash >> this->bits)) & mask;
         bool rolled = false;
         while (true) {
@@ -235,7 +239,7 @@ public:
                 }
                 return item;
             }
-            if (!table[ptr]->isGoal() && *item == table[ptr]) {
+            if (!table[ptr]->isGoal() && item->accepts(table[ptr])) {
                 //cout << typeid(*table[ptr]).name() << endl;
                 item->foundIdentical(table[ptr]);
             }
@@ -1114,6 +1118,17 @@ template <class T> struct List: public Value {
         return hash;
     }
 
+    bool contains(const T& obj) const {
+        const ListItem<T> * item = list;
+        while (item != NULL) {
+            if (obj == item->val) {
+                return true;
+            }
+            item = item->next;
+        }
+        return false;
+    }
+
     bool operator == (const List<T> &r) const {
         if (size != r.size) {
             return false;
@@ -1132,10 +1147,6 @@ template <class T> struct List: public Value {
 };
 
 struct RectList: public List<Rect> {
-    void add(Rect rect) {
-        Rect *nrect = newItem();
-        *nrect = rect;
-    }
 };
 
 template<typename R> struct MonoList: public List<Mono<R> > {
@@ -1253,7 +1264,7 @@ public:
         #endif
     };
 
-    virtual bool operator == (const Hasheable *obj) const {
+    virtual bool accepts(const Hasheable *obj) const {
         const TransformTempl<WORLDS, V>* obj2 = dynamic_cast<const TransformTempl<WORLDS, V>*>(obj);
         if (!obj2) {
             return false;
@@ -1672,6 +1683,83 @@ public:
     virtual ~ImageDifference() {};
 };
 
+template<int WORLDS, typename R> class FindImage: public Transform2<WORLDS, RectList, Image<R>, Image<R> > {
+public:
+    virtual bool isReasonable() const {
+        for (int world = 0; world < WORLDS; world++) {
+            const Image<R> &c1 = this->s1->r[world];
+            const Image<R> &c2 = this->s2->r[world];
+            if (c1.width < c2.width || c1.height < c2.height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(const int world) {
+        const Image<R> &c1 = this->s1->r[world];
+        const Image<R> &c2 = this->s2->r[world];
+        RectList &res = this->r[world];
+        const int c2Width = c2.width;
+        const int diffWidth = c1.width - c2Width;
+        const int c1Height = c1.height;
+        const int c2Height = c2.height;
+        const int diffHeight = c1Height - c2Height;
+        if (diffWidth < 0 || diffHeight < 0) {
+            return;
+        }
+
+        const R* bitmaps1[COLORS];
+        memset(bitmaps1, 0, sizeof(bitmaps1));
+        const R* bitmaps2[COLORS];
+        memset(bitmaps2, 0, sizeof(bitmaps2));
+        forColors2(&c1, &c2) {
+            if (!isBitmap1) {
+                if (memcmp(bitmap2, zeroMask<R>(), c2Height * sizeof(R))) {
+                    return;
+                }
+            }
+            bitmaps1[col] = bitmap1;
+            bitmaps2[col] = isBitmap2 ? bitmap2 : zeroMask<R>();
+        }
+
+        const R mask2 = bitmask<R>(c2Width);
+        for (int y = 0; y < diffHeight; y++) {
+            for (int x = 0; x < diffWidth; x++) {
+                bool ok = true;
+                for (int y2 = 0; ok && y2 < c2Height; y2++) {
+                    const int y1 = y + y2;
+                    for (int c = 1; c < COLORS; c++) {
+                        if (bitmaps1[c]) {
+                            const R row1 = bitmaps1[c][y1];
+                            const R row2 = bitmaps2[c][y2];
+                            if (((row1 >> x) & mask2) != row2) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (ok) {
+                    Rect * rect = res.newItem();
+                    rect->x1 = x;
+                    rect->y1 = y;
+                    rect->x2 = x + c2Width;
+                    rect->y2 = y + c2Height;
+                }
+            }
+        }
+    }
+
+    static FindImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FindImage<WORLDS, R> *obj = memory.allocate<FindImage<WORLDS, R> >();
+        obj->setData(data.img1, data.img2);
+        return obj;
+    }
+
+    virtual ~FindImage() {};
+};
+
 template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
 public:
     virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
@@ -1718,6 +1806,60 @@ public:
     }
 
     virtual ~CopyRectImage() {};
+};
+
+template<int WORLDS, typename R> class CropImage: public Transform2<WORLDS, Image<R>, Image<R>, Rect> {
+public:
+    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+        const Image<R> *c1 = this->s1->r;
+        const Rect *c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const Rect r1 = c1[world].getRect();
+            const Rect& r2 = c2[world];
+            if (r1.x2 - r1.x1 != r2.x2 - r2.x1 || r1.y2 - r1.y2 != r2.y2 - r2.y1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual bool isReasonable() const {
+        for (int world = 0; world < WORLDS; world++) {
+            const Rect c1 = this->s1->r[world].getRect();
+            const Rect c2 = this->s2->r[world];
+            const Rect c3 = intersection(c1, c2);
+            if (!c3.isEmpty() && !(c3 == c1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    virtual void recalc(const int world) {
+        const Image<R>& c1 = this->s1->r[world];
+        const Rect c2 = this->s2->r[world];
+        const Rect c3 = intersection(c1.getRect(), c2);
+        const int width = c3.x2 - c3.x1;
+        const int height = c3.y2 - c3.y1;
+        Image<R> &res = this->r[world];
+        res.prepare(width, height);
+        const R mask = bitmask<R>(width);
+        forColors(&c1) {
+            R* rbitmap = memory.allocate<R>(height);
+            for (int y = 0; y < height; y++) {
+                rbitmap[y] = ((bitmap[c3.y1 + y] >> c3.x1) & mask);
+            }
+        }
+        res.colors = c1.colors;
+    }
+
+    static CropImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CropImage<WORLDS, R> *obj = memory.allocate<CropImage<WORLDS, R> >();
+        obj->setData(data.img1, data.r1);
+        return obj;
+    }
+
+    virtual ~CropImage() {};
 };
 
 template<int WORLDS, typename R> class ColorChannel: public Transform2<WORLDS, Mono<R>, Image<R>, Col> {
@@ -4818,66 +4960,8 @@ public:
         return goal->hash();
     }
 
-    virtual bool operator == (const Hasheable *obj) const {
-        return *goal == (obj);
-    }
-};
-
-template<int WORLDS, typename R> class Combiner;
-
-template<int WORLDS, typename R> class ColorChannelGoal: public PartialGoalParam<WORLDS, R, Mono<R> > {
-    Combiner<WORLDS, R>* combiner;
-    TransformTempl<WORLDS, Col>* col;
-    col_t colIn, colOut;
-public:
-    void setData(Combiner<WORLDS, R>* combiner, col_t colIn, col_t colOut, TransformTempl<WORLDS, Col>* col) {
-        this->combiner = combiner;
-        this->colIn = colIn;
-        this->colOut = colOut;
-        this->col = col;
-        this->setGoal(this->createBackwardTrans(combiner->goal));
-        /*cout << "goal set " << colIn << " " << colOut << " " << this << " " << endl;
-        col->print(0);
-        this->goal->print(0);
-        cout << "combiner goal" <<endl;
-        combiner->goal->print(0);
-        cout << "end goal" << endl;*/
-    }
-
-    virtual bool foundIdentical(Hasheable *obj) {
-        /*cout << "identical " << id << endl;
-        cout << "goal hash " << this->goal->hash() << endl;
-        this->goal->print(0);
-        cout << "candidate hash " << obj->hash() << endl;
-        ((Transform*)obj)->print(0);
-        cout << "equality " << (*this->goal == ((Transform*)obj)) << endl;*/
-        //cout << "FOUND IDENTICAL2 " << id << endl;
-
-        //cout << typeid(*obj).name() << " " << combiner << endl;
-        combiner->setChannel(colOut, dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(obj));
-        return true;
-    }
-
-    TransformTempl<WORLDS, Mono<R> >* createBackwardTrans(TransformTempl<WORLDS, Image<R> >* dest) {
-        ColorChannel<WORLDS, R>* channel = memory.allocate<ColorChannel<WORLDS, R> >();
-        channel->setData(dest, col);
-        channel->recalcAll();
-
-        if (colOut >= COLORS || colIn == colOut) {
-            return channel;
-        }
-
-        Col * ncol = memory.allocate<Col>(WORLDS);
-        for (int world = 0; world < WORLDS; world++) {
-            ncol[world].v = colIn;
-        }
-        Source<WORLDS, Col>* s = memory.allocate<Source<WORLDS, Col> >();
-        s->setAllData(ncol);
-
-        ReplaceColorMono<WORLDS, R>* repl = memory.allocate<ReplaceColorMono<WORLDS, R> >();
-        repl->setData(channel, s);
-        repl->recalcAll();
-        return repl;
+    virtual bool accepts(const Hasheable *obj) const {
+        return goal->accepts(obj);
     }
 };
 
@@ -4917,48 +5001,6 @@ public:
         return trans;
     }
 };
-
-
-template<int WORLDS, typename R> class NegativeGoal:
-    public TransformGoal<WORLDS, R, Negative<WORLDS, R>, Negative<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class HorizontalFlipGoal:
-    public TransformGoal<WORLDS, R, HorizontalFlip<WORLDS, R>, HorizontalFlip<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class VerticalFlipGoal:
-    public TransformGoal<WORLDS, R, VerticalFlip<WORLDS, R>, VerticalFlip<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class RotateLeftGoal:
-    public TransformGoal<WORLDS, R, RotateLeft<WORLDS, R>, RotateRight<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class RotateRightGoal:
-    public TransformGoal<WORLDS, R, RotateRight<WORLDS, R>, RotateLeft<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class Rotate180Goal:
-    public TransformGoal<WORLDS, R, Rotate180<WORLDS, R>, Rotate180<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class CycleDownGoal:
-    public TransformGoal<WORLDS, R, CycleDown<WORLDS, R>, CycleUp<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class CycleUpGoal:
-    public TransformGoal<WORLDS, R, CycleUp<WORLDS, R>, CycleDown<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class CycleLeftGoal:
-    public TransformGoal<WORLDS, R, CycleLeft<WORLDS, R>, CycleRight<WORLDS, R> > {
-};
-
-template<int WORLDS, typename R> class CycleRightGoal:
-    public TransformGoal<WORLDS, R, CycleRight<WORLDS, R>, CycleLeft<WORLDS, R> > {
-};
-
 
 template<int WORLDS, typename R> class Combiner: public PartialGoalParam<WORLDS, R, Image<R> > {
 protected:
@@ -5019,6 +5061,105 @@ public:
     }
 
     virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans)=0;
+};
+
+
+
+template<int WORLDS, typename R> class NegativeGoal:
+    public TransformGoal<WORLDS, R, Negative<WORLDS, R>, Negative<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class HorizontalFlipGoal:
+    public TransformGoal<WORLDS, R, HorizontalFlip<WORLDS, R>, HorizontalFlip<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class VerticalFlipGoal:
+    public TransformGoal<WORLDS, R, VerticalFlip<WORLDS, R>, VerticalFlip<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class RotateLeftGoal:
+    public TransformGoal<WORLDS, R, RotateLeft<WORLDS, R>, RotateRight<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class RotateRightGoal:
+    public TransformGoal<WORLDS, R, RotateRight<WORLDS, R>, RotateLeft<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class Rotate180Goal:
+    public TransformGoal<WORLDS, R, Rotate180<WORLDS, R>, Rotate180<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleDownGoal:
+    public TransformGoal<WORLDS, R, CycleDown<WORLDS, R>, CycleUp<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleUpGoal:
+    public TransformGoal<WORLDS, R, CycleUp<WORLDS, R>, CycleDown<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleLeftGoal:
+    public TransformGoal<WORLDS, R, CycleLeft<WORLDS, R>, CycleRight<WORLDS, R> > {
+};
+
+template<int WORLDS, typename R> class CycleRightGoal:
+    public TransformGoal<WORLDS, R, CycleRight<WORLDS, R>, CycleLeft<WORLDS, R> > {
+};
+
+
+template<int WORLDS, typename R> class ColorChannelGoal: public PartialGoalParam<WORLDS, R, Mono<R> > {
+    Combiner<WORLDS, R>* combiner;
+    TransformTempl<WORLDS, Col>* col;
+    col_t colIn, colOut;
+public:
+    void setData(Combiner<WORLDS, R>* combiner, col_t colIn, col_t colOut, TransformTempl<WORLDS, Col>* col) {
+        this->combiner = combiner;
+        this->colIn = colIn;
+        this->colOut = colOut;
+        this->col = col;
+        this->setGoal(this->createBackwardTrans(combiner->goal));
+        /*cout << "goal set " << colIn << " " << colOut << " " << this << " " << endl;
+        col->print(0);
+        this->goal->print(0);
+        cout << "combiner goal" <<endl;
+        combiner->goal->print(0);
+        cout << "end goal" << endl;*/
+    }
+
+    virtual bool foundIdentical(Hasheable *obj) {
+        /*cout << "identical " << id << endl;
+        cout << "goal hash " << this->goal->hash() << endl;
+        this->goal->print(0);
+        cout << "candidate hash " << obj->hash() << endl;
+        ((Transform*)obj)->print(0);
+        cout << "equality " << (*this->goal == ((Transform*)obj)) << endl;*/
+        //cout << "FOUND IDENTICAL2 " << id << endl;
+
+        //cout << typeid(*obj).name() << " " << combiner << endl;
+        combiner->setChannel(colOut, dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(obj));
+        return true;
+    }
+
+    TransformTempl<WORLDS, Mono<R> >* createBackwardTrans(TransformTempl<WORLDS, Image<R> >* dest) {
+        ColorChannel<WORLDS, R>* channel = memory.allocate<ColorChannel<WORLDS, R> >();
+        channel->setData(dest, col);
+        channel->recalcAll();
+
+        if (colOut >= COLORS || colIn == colOut) {
+            return channel;
+        }
+
+        Col * ncol = memory.allocate<Col>(WORLDS);
+        for (int world = 0; world < WORLDS; world++) {
+            ncol[world].v = colIn;
+        }
+        Source<WORLDS, Col>* s = memory.allocate<Source<WORLDS, Col> >();
+        s->setAllData(ncol);
+
+        ReplaceColorMono<WORLDS, R>* repl = memory.allocate<ReplaceColorMono<WORLDS, R> >();
+        repl->setData(channel, s);
+        repl->recalcAll();
+        return repl;
+    }
 };
 
 template<int WORLDS, typename R> class ColorChannelCombiner: public Combiner<WORLDS, R> {
@@ -5089,7 +5230,7 @@ public:
             combo->print(world);
             this->goal->print(world);
         }*/
-        if (*this->goal == combo) {
+        if (this->goal->accepts(combo)) {
             cout << "found2" <<endl;
             throw combo;
         } else {
@@ -5156,7 +5297,7 @@ public:
                 combo->recalcAll();
             }
         }
-        if (*combo == output) {
+        if (combo->accepts(output)) {
             cout << "COMBO" << endl;
             /*for (int world = 0; world < WORLDS; world++) {
                 combo->print(world);
@@ -5189,6 +5330,103 @@ public:
             output->print(0);
             cout<< "<end>" << endl;
         }
+    }
+};
+
+template<int WORLDS, typename R> class CropCombiner: public PartialGoal {
+    TransformTempl<WORLDS, Image<R> >* input;
+    TransformTempl<WORLDS, Image<R> >* output;
+    TransformTempl<WORLDS, RectList >* rects;
+
+public:
+    CropCombiner<WORLDS, R>() {
+    }
+
+    virtual long hash() const {
+        throw "ERROR CropCombiner.hash called";
+    }
+
+    bool setDataAndAddGoals(
+        TransformTempl<WORLDS, Image<R> >* input,
+        TransformTempl<WORLDS, Image<R> >* output,
+        TransformTempl<WORLDS, RectList >* rects,
+        HashSet &set
+    ) {
+        this->input = input;
+        this->output = output;
+        this->rects = rects;
+
+        ListItem<Rect>* pos[WORLDS];
+        int world;
+        for (world = 0; world < WORLDS; world++) {
+            pos[world] = rects->r[world].list;
+        }
+        int max = 0;
+        MemState state = memory.save();
+        Source<WORLDS, Rect> *rect = memory.allocate<Source<WORLDS, Rect> >();
+        do {
+            for (world = 0; world < WORLDS; world++) {
+                rect->setData(world, &pos[world]->val);
+            }
+
+            set.addGoalAt(this, rect->hash());
+
+            for (world = 0; world < WORLDS; world++) {
+                pos[world] = pos[world]->next;
+                if (pos[world] != NULL) {
+                    break;
+                }
+                pos[world] = rects->r[world].list;
+            }
+            max++;
+        } while(world < WORLDS && max < 1000);
+        memory.restore(state);
+
+        return true;
+    }
+
+    virtual bool accepts(const Hasheable *obj) const {
+        const TransformTempl<WORLDS, Rect>* rect = dynamic_cast<const TransformTempl<WORLDS, Rect>*>(obj);
+        if (rect == NULL) {
+            return false;
+        }
+        for (int world = 0; world < WORLDS; world++) {
+            if (!rects->r[world].contains(rect->r[world])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual bool foundIdentical(Hasheable *obj) {
+        TransformTempl<WORLDS, Rect>* rect = dynamic_cast<TransformTempl<WORLDS, Rect>*>(obj);
+        if (rect == NULL) {
+            return true;
+        }
+        CropImage<WORLDS, R>* combo = memory.allocate<CropImage<WORLDS, R> >();
+        combo->setData(input, rect);
+        combo->recalcAll();
+        if (combo->accepts(output)) {
+            cout << "COMBO" << endl;
+            /*for (int world = 0; world < WORLDS; world++) {
+                combo->print(world);
+                this->goal->print(world);
+            }*/
+            cout << "found4" <<endl;
+            throw combo;
+        } else {
+            cout << "ERROR: unsuccessful combo 2" << endl;
+            cout << combo->hash() << " " << output->hash() << endl;
+            for (int world = 0; world < WORLDS; world++) {
+                cout << "world " << world << endl;
+                input->print(world);
+                rect->print(world);
+                combo->print(world);
+                output->print(world);
+            }
+            cout<< "<end>" << endl;
+        }
+        return true;
     }
 };
 
@@ -5598,6 +5836,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(OverlayMono)
     TEST(OverlayOriginalColor)
     TEST(CopyRectImage)
+    TEST(CropImage)
     TEST(ColorChannel)
     TEST(ReplaceColor)
     TEST(ReplaceColorMono)
@@ -5708,6 +5947,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PickBottomMono)
     TEST(MonoListSize)
     TEST(ImageDifference)
+    TEST(FindImage)
     TEST(IfElseNum)
     TEST(IfElseCol)
     TEST(IfElseMono)
@@ -6450,6 +6690,25 @@ public:
             newObject(NotBackground, monoQueue, Mono<R>, empty);
         } //TODO same diff, same div
 
+        FindImage<WORLDS, R> *find = memory.allocate<FindImage<WORLDS, R> >();
+        find->setData(input, output);
+        if (find->isReasonable()) {
+            find->recalcAll();
+
+            bool found = true;
+            for (int world = 0; world < WORLDS; world++) {
+                if (!find->r[world].size) {
+                    found = false;
+                    break;
+                }
+            }
+            if (found) {
+                cout << "attempt CropCombiner" << endl;
+                CropCombiner<WORLDS, R> *combiner3 = memory.allocate<CropCombiner<WORLDS, R> >();
+                combiner3->setDataAndAddGoals(input, output, find, *set);
+            }
+        }
+
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
             if (colors & 1) {
@@ -6668,6 +6927,7 @@ public:
                         newObject(DivideH, rectQueue, Rect, rect, nums[a], nums[b]);
                     }
                 }*/ //TU
+                newObject(CropImage, imageQueue, Image<R>, input, rect);
             }
             /*forEach(Col, col, colQueue) {//TD
                 if (rect_new || col_new) {
@@ -7314,12 +7574,13 @@ int main() {
         //testTask("training", "9f236235");
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
+        //testTask("training", "3af2c5a8"); //unsuccessful combo
         //testOperations();
         //testHash();
         //testSolving();
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
