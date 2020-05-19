@@ -22,7 +22,7 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define SKIP_IDLE_PASS
-#define DEBUG
+//#define DEBUG
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -6392,7 +6392,7 @@ void saveDeb(const char* str) {
             Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
-            if (!obj->isReasonable() || /*!obj->couldBeSolution(output) || */addObject<V>(queue, obj) != obj) { \
+            if (!obj->isReasonable() || !obj->couldBeSolution(output) || addObject<V>(queue, obj) != obj) { \
                 memory.restore(save); \
             }\
             saveStat2(Type); /*saveDeb(#Type " ok");*/ \
@@ -6896,17 +6896,17 @@ public:
                     }
                 }*/
             }
-            forEach(Mono<R>, mono, monoQueue) {
-                bool img12_new = img1_new || mono_new;
+            //forEach(Mono<R>, mono, monoQueue) {
+                //bool img12_new = img1_new || mono_new;
                 /*if (img12_new) {
                     newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
                 }*/
-                forEach(Col, col, colQueue) {
+                /*too many forEach(Col, col, colQueue) {
                     if (img12_new || col_new) {
                         newObjectSol(OverlayMono, imageQueue, Image<R>, img1, mono, col);
                     }
-                }
-            }
+                }*/
+            //}
             forEach(Col, col, colQueue) {
                 if (img1_new || col_new) {
                     newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
@@ -7158,9 +7158,9 @@ public:
     virtual bool confirmSolution() const {
         if (testOutput) {
             bool ok = true;
-            cout << "cs " << testSize << " " << foundSolution << " " << testOutput << endl;
+            //cout << "cs " << testSize << " " << foundSolution << " " << testOutput << endl;
             for (int world = 0; world < testSize; world++) {
-                cout << world << " " << testOutput[world] << endl;
+                //cout << world << " " << testOutput[world] << endl;
                 if (!(foundSolution[world] == *testOutput[world])) {
                     ok = false;
                     break;
@@ -7662,12 +7662,12 @@ int main() {
         //testOperations();
         //testHash();
         //testSolving();
-        testTask("evaluation", "22a4bbc2"); // no generation
+        //testTask("evaluation", "22a4bbc2"); // no generation
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
