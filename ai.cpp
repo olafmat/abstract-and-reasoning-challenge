@@ -6481,8 +6481,10 @@ public:
 class Task {
 public:
     bool wasSolved;
+    std::string bestOutputString;
 
-    Task(): wasSolved(false) {
+    Task():
+        wasSolved(false) {
     }
 
     virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
@@ -6697,6 +6699,7 @@ public:
         } else {
             testOutput = NULL;
         }
+        this->bestOutputString = getOutputString();
     }
 
     template<class T>TransformTempl<WORLDS, T>* addObject(Queue<TransformTempl<WORLDS, T> >* queue, TransformTempl<WORLDS, T> *obj) {
@@ -7359,6 +7362,18 @@ public:
 
             return false;
         } catch(TransformTempl<WORLDS, Image<R> >*recipe) {
+            foundSolution = memory.allocate<Image<R> >(testSize);
+            for (int world = 0; world < testSize; world++) {
+                //cout << "test input " << world << endl;
+                input->setData(0, testInput[world]);
+                //input->print(0);
+                recipe->recalcWithAncestors(0);
+                //recipe->printRecipe();
+                foundSolution[world] = recipe->r[0];
+            }
+
+            this->bestOutputString = getOutputString();
+
             for (int world = WORLDS; world < inputSize; world++) {
                 input->setData(0, inputImages[world]);
                 recipe->recalcWithAncestors(0);
@@ -7370,14 +7385,7 @@ public:
             }
 
             cout << "FOUND SOLUTION" << endl;
-            foundSolution = memory.allocate<Image<R> >(testSize);
             for (int world = 0; world < testSize; world++) {
-                //cout << "test input " << world << endl;
-                input->setData(0, testInput[world]);
-                //input->print(0);
-                recipe->recalcWithAncestors(0);
-                //recipe->printRecipe();
-                foundSolution[world] = recipe->r[0];
                 cout << "world " << world << endl;
                 foundSolution[world].print();
             }
@@ -7451,20 +7459,24 @@ public:
             res += ",|";
             if (foundSolution) {
                 const Image<R>& img = foundSolution[i];
-                const R* bitmaps[COLORS];
-                img.decomposeColors(bitmaps);
-                for (int y = 0; y < img.height; y++) {
-                    for (int x = 0; x < img.width; x++) {
-                        const R mask = ((R)1) << x;
-                        for (int c = 0; c < COLORS; c++) {
-                            const R* bitmap = bitmaps[c];
-                            if (bitmap && (bitmap[y] & mask) != (R)0) {
-                                res += (char)('0' + c);
-                                break;
+                if (img.height > 0) {
+                    const R* bitmaps[COLORS];
+                    img.decomposeColors(bitmaps);
+                    for (int y = 0; y < img.height; y++) {
+                        for (int x = 0; x < img.width; x++) {
+                            const R mask = ((R)1) << x;
+                            for (int c = 0; c < COLORS; c++) {
+                                const R* bitmap = bitmaps[c];
+                                if (bitmap && (bitmap[y] & mask) != (R)0) {
+                                    res += (char)('0' + c);
+                                    break;
+                                }
                             }
                         }
+                        res += "|";
                     }
-                    res += "|";
+                } else {
+                    res += "0|";
                 }
             } else {
                 res += "0|";
@@ -7641,12 +7653,14 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
             try {
                 task->solve(maxTime);
             } catch(NeedFullPicture ex) {
-                cout << "Other outputs doesn't match, trying again for all inputs" << endl;
+                cout << "Some outputs doesn't match, trying again for all inputs" << endl;
+                const std::string bestOutputString = task->bestOutputString;
                 delete task;
                 memory.print();
                 memory.clear();
 
                 task = readTask(id, jsonStr, 7, true);
+                task->bestOutputString = bestOutputString;
                 task->solve(maxTime * 3L);
             }
         } catch(char const *ex) {
@@ -7704,7 +7718,7 @@ std::string solveDir(std::string path, int64_t maxTime) {
             }
         }
 
-        output += task->getOutputString();
+        output += task->bestOutputString;
         delete task;
         memory.print();
         memory.clear();
@@ -7733,7 +7747,7 @@ void testTask(std::string branch, std::string id) {
 
     try {
         Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC, false);
-        cout << task->getOutputString();
+        cout << task->bestOutputString;
         if (task->wasSolved && task->confirmSolution()) {
             cout << "confirmed" << endl;
         }
@@ -7818,7 +7832,7 @@ void testSolving() {
     std::string json = "{\"test\": [{\"input\": [[1, 1], [1, 0]]}], \"train\": [{\"input\": [[0, 1, 0, 1, 1], [2, 2, 0, 1, 2]], \"output\": [[0, 0, 0, 0, 0], [0, 1, 0, 1, 1]]}]}";
     Task *task = readTask("test", json, 7, false);
     task->solve();
-    cout << task->getOutputString();
+    cout << task->bestOutputString;
     delete task;
 }
 
@@ -7898,7 +7912,7 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/training", 60);
         solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
