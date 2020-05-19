@@ -196,10 +196,10 @@ funkcje num, num => pos
 PosXY utworzenie
 
 funkcje image, rect => image
--CutRectImage wycięcie fragmentu
+CropImage wycięcie fragmentu
 
 funkcje bw, rect => bw
--CutRectMono wycięcie fragmentu
+CropMono wycięcie fragmentu
 
 funkcje pos, pos => rect
 RectPosPos konwersja na prostokąt

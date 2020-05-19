@@ -4351,6 +4351,58 @@ public:
     virtual ~SecondPopularColor() {};
 };
 
+template<int WORLDS, typename R> class ThirdPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+public:
+    uint16_t constColors;
+
+    ThirdPopularColor(): constColors(1) {
+    }
+
+    virtual void recalc(const int world) {
+        const Image<R> *img = &this->s1->r[world];
+        int maxCount = 0, maxCount2 = 0, maxCount3 = 0;
+        col_t col = 0, col2 = 0, col3 = 0;
+        forColors(img) {
+            if ((constColors >> currentColor) & 1) {
+                continue;
+            }
+            int count = 0;
+            for (int y = 0; y < imgHeight; y++) {
+                R row = bitmap[y];
+                while(row != (R)0) {
+                    count++;
+                    row &= row - 1;
+                }
+            }
+            if (count > maxCount) {
+                maxCount3 = maxCount2;
+                col3 = col2;
+                maxCount2 = maxCount;
+                col2 = col;
+                maxCount = count;
+                col = currentColor;
+            } else if (count > maxCount2) {
+                maxCount3 = maxCount2;
+                col3 = col2;
+                maxCount2 = count;
+                col2 = currentColor;
+            } else if (count > maxCount3) {
+                maxCount3 = count;
+                col3 = currentColor;
+            }
+        }
+        this->r[world].v = col3;
+    }
+
+    static ThirdPopularColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ThirdPopularColor<WORLDS, R> *obj = memory.allocate<ThirdPopularColor<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~ThirdPopularColor() {};
+};
+
 template<int WORLDS, typename R> class JoinHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual void recalc(const int world) {
@@ -4823,17 +4875,17 @@ public:
     virtual ~FractalMono() {};
 };
 
-template<int WORLDS, typename R> class CutRectMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
+template<int WORLDS, typename R> class CropMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
 public:
     virtual bool isReasonable() const {
-        if (dynamic_cast<CutRectMono<WORLDS, R>*>(this->s1)) {
+        if (dynamic_cast<CropMono<WORLDS, R>*>(this->s1)) {
             return false;
         }
 
         const Mono<R>* c1 = this->s1->r;
         const Rect* c2 = this->s2->r;
         for (int world = 0; world < WORLDS; world++) {
-            const Rect rect = intersection(c1[world].getRect(), c2[world]);
+            const Rect rect = intersection(c1[world].getRect2(), c2[world]);
             if (rect.isEmpty()) {
                 return false;
             }
@@ -4860,13 +4912,13 @@ public:
         }
     }
 
-    static CutRectMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CutRectMono<WORLDS, R> *obj = memory.allocate<CutRectMono<WORLDS, R> >();
+    static CropMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        CropMono<WORLDS, R> *obj = memory.allocate<CropMono<WORLDS, R> >();
         obj->setData(data.mono1, data.r1);
         return obj;
     }
 
-    virtual ~CutRectMono() {};
+    virtual ~CropMono() {};
 };
 
 /*template<int WORLDS, typename R> class FindRectsMono: public Transform1<WORLDS, RectList, Mono<R> > {
@@ -5167,9 +5219,10 @@ public:
 
 template<int WORLDS, typename R> class Combiner: public PartialGoalParam<WORLDS, R, Image<R> > {
 protected:
-    TransformTempl<WORLDS, Mono<R> >* layers[COLORS + 2];
+    TransformTempl<WORLDS, Mono<R> >* layers[COLORS + 3];
     TransformTempl<WORLDS, Col>* mostPopularCol;
     TransformTempl<WORLDS, Col>* secondPopularCol;
+    TransformTempl<WORLDS, Col>* thirdPopularCol;
 
     TransformTempl<WORLDS, Col>* getColor(int color) const {
         if (color == COLORS) {
@@ -5177,6 +5230,9 @@ protected:
         }
         if (color == COLORS + 1) {
             return secondPopularCol;
+        }
+        if (color == COLORS + 2) {
+            return thirdPopularCol;
         }
         Col* cl = memory.allocate<Col>();
         cl->v = color;
@@ -5200,6 +5256,9 @@ protected:
             if (layers[COLORS + 1]) {
                 colors &=~ (((uint16_t)1) << secondPopularCol->r[world].v);
             }
+            if (layers[COLORS + 2]) {
+                colors &=~ (((uint16_t)1) << thirdPopularCol->r[world].v);
+            }
             if (colors != (uint16_t)0) {
                 return false;
             }
@@ -5209,8 +5268,9 @@ protected:
 
     Combiner<WORLDS, R>():
         mostPopularCol(NULL),
-        secondPopularCol(NULL) {
-        memset(layers, 0, sizeof(layers[0]) * (COLORS + 2));
+        secondPopularCol(NULL),
+        thirdPopularCol(NULL) {
+        memset(layers, 0, sizeof(layers[0]) * (COLORS + 3));
     }
 
 public:
@@ -5335,13 +5395,15 @@ public:
 
     void setColors(
         TransformTempl<WORLDS, Col>* mostPopularCol,
-        TransformTempl<WORLDS, Col>* secondPopularCol)
+        TransformTempl<WORLDS, Col>* secondPopularCol,
+        TransformTempl<WORLDS, Col>* thirdPopularCol)
     {
         this->bounds = memory.allocate<BoundsImage<WORLDS, R> >();
         bounds->setData(this->goal);
         bounds->recalcAll();
         this->mostPopularCol = mostPopularCol;
         this->secondPopularCol = secondPopularCol;
+        this->thirdPopularCol = thirdPopularCol;
     }
 
     virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
@@ -5362,7 +5424,7 @@ public:
         ci->setData(bounds, getColor(0));
         ci->recalcAll();*/
         TransformTempl<WORLDS, Image<R> >* combo = NULL;
-        for (int col = 1; col < COLORS + 2; col++) {
+        for (int col = 1; col < COLORS + 3; col++) {
             if (this->layers[col]) {
                 TransformTempl<WORLDS, Col>* color = this->getColor(col);
                 if (combo) {
@@ -5416,11 +5478,13 @@ public:
     bool setData(
         TransformTempl<WORLDS, Col>* mostPopularCol,
         TransformTempl<WORLDS, Col>* secondPopularCol,
+        TransformTempl<WORLDS, Col>* thirdPopularCol,
         TransformTempl<WORLDS, Image<R> >* input,
         TransformTempl<WORLDS, Image<R> >* output
     ) {
         this->mostPopularCol = mostPopularCol;
         this->secondPopularCol = secondPopularCol;
+        this->thirdPopularCol = thirdPopularCol;
         this->input = input;
         this->output = output;
 
@@ -5451,7 +5515,7 @@ public:
         //trans->print(1);
 
         TransformTempl<WORLDS, Image<R> >* combo = input;
-        for (int col = 1; col < COLORS + 2; col++) {
+        for (int col = 1; col < COLORS + 3; col++) {
             if (this->layers[col]) {
                 TransformTempl<WORLDS, Col>* color = this->getColor(col);
                 OverlayMono<WORLDS, R>* over = memory.allocate<OverlayMono<WORLDS, R> >();
@@ -5479,7 +5543,7 @@ public:
             cout<< "<end>" << endl;
             cout << "input" << endl;
             input->print(0);
-            for (int col = 1; col < COLORS + 2; col++) {
+            for (int col = 1; col < COLORS + 3; col++) {
                 if (this->layers[col]) {
                     cout << "layer " << col << endl;
                     this->layers[col]->print(0);
@@ -6087,6 +6151,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(DivideH)
     TEST(MostPopularColor)
     TEST(SecondPopularColor)
+    TEST(ThirdPopularColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
     TEST(LineHorizontal)
@@ -6100,7 +6165,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(ShrinkRectByOne)
     TEST(RectPosPos)
     TEST(PosXY)
-    TEST(CutRectMono)
+    TEST(CropMono)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
     TEST_FIG(Diamond3x3)
@@ -6791,7 +6856,13 @@ public:
         secondPopularCol->recalcAll();
         addObject<Col>(colQueue, secondPopularCol);
 
-        combiner->setColors(mostPopularCol, secondPopularCol);
+        ThirdPopularColor<WORLDS, R> *thirdPopularCol = memory.allocate<ThirdPopularColor<WORLDS, R> >();
+        thirdPopularCol->constColors = common;
+        thirdPopularCol->setData(input);
+        thirdPopularCol->recalcAll();
+        addObject<Col>(colQueue, thirdPopularCol);
+
+        combiner->setColors(mostPopularCol, secondPopularCol, thirdPopularCol);
         if (mostPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
             newObject2(mostPopularChannel, ColorChannel, monoQueue, Mono<R>, input, mostPopularCol);
@@ -6826,6 +6897,23 @@ public:
                 }
             }
         }
+        if (thirdPopularCol) {
+            newObject(ConstImage, imageQueue, Image<R>, bounds, thirdPopularCol);
+            newObject2(thirdPopularChannel, ColorChannel, monoQueue, Mono<R>, input, thirdPopularCol);
+            newObject(TrimBlack, monoQueue, Mono<R>, thirdPopularChannel);
+            newObject(BoundsWhite, rectQueue, Rect, thirdPopularChannel);
+
+            if (isColorEverywhereDefined(thirdPopularCol)) {
+                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                goal->setData(combiner, COLORS + 2, COLORS + 2, thirdPopularCol);
+                addMonoGoal(goal);
+                for (col_t col = -1; col < COLORS; col++) {
+                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal->setData(combiner, col, COLORS + 2, thirdPopularCol);
+                    addMonoGoal(goal);
+                }
+            }
+        }
 
         int outputWidth = output->r[0].width;
         int outputHeight = output->r[0].height;
@@ -6852,7 +6940,7 @@ public:
 
             MemState state = memory.save();
             combiner2 = memory.allocate<OverlayCombiner<WORLDS, R> >();
-            if (combiner2->setData(mostPopularCol, secondPopularCol, input, output)) {
+            if (combiner2->setData(mostPopularCol, secondPopularCol, thirdPopularCol, input, output)) {
                 set->addGoal(combiner2);
 
                 if (isColorEverywhereDefined(mostPopularCol)) {
@@ -6872,6 +6960,16 @@ public:
                     for (col_t col = -1; col < COLORS; col++) {
                         ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                         goal->setData(combiner2, col, COLORS + 1, secondPopularCol);
+                        addMonoGoal(goal);
+                    }
+                }
+                if (isColorEverywhereDefined(thirdPopularCol)) {
+                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    goal->setData(combiner2, COLORS + 2, COLORS + 2, thirdPopularCol);
+                    addMonoGoal(goal);
+                    for (col_t col = -1; col < COLORS; col++) {
+                        ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                        goal->setData(combiner2, col, COLORS + 2, thirdPopularCol);
                         addMonoGoal(goal);
                     }
                 }
@@ -7008,6 +7106,7 @@ public:
                 newObject(BoundsImage, rectQueue, Rect, img1);
                 newObject(MostPopularColor, colQueue, Col, img1);
                 newObject(SecondPopularColor, colQueue, Col, img1);
+                newObject(ThirdPopularColor, colQueue, Col, img1);
             }
 
             //forEach(Image<R>, img2, imageQueue) {
@@ -7107,7 +7206,7 @@ public:
             }
             forEach(Rect, rect, rectQueue) {
                 if (mono_new || rect_new) {
-                    newObject(CutRectMono, monoQueue, Mono<R>, mono, rect);
+                    newObject(CropMono, monoQueue, Mono<R>, mono, rect);
                 }
             }
         }
@@ -7799,8 +7898,8 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef RECIPE_STATS
