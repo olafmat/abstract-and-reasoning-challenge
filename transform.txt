@@ -381,8 +381,8 @@ ShrinkRectByOne zwężenie prostokąta o 1
 zwężenie dłuższego boku prostokąta o 1
 
 funkcje rect => num
--RectX1
--RectY1
+RectX1
+RectY1
 RectWidth
 RectHeight
 
@@ -394,6 +394,7 @@ funkcje => color
 ++MinColor - najmniejszy użyty bez backgroundu
 ++MaxColor
 MostPopularColor
+SecondPopularColor
 
 funkcje bw, image, image => image
 zastąpienie każdego białego piksla jednym obrazem a czarnego drugim

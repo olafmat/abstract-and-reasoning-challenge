@@ -3503,6 +3503,96 @@ public:
     virtual ~RectHeight() {};
 };
 
+template<int WORLDS, typename R> class RectX1: public Transform1<WORLDS, Num, Rect> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].x1;
+    }
+
+    static RectX1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectX1<WORLDS, R> *obj = memory.allocate<RectX1<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectX1() {};
+};
+
+template<int WORLDS, typename R> class RectY1: public Transform1<WORLDS, Num, Rect> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].y1;
+    }
+
+    static RectY1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectY1<WORLDS, R> *obj = memory.allocate<RectY1<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectY1() {};
+};
+
+template<int WORLDS, typename R> class RectX2: public Transform1<WORLDS, Num, Rect> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].x2;
+    }
+
+    static RectX2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectX2<WORLDS, R> *obj = memory.allocate<RectX2<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectX2() {};
+};
+
+template<int WORLDS, typename R> class RectY2: public Transform1<WORLDS, Num, Rect> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].y2;
+    }
+
+    static RectY2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectY2<WORLDS, R> *obj = memory.allocate<RectY2<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectY2() {};
+};
+
+template<int WORLDS, typename R> class RectX2M1: public Transform1<WORLDS, Num, Rect> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].x2 - 1;
+    }
+
+    static RectX2M1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectX2M1<WORLDS, R> *obj = memory.allocate<RectX2M1<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectX2M1() {};
+};
+
+template<int WORLDS, typename R> class RectY2M1: public Transform1<WORLDS, Num, Rect> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].y2 - 1;
+    }
+
+    static RectY2M1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        RectY2M1<WORLDS, R> *obj = memory.allocate<RectY2M1<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~RectY2M1() {};
+};
+
 template<int WORLDS, typename R> class CornerTL: public Transform1<WORLDS, Pos, Rect> {
 public:
     virtual void recalc(const int world) {
@@ -4176,26 +4266,19 @@ public:
     virtual ~ShrinkRectByOne() {};
 };
 
-template<int WORLDS, typename R> class PopularColor: public Transform1<WORLDS, Col, Image<R> > {
+template<int WORLDS, typename R> class MostPopularColor: public Transform1<WORLDS, Col, Image<R> > {
 public:
-    bool isEverywhereDefined() const {
-        for (int world = 0; world < WORLDS; world++) {
-            if (this->r[world].v <= 0) {
-                return false;
-            }
-        }
-        return true;
-    }
-};
+    uint16_t constColors;
 
-template<int WORLDS, typename R> class MostPopularColor: public PopularColor<WORLDS, R> {
-public:
+    MostPopularColor(): constColors(1) {
+    }
+
     virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
         int maxCount = 0;
         col_t col = 0;
         forColors(img) {
-            if (!currentColor) {
+            if ((constColors >> currentColor) & 1) {
                 continue;
             }
             int count = 0;
@@ -4223,14 +4306,19 @@ public:
     virtual ~MostPopularColor() {};
 };
 
-template<int WORLDS, typename R> class SecondPopularColor: public PopularColor<WORLDS, R> {
+template<int WORLDS, typename R> class SecondPopularColor: public Transform1<WORLDS, Col, Image<R> > {
 public:
+    uint16_t constColors;
+
+    SecondPopularColor(): constColors(1) {
+    }
+
     virtual void recalc(const int world) {
         const Image<R> *img = &this->s1->r[world];
         int maxCount = 0, maxCount2 = 0;
         col_t col = 0, col2 = 0;
         forColors(img) {
-            if (!currentColor) {
+            if ((constColors >> currentColor) & 1) {
                 continue;
             }
             int count = 0;
@@ -5963,6 +6051,12 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(OriginalColor)
     TEST(RectWidth)
     TEST(RectHeight)
+    TEST(RectX1)
+    TEST(RectY1)
+    TEST(RectX2)
+    TEST(RectY2)
+    TEST(RectX2M1)
+    TEST(RectY2M1)
     TEST(CornerTL)
     TEST(CornerTR)
     TEST(CornerBL)
@@ -6613,6 +6707,18 @@ public:
         addMonoTransformer(CycleRightGoal);
     }
 
+    bool isColorEverywhereDefined(TransformTempl<WORLDS, Col>* obj) {
+        if (!obj) {
+            return false;
+        }
+        for (int world = 0; world < WORLDS; world++) {
+            if (obj->r[world].v <= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     void addConstants() {
         //memory.print();
         ColorChannelCombiner<WORLDS, R> *combiner = memory.allocate<ColorChannelCombiner<WORLDS, R> >();
@@ -6658,15 +6764,33 @@ public:
         //newObject3(pos1_H, PosXY, posQueue, Pos, nums[1], height);
         //newObject3(pos1_H1, PosXY, posQueue, Pos, nums[1], height1);
         newObject3(pos0_H1, PosXY, posQueue, Pos, nums[0], height1);
-        //newObjec3(pos0_1, PosXY, posQueue, Pos, nums[0], nums[1]);
+        //newObject3(pos0_1, PosXY, posQueue, Pos, nums[0], nums[1]);
 
         newObject(RectPosPos, rectQueue, Rect, pos0_0, posW1_0);
         newObject(RectPosPos, rectQueue, Rect, posW1_0, posW1_H1);
         newObject(RectPosPos, rectQueue, Rect, pos0_H1, posW1_H1);
         newObject(RectPosPos, rectQueue, Rect, pos0_0, pos0_H1);
 
-        newObject2(mostPopularCol, MostPopularColor, colQueue, Col, input);
-        newObject2(secondPopularCol, SecondPopularColor, colQueue, Col, input);
+        uint16_t common = -1;
+        for (int world = 0; world < inputSize; world++) {
+            common &= inputImages[world]->colors;
+        }
+        for (int world = 0; world < testSize; world++) {
+            common &= testInput[world]->colors;
+        }
+
+        MostPopularColor<WORLDS, R> *mostPopularCol = memory.allocate<MostPopularColor<WORLDS, R> >();
+        mostPopularCol->constColors = common;
+        mostPopularCol->setData(input);
+        mostPopularCol->recalcAll();
+        addObject<Col>(colQueue, mostPopularCol);
+
+        SecondPopularColor<WORLDS, R> *secondPopularCol = memory.allocate<SecondPopularColor<WORLDS, R> >();
+        secondPopularCol->constColors = common;
+        secondPopularCol->setData(input);
+        secondPopularCol->recalcAll();
+        addObject<Col>(colQueue, secondPopularCol);
+
         combiner->setColors(mostPopularCol, secondPopularCol);
         if (mostPopularCol) {
             newObject(ConstImage, imageQueue, Image<R>, bounds, mostPopularCol);
@@ -6674,7 +6798,7 @@ public:
             newObject(TrimBlack, monoQueue, Mono<R>, mostPopularChannel);
             newObject(BoundsWhite, rectQueue, Rect, mostPopularChannel);
 
-            if (((PopularColor<WORLDS, R>*)mostPopularCol)->isEverywhereDefined()) {
+            if (isColorEverywhereDefined(mostPopularCol)) {
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                 goal->setData(combiner, COLORS, COLORS, mostPopularCol);
                 addMonoGoal(goal);
@@ -6691,7 +6815,7 @@ public:
             newObject(TrimBlack, monoQueue, Mono<R>, secondPopularChannel);
             newObject(BoundsWhite, rectQueue, Rect, secondPopularChannel);
 
-            if (((PopularColor<WORLDS, R>*)secondPopularCol)->isEverywhereDefined()) {
+            if (isColorEverywhereDefined(secondPopularCol)) {
                 ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                 goal->setData(combiner, COLORS + 1, COLORS + 1, secondPopularCol);
                 addMonoGoal(goal);
@@ -6731,7 +6855,7 @@ public:
             if (combiner2->setData(mostPopularCol, secondPopularCol, input, output)) {
                 set->addGoal(combiner2);
 
-                if (((PopularColor<WORLDS, R>*)mostPopularCol)->isEverywhereDefined()) {
+                if (isColorEverywhereDefined(mostPopularCol)) {
                     ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal->setData(combiner2, COLORS, COLORS, mostPopularCol);
                     addMonoGoal(goal);
@@ -6741,7 +6865,7 @@ public:
                         addMonoGoal(goal);
                     }
                 }
-                if (secondPopularCol && ((PopularColor<WORLDS, R>*)secondPopularCol)->isEverywhereDefined()) {
+                if (isColorEverywhereDefined(secondPopularCol)) {
                     ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
                     goal->setData(combiner2, COLORS + 1, COLORS + 1, secondPopularCol);
                     addMonoGoal(goal);
@@ -6998,6 +7122,12 @@ public:
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
+                newObject(RectX1, numQueue, Num, rect);
+                newObject(RectY1, numQueue, Num, rect);
+                newObject(RectX2, numQueue, Num, rect);
+                newObject(RectY2, numQueue, Num, rect);
+                newObject(RectX2M1, numQueue, Num, rect);
+                newObject(RectY2M1, numQueue, Num, rect);
                 newObject(EnlargeRectByOne, rectQueue, Rect, rect);
                 newObject(ShrinkRectByOne, rectQueue, Rect, rect);
                 newObject(CornerTL, posQueue, Pos, rect);//TD
