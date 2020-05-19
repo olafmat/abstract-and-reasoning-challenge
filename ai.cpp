@@ -1159,7 +1159,7 @@ template<typename R> struct MonoList: public List<Mono<R> > {
 
 
 
-#ifdef RECIPE_STATS
+#if defined(RECIPE_STATS) || defined(DEBUG)
     struct Counter {
         int all;
         int added;
@@ -1167,7 +1167,9 @@ template<typename R> struct MonoList: public List<Mono<R> > {
         Counter(): all(0), added(0) {
         }
     };
+#endif
 
+#ifdef RECIPE_STATS
     std::map<std::string, Counter> recipeStats;
 #endif
 
@@ -4476,7 +4478,7 @@ template<int WORLDS, typename R> class JoinHorizontal2: public Transform2<WORLDS
 public:
     virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
         const int width = max(c1.width, c2.width);
         const int height = min(c1.height, c2.height);
         const R* c1Bitmap = c1.bitmap;
@@ -4499,7 +4501,7 @@ public:
                         switch(state) {
                             case '0':
                                 if (pix1 != pix2) {
-                                    state = pix1 ? '1' : '2';
+                                    state = (pix1 ? '1' : '2');
                                 }
                                 break;
                             case '1':
@@ -4508,7 +4510,7 @@ public:
                                 } else if (pix2) {
                                     row |= line;
                                     line = 0;
-                                    state = '0';
+                                    state = '2';
                                 } else {
                                     line |= mask;
                                 }
@@ -4519,7 +4521,7 @@ public:
                                 } else if (pix1) {
                                     row |= line;
                                     line = 0;
-                                    state = '0';
+                                    state = '1';
                                 } else {
                                     line |= mask;
                                 }
@@ -4527,10 +4529,8 @@ public:
                         }
                         mask <<= 1;
                     }
-                    res[y] = row;
-                } else {
-                    res[y] = 0;
                 }
+                res[y] = row;
             }
         }
     }
@@ -4548,7 +4548,7 @@ template<int WORLDS, typename R> class JoinVertical2: public Transform2<WORLDS, 
 public:
     virtual void recalc(const int world) {
         const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
         const int width = max(c1.width, c2.width);
         const int height = max(c1.height, c2.height);
         const R* c1Bitmap = c1.bitmap;
@@ -4569,19 +4569,23 @@ public:
                 const R change0To1 = state0 & pix1 & ~pix2;
                 const R change0To2 = state0 & pix2 & ~pix1;
                 const R removeLine1 = state1 & pix1;
-                const R change1To0AndDrawLine = state1 & ~pix1 & pix2;
+                const R change1To2AndDrawLine = state1 & ~pix1 & pix2;
                 const R extendLine1 = state1 & ~pix1 & ~pix2;
                 const R removeLine2 = state2 & pix2;
-                const R change2To0AndDrawLine = state2 & ~pix2 & pix1;
+                const R change2To1AndDrawLine = state2 & ~pix2 & pix1;
                 const R extendLine2 = state2 & ~pix2 & ~pix1;
 
                 res[y] = extendLine1 | extendLine2;
                 remove[y] = removeLine1 | removeLine2;
 
-                state1 = (state1 | change0To1) &~ change1To0AndDrawLine;
-                state2 = (state2 | change0To2) &~ change2To0AndDrawLine;
+                state1 = (state1 | change0To1 | change2To1AndDrawLine) &~ change1To2AndDrawLine;
+                state2 = (state2 | change0To2 | change1To2AndDrawLine) &~ change2To1AndDrawLine;
             }
             R removing = bmask;
+            //cout << "temp" << endl;
+            //printBitmap<R>(res, width, height);
+            //cout << "remove" << endl;
+            //printBitmap<R>(remove, width, height);
             for (int y = height - 1; y >= 0; y--) {
                 removing = removing & res[y] | remove[height];
                 res[y] &=~ removing;
@@ -6505,6 +6509,56 @@ void test3() {
     r->print(0);
 }
 
+void test4() {
+    std::string dataA[] = {
+        "1011000000000",
+        "0011100000000",
+        "0000000000000",
+        "0000000100000",
+        "0000000000000",
+        "1000000000001",
+        "0010000000000",
+        "0000000000000",
+        "1000000000000",
+        "0000000000001"
+    };
+    Source<1, Image<uint64_t> > *ai = memory.allocate<Source<1, Image<uint64_t> > >();
+    ai->setData(0, text2image<uint64_t> (13, 10, dataA));
+    NotBackground<1, uint64_t> * a = memory.allocate<NotBackground<1, uint64_t> >();
+    a->setData(ai);
+    a->recalc(0);
+    a->print(0);
+
+    std::string dataB[] = {
+        "100000100000",
+        "000000010000",
+        "000000100000",
+        "000000000010",
+        "000000000000",
+        "100010000001",
+        "100000000000",
+        "000000000000",
+        "001000110000",
+    };
+    Source<1, Image<uint64_t> > *bi = memory.allocate<Source<1, Image<uint64_t> > >();
+    bi->setData(0, text2image<uint64_t> (12, 9, dataB));
+    NotBackground<1, uint64_t> * b = memory.allocate<NotBackground<1, uint64_t> >();
+    b->setData(bi);
+    b->recalc(0);
+    b->print(0);
+
+    JoinHorizontal2<1, uint64_t> * r = memory.allocate<JoinHorizontal2<1, uint64_t> >();
+    r->setData(a, b);
+    r->Transform::recalcWithAncestors(0);
+    r->print(0);
+
+    JoinVertical2<1, uint64_t> * r2 = memory.allocate<JoinVertical2<1, uint64_t> >();
+    r2->setData(a, b);
+    r2->Transform::recalcWithAncestors(0);
+    r2->print(0);
+
+}
+
 struct JsonNode {
     virtual void print(std::string indent = "") const=0;
 
@@ -7990,6 +8044,7 @@ int main() {
         //testTask("training", "1cf80156"); //works
         //test2();
         //test3();
+        //test4();
         //testTask("training", "00d62c1b"); //flood - works for 7
         //testTask("training", "1f85a75f");
         //testTask("evaluation", "c1990cce");
