@@ -113,7 +113,7 @@ funkcje bw, bw => bw
 FloodFillWhite * wypełnienie od każdej pozycji
 ++FractalMono zastąpienie białych piksli całym drugim obrazem
 ++StampMono * stemplowanie drugim obrazem
-linie pomiędzy pikslami jednego a drugiego
+JoinHorizontal2 JoinVertical2 linie pomiędzy pikslami jednego a drugiego
 
 funkcje bw, image => image
 - ReplacePixels zastąpienie białych piksli całym drugim obrazem

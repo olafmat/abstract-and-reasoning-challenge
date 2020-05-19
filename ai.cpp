@@ -4472,6 +4472,132 @@ public:
     virtual ~JoinVertical() {};
 };
 
+template<int WORLDS, typename R> class JoinHorizontal2: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s1->r[world];
+        const int width = max(c1.width, c2.width);
+        const int height = min(c1.height, c2.height);
+        const R* c1Bitmap = c1.bitmap;
+        const R* c2Bitmap = c2.bitmap;
+        if (!c1Bitmap || !c2Bitmap) {
+            this->r[world].prepareEmpty(width, height, c1.color > 0 ? c1.color : c2.color);
+        } else {
+            R *res = this->r[world].prepare(width, height, c1.color > 0 ? c1.color : c2.color);
+            for (int y = 0; y < height; y++) {
+                const R row1 = c1Bitmap[y];
+                const R row2 = c2Bitmap[y];
+                R row = 0;
+                if (row1 != (R)0 && row2 != (R)0) {
+                    R line = 0;
+                    char state = '0';
+                    R mask = 1;
+                    for (int x = 0; x < width; x++) {
+                        bool pix1 = (row1 & mask) != R(0);
+                        bool pix2 = (row2 & mask) != R(0);
+                        switch(state) {
+                            case '0':
+                                if (pix1 != pix2) {
+                                    state = pix1 ? '1' : '2';
+                                }
+                                break;
+                            case '1':
+                                if (pix1) {
+                                    line = 0;
+                                } else if (pix2) {
+                                    row |= line;
+                                    line = 0;
+                                    state = '0';
+                                } else {
+                                    line |= mask;
+                                }
+                                break;
+                            case '2':
+                                if (pix2) {
+                                    line = 0;
+                                } else if (pix1) {
+                                    row |= line;
+                                    line = 0;
+                                    state = '0';
+                                } else {
+                                    line |= mask;
+                                }
+                                break;
+                        }
+                        mask <<= 1;
+                    }
+                    res[y] = row;
+                } else {
+                    res[y] = 0;
+                }
+            }
+        }
+    }
+
+    static JoinHorizontal2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        JoinHorizontal2<WORLDS, R> *obj = memory.allocate<JoinHorizontal2<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~JoinHorizontal2() {};
+};
+
+template<int WORLDS, typename R> class JoinVertical2: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Mono<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s1->r[world];
+        const int width = max(c1.width, c2.width);
+        const int height = max(c1.height, c2.height);
+        const R* c1Bitmap = c1.bitmap;
+        const R* c2Bitmap = c2.bitmap;
+        if (!c1Bitmap || !c2Bitmap) {
+            this->r[world].prepareEmpty(width, height, c1.color > 0 ? c1.color : c2.color);
+        } else {
+            R *res = this->r[world].prepare(width, height, c1.color > 0 ? c1.color : c2.color);
+            R state1 = 0;
+            R state2 = 0;
+            R remove[height];
+            memset(remove, 0, sizeof(remove[0]) * height);
+            const R bmask = bitmask<R>(width);
+            for (int y = 0; y < height; y++) {
+                const R pix1 = c1Bitmap[y];
+                const R pix2 = c2Bitmap[y];
+                const R state0 = bmask &~ (state1 | state2);
+                const R change0To1 = state0 & pix1 & ~pix2;
+                const R change0To2 = state0 & pix2 & ~pix1;
+                const R removeLine1 = state1 & pix1;
+                const R change1To0AndDrawLine = state1 & ~pix1 & pix2;
+                const R extendLine1 = state1 & ~pix1 & ~pix2;
+                const R removeLine2 = state2 & pix2;
+                const R change2To0AndDrawLine = state2 & ~pix2 & pix1;
+                const R extendLine2 = state2 & ~pix2 & ~pix1;
+
+                res[y] = extendLine1 | extendLine2;
+                remove[y] = removeLine1 | removeLine2;
+
+                state1 = (state1 | change0To1) &~ change1To0AndDrawLine;
+                state2 = (state2 | change0To2) &~ change2To0AndDrawLine;
+            }
+            R removing = bmask;
+            for (int y = height - 1; y >= 0; y--) {
+                removing = removing & res[y] | remove[height];
+                res[y] &=~ removing;
+            }
+        }
+    }
+
+    static JoinVertical2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        JoinVertical2<WORLDS, R> *obj = memory.allocate<JoinVertical2<WORLDS, R> >();
+        obj->setData(data.mono1, data.mono2);
+        return obj;
+    }
+
+    virtual ~JoinVertical2() {};
+};
+
 template<int WORLDS, typename R> class LineHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
 public:
     virtual void recalc(const int world) {
@@ -4750,7 +4876,7 @@ public:
         if (!c1Width || !c1Height || !c1Bitmap || !c2Bitmap) {
             this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1Width, c1Height, (c1.color == 0 ? c2.color : c1.color));
+            R *res = this->r[world].prepare(c1Width, c1Height, (c1.color <= 0 ? c2.color : c1.color));
             memset(res, 0, c1Height * sizeof(R));
             const int c2Width2 = c2Width >> 1;
             const int c2Height2 = c2Height >> 1;
@@ -4846,7 +4972,7 @@ public:
             !c1Bitmap || !c2Bitmap) {
             this->r[world].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, (c1.color == 0 ? c2.color : c1.color));
+            R *res = this->r[world].prepare(width, height, (c1.color <= 0 ? c2.color : c1.color));
             memset(res, 0, height * sizeof(R));
             int y = 0;
             for (int y1 = 0; y1 < c1Height; y1++) {
@@ -6154,6 +6280,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(ThirdPopularColor)
     TEST(JoinHorizontal)
     TEST(JoinVertical)
+    TEST(JoinHorizontal2)
+    TEST(JoinVertical2)
     TEST(LineHorizontal)
     TEST(LineVertical)
     TEST(FloodFillPos)
@@ -7200,6 +7328,8 @@ public:
                     newObject(FloodFillWhite, monoQueue, Mono<R>, mono, mono2);
                     newObject(StampMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(FractalMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(JoinHorizontal2, monoQueue, Mono<R>, mono, mono2);
+                    newObject(JoinVertical2, monoQueue, Mono<R>, mono, mono2);
                 }
             }
             forEach(Pos, pos, posQueue) {
@@ -7912,7 +8042,7 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        //solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/training", 60);
         solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
