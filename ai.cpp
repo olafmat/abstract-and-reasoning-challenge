@@ -22,7 +22,7 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define SKIP_IDLE_PASS
-//#define DEBUG
+#define DEBUG
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -6351,8 +6351,9 @@ public:
           checkTime())
 
 #define forAll(V, var, queue) \
+    const TransformTempl<WORLDS, V>* var##_last = queue->last; \
     for (TransformTempl<WORLDS, V>* var = queue->first; \
-        var; \
+        var && var != var##_last->next; \
         (var = var->next))
 
 #ifdef DEBUG
@@ -7157,7 +7158,9 @@ public:
     virtual bool confirmSolution() const {
         if (testOutput) {
             bool ok = true;
+            cout << "cs " << testSize << " " << foundSolution << " " << testOutput << endl;
             for (int world = 0; world < testSize; world++) {
+                cout << world << " " << testOutput[world] << endl;
                 if (!(foundSolution[world] == *testOutput[world])) {
                     ok = false;
                     break;
@@ -7499,7 +7502,7 @@ void testTask(std::string branch, std::string id) {
     try {
         Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC, false);
         cout << task->getOutputString();
-        if (task->confirmSolution()) {
+        if (task->wasSolved && task->confirmSolution()) {
             cout << "confirmed" << endl;
         }
         delete task;
@@ -7659,9 +7662,12 @@ int main() {
         //testOperations();
         //testHash();
         //testSolving();
+        testTask("evaluation", "22a4bbc2"); // no generation
+        //testTask("evaluation", "25094a63"); // no generation
+        //testTask("evaluation", "2546ccf6"); // no generation
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
