@@ -6911,11 +6911,11 @@ public:
                 if (img1_new || col_new) {
                     newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
                 }
-                forEach(Col, col2, colQueue) {
+                /*forEach(Col, col2, colQueue) {
                     if (img1_new || col_new || col2_new) {
                         newObjectSol(ReplaceColor, imageQueue, Image<R>, img1, col, col2);
                     }
-                }
+                }*/
             }
         }
         forEach(Mono<R>, mono, monoQueue) {
@@ -7666,8 +7666,8 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 600);
 
         #ifdef DEBUG
