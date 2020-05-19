@@ -6886,7 +6886,7 @@ public:
                 newObject(SecondPopularColor, colQueue, Col, img1);
             }
 
-            forEach(Image<R>, img2, imageQueue) {
+            //forEach(Image<R>, img2, imageQueue) {
                 //bool img12_new = img1_new || img2_new;
                 /*if (img12_new) {
                     newObjectSol(OverlayImage, imageQueue, Image<R>, img1, img2);
@@ -6898,7 +6898,7 @@ public:
                         newObjectSol(CopyRectImage, imageQueue, Image<R>, img1, img2, rect);
                     }
                 }*/
-            }
+            //}
             //forEach(Mono<R>, mono, monoQueue) {
                 //bool img12_new = img1_new || mono_new;
                 /*if (img12_new) {
@@ -6924,10 +6924,10 @@ public:
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
                 //newObjectSol(MonoToImageOriginalColor, imageQueue, Image<R>, mono);
-                //stat newObject(OriginalColor, colQueue, Col, mono);//T
+                newObject(OriginalColor, colQueue, Col, mono);//T
                 newObject(BoundsWhite, rectQueue, Rect, mono);//T
-                //stat newObject(BoundsMono, rectQueue, Rect, mono);
-                //stat newObject(CountWhite, numQueue, Num, mono);
+                newObject(BoundsMono, rectQueue, Rect, mono);
+                newObject(CountWhite, numQueue, Num, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -6946,23 +6946,23 @@ public:
                 newObject(MoveLeft, monoQueue, Mono<R>, mono);
                 newObject(MoveRight, monoQueue, Mono<R>, mono);
                 newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
-                //stat newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
+                newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
                 newObject(LineDown, monoQueue, Mono<R>, mono);
-                //stat newObject(LineRightDown, monoQueue, Mono<R>, mono);
+                newObject(LineRightDown, monoQueue, Mono<R>, mono);
                 newObject(IsolatedHV, monoQueue, Mono<R>, mono);
                 newObject(Isolated, monoQueue, Mono<R>, mono);
                 newObject(BaloonsUp, monoQueue, Mono<R>, mono);
                 newObject(FindSquare3x3, monoQueue, Mono<R>, mono);
-                //stat newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
-                //stat newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
-                //stat newObject(FindCross3x3, monoQueue, Mono<R>, mono);
-                //stat newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
+                newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
+                newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
+                newObject(FindCross3x3, monoQueue, Mono<R>, mono);
+                newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
                 newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
-                //stat newObject(JoinVertical, monoQueue, Mono<R>, mono);
+                newObject(JoinVertical, monoQueue, Mono<R>, mono);
                 newObject(LineHorizontal, monoQueue, Mono<R>, mono);
-                //stat newObject(LineVertical, monoQueue, Mono<R>, mono);
+                newObject(LineVertical, monoQueue, Mono<R>, mono);
                 newObject(FloodFillBorder, monoQueue, Mono<R>, mono);
             }
             forEach(Mono<R>, mono2, monoQueue) {
@@ -6987,24 +6987,24 @@ public:
                 }
             }
         }
-        /*stat forEach(Pos, pos, posQueue) {
+        forEach(Pos, pos, posQueue) {
             forEach(Pos, pos2, posQueue) {
                 if (pos_new || pos2_new) {
                     newObject(RectPosPos, rectQueue, Rect, pos, pos2);
                 }
             }
-        }*/
+        }
         forEach(Rect, rect, rectQueue) {
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
-                //stat newObject(EnlargeRectByOne, rectQueue, Rect, rect);
-                //stat newObject(ShrinkRectByOne, rectQueue, Rect, rect);
-                //stat newObject(CornerTL, posQueue, Pos, rect);//TD
-                //stat newObject(CornerTR, posQueue, Pos, rect);
-                //stat newObject(RectCenter, posQueue, Pos, rect);
+                newObject(EnlargeRectByOne, rectQueue, Rect, rect);
+                newObject(ShrinkRectByOne, rectQueue, Rect, rect);
+                newObject(CornerTL, posQueue, Pos, rect);//TD
+                newObject(CornerTR, posQueue, Pos, rect);
+                newObject(RectCenter, posQueue, Pos, rect);
                 newObject(CornerBL, posQueue, Pos, rect);
-                //stat newObject(CornerBR, posQueue, Pos, rect);
+                newObject(CornerBR, posQueue, Pos, rect);
                 for (num_t a = 2; a <= 10; a++) {
                     for (num_t b = 0; b < a; b++) {
                         newObject(DivideW, rectQueue, Rect, rect, nums[a], nums[b]);
@@ -7024,31 +7024,31 @@ public:
                 if (num1_new || num2_new) {
                     newObject(PosXY, posQueue, Pos, num1, num2);
                     newObject(Minus, numQueue, Num, num1, num2);
-                    //stat newObject(Plus, numQueue, Num, num1, num2);
+                    newObject(Plus, numQueue, Num, num1, num2);
                     newObject(Divide, numQueue, Num, num1, num2);
-                    //stat newObject(Multiply, numQueue, Num, num1, num2);
-                    //stat newObject(Reminder, numQueue, Num, num1, num2);
-                    //stat newObject(Min, numQueue, Num, num1, num2);
-                    //stat newObject(Max, numQueue, Num, num1, num2);
-                    //stat newObject(Divisible, boolQueue, Bool, num1, num2);
-                    //stat newObject(Greater, boolQueue, Bool, num1, num2);
-                    //stat newObject(Smaller, boolQueue, Bool, num1, num2);
-                    //stat newObject(SmallerOrEquals, boolQueue, Bool, num1, num2);
-                    //stat newObject(GreaterOrEquals, boolQueue, Bool, num1, num2);
-                    //stat newObject(Equals, boolQueue, Bool, num1, num2);
-                    //stat newObject(NotEquals, boolQueue, Bool, num1, num2);
+                    newObject(Multiply, numQueue, Num, num1, num2);
+                    newObject(Reminder, numQueue, Num, num1, num2);
+                    newObject(Min, numQueue, Num, num1, num2);
+                    newObject(Max, numQueue, Num, num1, num2);
+                    newObject(Divisible, boolQueue, Bool, num1, num2);
+                    newObject(Greater, boolQueue, Bool, num1, num2);
+                    newObject(Smaller, boolQueue, Bool, num1, num2);
+                    newObject(SmallerOrEquals, boolQueue, Bool, num1, num2);
+                    newObject(GreaterOrEquals, boolQueue, Bool, num1, num2);
+                    newObject(Equals, boolQueue, Bool, num1, num2);
+                    newObject(NotEquals, boolQueue, Bool, num1, num2);
                 }
             }
         }
-        /*stat forEach(Col, col1, colQueue) {
+        forEach(Col, col1, colQueue) {
             forEach(Col, col2, colQueue) {
                 if (col1_new || col2_new) {
-                    stat newObject(EqualsCol, boolQueue, Bool, col1, col2);
+                    newObject(EqualsCol, boolQueue, Bool, col1, col2);
                     newObject(NotEqualsCol, boolQueue, Bool, col1, col2);
                 }
             }
-        }*/
-        /*stat forEach(Bool, bool1, boolQueue) {
+        }
+        forEach(Bool, bool1, boolQueue) {
             if (bool1_new) {
                 newObject(Not, boolQueue, Bool, bool1);
             }
@@ -7088,7 +7088,7 @@ public:
                     }
                 }
             }
-        }*/
+        }
         printQueues();
     }
 
