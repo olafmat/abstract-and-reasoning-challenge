@@ -3349,6 +3349,64 @@ public:
     virtual ~ConstImage() {};
 };
 
+template<int WORLDS, typename R> class BlackMono: public Transform1<WORLDS, Mono<R>, Rect> {
+public:
+    virtual bool isReasonable() const {
+        const Rect* c1 = this->s1->r;
+        for (int world = 0; world < WORLDS; world++) {
+            if (!c1[world].isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    virtual void recalc(const int world) {
+        const Rect c1 = this->s1->r[world];
+        this->r[world].prepareEmpty(c1.width(), c1.height(), -1);
+    }
+
+    static BlackMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        BlackMono<WORLDS, R> *obj = memory.allocate<BlackMono<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~BlackMono() {};
+};
+
+template<int WORLDS, typename R> class WhiteMono: public Transform1<WORLDS, Mono<R>, Rect> {
+public:
+    virtual bool isReasonable() const {
+        const Rect* c1 = this->s1->r;
+        for (int world = 0; world < WORLDS; world++) {
+            if (!c1[world].isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    virtual void recalc(const int world) {
+        const Rect c1 = this->s1->r[world];
+        const int width = c1.width();
+        const int height = c1.height();
+        R* res = this->r[world].prepare(width, height, -1);
+        const R mask = bitmask<R>(width);
+        for (int y = 0; y < height; y++) {
+            res[y] = mask;
+        }
+    }
+
+    static WhiteMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        WhiteMono<WORLDS, R> *obj = memory.allocate<WhiteMono<WORLDS, R> >();
+        obj->setData(data.r1);
+        return obj;
+    }
+
+    virtual ~WhiteMono() {};
+};
+
 template<int WORLDS, typename R> class StripesH: public Transform2<WORLDS, Mono<R>, Rect, Col> {
 public:
     virtual void recalc(const int world) {
@@ -6684,6 +6742,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(CountWhite)
     TEST(TrimBlack)
     TEST(ConstImage)
+    TEST(BlackMono)
+    TEST(WhiteMono)
     TEST(StripesH)
     TEST(StripesV)
     TEST(MonoToImageOriginalColor)
@@ -7465,6 +7525,8 @@ public:
         newObject3(height, RectHeight, numQueue, Num, bounds);
         newObject3(width1, Minus, numQueue, Num, width, nums[1]);
         newObject3(height1, Minus, numQueue, Num, height, nums[1]);
+        newObject(BlackMono, monoQueue, Mono<R>, bounds);
+        newObject(WhiteMono, monoQueue, Mono<R>, bounds);
 
         for (num_t n = 0; n <= 10; n++) {
             addObject<Num>(numQueue, nums[n]);
@@ -7898,6 +7960,9 @@ public:
                 newObject(RectCenter, posQueue, Pos, rect);
                 newObject(CornerBL, posQueue, Pos, rect);
                 newObject(CornerBR, posQueue, Pos, rect);
+                newObject(BlackMono, monoQueue, Mono<R>, rect);
+                newObject(WhiteMono, monoQueue, Mono<R>, rect);
+
                 for (num_t a = 2; a <= 10; a++) {
                     for (num_t b = 0; b < a; b++) {
                         newObject(DivideW, rectQueue, Rect, rect, nums[a], nums[b]);
