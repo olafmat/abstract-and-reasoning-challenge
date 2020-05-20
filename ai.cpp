@@ -818,6 +818,39 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 };
 
+template<typename R> struct MonoRect: public Value {
+    Mono<R> mono;
+    Rect rect;
+
+    inline operator Mono<R>&() {
+        return mono;
+    }
+
+    inline operator Rect&() {
+        return rect;
+    }
+
+    void print(bool oneLine = false) const {
+        cout << "Mono";
+        rect.print(oneLine);
+        if (!oneLine) {
+            mono.print();
+        }
+    }
+
+    bool verify() const {
+        return rect.verify() && mono.verify();
+    }
+
+    long hash() const {
+        return 2358838753240943L + mono.hash() * 14851 + rect.hash();
+    }
+
+    bool operator == (const MonoRect<R> &obj) const {
+        return (obj.mono == mono) && (obj.rect == rect);
+    }
+};
+
 static struct ColorTables {
     int count[1 << COLORS];
     col_t guess[1 << COLORS];
@@ -1153,7 +1186,7 @@ template <class T> struct List: public Value {
 struct RectList: public List<Rect> {
 };
 
-template<typename R> struct MonoList: public List<Mono<R> > {
+template<typename R> struct MonoList: public List<MonoRect<R> > {
 };
 
 
@@ -3220,11 +3253,11 @@ public:
     virtual ~BoundsWhite() {};
 };
 
-template<typename R> void trimBlack(Mono<R> &mono, const R* c1Bitmap, int c1Height, col_t color) {
+template<typename R> Rect trimBlack(Mono<R> &mono, const R* c1Bitmap, int c1Height, col_t color) {
     const Rect rect = getWhiteRect<R>(c1Bitmap, c1Height);
     if (rect.isEmpty()) {
         mono.prepareEmpty(0, 0, color);
-        return;
+        return rect;
     }
 
     const int width = rect.x2 - rect.x1;
@@ -3237,6 +3270,7 @@ template<typename R> void trimBlack(Mono<R> &mono, const R* c1Bitmap, int c1Heig
     } else {
         memcpy(res, c1Bitmap + rect.y1, height * sizeof(R));
     }
+    return rect;
 }
 
 template<int WORLDS, typename R> class TrimBlack: public Transform1<WORLDS, Mono<R>, Mono<R> > {
@@ -5172,8 +5206,8 @@ public:
                     R figure[height];
                     flood<R>(figure, used, width, height, x, y, corners);
 
-                    Mono<R> *mono = res.newItem();
-                    trimBlack(*mono, figure, height, color);
+                    MonoRect<R> *monoRect = res.newItem();
+                    monoRect->rect = trimBlack(monoRect->mono, figure, height, color);
 
                     orMask<R>(used, used, figure, height);
                 }
@@ -5216,9 +5250,8 @@ public:
         forColors(&img) {
             col_t cur = currentColor;
             if (cur > 0) {
-                Mono<R> * mono = res.newItem();
-                R* res = mono->prepare(width, height, cur);
-                memcpy(res, bitmap, sizeof(R) * height);
+                MonoRect<R> * monoRect = res.newItem();
+                monoRect->rect = trimBlack(monoRect->mono, bitmap, height, cur);
             }
         }
     }
@@ -5232,10 +5265,10 @@ public:
     virtual ~ColorsAsMonoList() {};
 };
 
-template<int WORLDS, class T, class L> class PickFromList: public Transform1<WORLDS, T, L> {
+template<int WORLDS, class T, class T2, class L> class PickFromList: public Transform1<WORLDS, T, L> {
     virtual void recalc(const int world) {
-        ListItem<T>* item = this->s1->r[world].list;
-        T *res = NULL;
+        ListItem<T2>* item = this->s1->r[world].list;
+        T2 *res = NULL;
         int score = 1 << (sizeof(int) * 8 - 1); // INT_MIN
         while (item != NULL) {
             int sc = calcScore(item->val);
@@ -5252,7 +5285,7 @@ template<int WORLDS, class T, class L> class PickFromList: public Transform1<WOR
         }
     }
 
-    virtual int calcScore(const T& item) const=0;
+    virtual int calcScore(const T2& item) const=0;
 };
 
 template<int WORLDS, typename R> class MonoListSize: public Transform1<WORLDS, Num, MonoList<R> > {
@@ -5270,11 +5303,10 @@ public:
     virtual ~MonoListSize() {};
 };
 
-template<int WORLDS, typename R> class PickLargestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickLargestMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        Rect rect = getWhiteRect<R>(item.bitmap, item.height);
-        return rect.area();
+    virtual int calcScore(const MonoRect<R>& item) const {
+        return item.rect.area();
     }
 
     static PickLargestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5284,11 +5316,10 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickSmallestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickSmallestMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        Rect rect = getWhiteRect<R>(item.bitmap, item.height);
-        return -rect.area();
+    virtual int calcScore(const MonoRect<R>& item) const {
+        return -item.rect.area();
     }
 
     static PickSmallestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5298,10 +5329,10 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickWhitestMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickWhitestMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        return countWhite<R>(item.bitmap, item.height);
+    virtual int calcScore(const MonoRect<R>& item) const {
+        return countWhite<R>(item.mono.bitmap, item.mono.height);
     }
 
     static PickWhitestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5311,11 +5342,11 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickLeftMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickLeftMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        Rect rect = getWhiteRect<R>(item.bitmap, item.height);
-        return ((255 - (int)rect.x1) << 8) - rect.y1;
+    virtual int calcScore(const MonoRect<R>& item) const {
+        int score = ((255 - (int)item.rect.x1) << 8) - item.rect.y1;
+        return score;
     }
 
     static PickLeftMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5325,11 +5356,10 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickRightMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickRightMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        Rect rect = getWhiteRect<R>(item.bitmap, item.height);
-        return (((int)rect.x2) << 8) + rect.y1;
+    virtual int calcScore(const MonoRect<R>& item) const {
+        return (((int)item.rect.x2) << 8) + item.rect.y1;
     }
 
     static PickRightMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5339,11 +5369,10 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickTopMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickTopMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        Rect rect = getWhiteRect<R>(item.bitmap, item.height);
-        return ((255 - (int)rect.y1) << 8) - rect.x1;
+    virtual int calcScore(const MonoRect<R>& item) const {
+        return ((255 - (int)item.rect.y1) << 8) - item.rect.x1;
     }
 
     static PickTopMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5353,11 +5382,10 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickBottomMono: public PickFromList<WORLDS, Mono<R>, MonoList<R> > {
+template<int WORLDS, typename R> class PickBottomMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
-    virtual int calcScore(const Mono<R>& item) const {
-        Rect rect = getWhiteRect<R>(item.bitmap, item.height);
-        return (((int)rect.y2) << 8) + rect.x1;
+    virtual int calcScore(const MonoRect<R>& item) const {
+        return (((int)item.rect.y2) << 8) + item.rect.x1;
     }
 
     static PickBottomMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5372,10 +5400,10 @@ public:
     virtual void recalc(const int world) {
         const MonoList<R> &monoList = this->s1->r[world];
         RectList& rectList = this->r[world];
-        ListItem<Mono<R> >* item = this->s1->r[world].list;
+        ListItem<MonoRect<R> >* item = this->s1->r[world].list;
         while (item != NULL) {
             Rect *rect = rectList.newItem();
-            *rect = getWhiteRect<R>(item->val.bitmap, item->val.height);;
+            *rect = item->val.rect;
             item = item->next;
         }
     }
@@ -5404,7 +5432,7 @@ public:
     virtual ~RectListSize() {};
 };
 
-template<int WORLDS, typename R> class PickLargestRect: public PickFromList<WORLDS, Rect, RectList > {
+template<int WORLDS, typename R> class PickLargestRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& item) const {
         return item.area();
@@ -5417,7 +5445,7 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickSmallestRect: public PickFromList<WORLDS, Rect, RectList > {
+template<int WORLDS, typename R> class PickSmallestRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& item) const {
         return -item.area();
@@ -5430,7 +5458,7 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickLeftRect: public PickFromList<WORLDS, Rect, RectList > {
+template<int WORLDS, typename R> class PickLeftRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return ((255 - (int)rect.x1) << 8) - rect.y1;
@@ -5443,7 +5471,7 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickRightRect: public PickFromList<WORLDS, Rect, RectList > {
+template<int WORLDS, typename R> class PickRightRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return (((int)rect.x2) << 8) + rect.y1;
@@ -5456,7 +5484,7 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickTopRect: public PickFromList<WORLDS, Rect, RectList > {
+template<int WORLDS, typename R> class PickTopRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return ((255 - (int)rect.y1) << 8) - rect.x1;
@@ -5469,7 +5497,7 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class PickBottomRect: public PickFromList<WORLDS, Rect, RectList > {
+template<int WORLDS, typename R> class PickBottomRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return (((int)rect.y2) << 8) + rect.x1;
@@ -6224,6 +6252,12 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         Image<R>* limg2 = randomImage<WORLDS, R>(width, height);
         d.img2 = memory.allocate<Source<WORLDS, Image<R> > >();
         d.img2->setAllData(limg2);
+        Rect* lr1 = randomRect<WORLDS>(width, height);
+        d.r1 = memory.allocate<Source<WORLDS, Rect> >();
+        d.r1->setAllData(lr1);
+        Rect* lr2 = randomRect<WORLDS>(width, height);
+        d.r2 = memory.allocate<Source<WORLDS, Rect> >();
+        d.r2->setAllData(lr2);
         Mono<R>* lmono1 = randomMono<WORLDS, R>(width, height);
         d.mono1 = memory.allocate<Source<WORLDS, Mono<R> > >();
         d.mono1->setAllData(lmono1);
@@ -6231,8 +6265,12 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
         d.mono2->setAllData(lmono2);
         MonoList<R>* lmonoList = memory.allocate<MonoList<R> >();
-        *lmonoList->newItem() = *lmono1;
-        *lmonoList->newItem() = *lmono2;
+        MonoRect<R> *mr1 = lmonoList->newItem();
+        mr1->mono = *lmono1;
+        mr1->rect = *lr1;
+        MonoRect<R> *mr2 = lmonoList->newItem();
+        mr2->mono = *lmono2;
+        mr2->rect = *lr2;
         d.monoList = memory.allocate<Source<WORLDS, MonoList<R> > >();
         d.monoList->setAllData(lmonoList);
 
@@ -6257,12 +6295,6 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         Pos *lpos2 = randomPos<WORLDS>(width, height);
         d.p2 = memory.allocate<Source<WORLDS, Pos> >();
         d.p2->setAllData(lpos2);
-        Rect* lr1 = randomRect<WORLDS>(width, height);
-        d.r1 = memory.allocate<Source<WORLDS, Rect> >();
-        d.r1->setAllData(lr1);
-        Rect* lr2 = randomRect<WORLDS>(width, height);
-        d.r2 = memory.allocate<Source<WORLDS, Rect> >();
-        d.r2->setAllData(lr2);
         Bool* lb1 = randomBool<WORLDS>();
         d.b1 = memory.allocate<Source<WORLDS, Bool> >();
         d.b1->setAllData(lb1);
@@ -8348,6 +8380,7 @@ int main() {
         //testTask("evaluation", "22a4bbc2"); // no generation
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
+        //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
 
         solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
