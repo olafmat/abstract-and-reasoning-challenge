@@ -117,7 +117,7 @@ JoinHorizontal2 JoinVertical2 linie pomiędzy pikslami jednego a drugiego
 
 funkcje bw, image => image
 - ReplacePixels zastąpienie białych piksli całym drugim obrazem
-zastąpienie kolorowych piksli obrazem bw w tym samym kolorze
+FractalImageMono zastąpienie kolorowych piksli obrazem bw w tym samym kolorze
 * stemplowanie drugim obrazem
 
 funkcje bw, pos => bw
@@ -189,8 +189,8 @@ rozszerzenie każdego piksla do podanych wymiarów
 -CompletePattern **uzupełnianie powtarzalnego wzorka  
 
 funkcje pos => num
-x
-y
+PosX x
+PosY y
 
 funkcje num, num => pos
 PosXY utworzenie
@@ -213,7 +213,7 @@ funkcje bw, bw => rect[]
 ** znalezienie obrazu w drugim
 
 funkcje bw => rect[]
--FindRectsMono ** znalezienie maksym. prostokątów odcinających się od otoczenia
+FindRectsMono ** znalezienie maksym. prostokątów odcinających się od otoczenia
 * znalezienie jednolitych kwadratów 2x2
 * znalezienie jednolitych kwadratów 3x3
 ++FindShapesMono FindShapesMono2 **znalezienie spójnych figur

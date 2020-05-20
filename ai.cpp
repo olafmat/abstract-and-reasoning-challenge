@@ -4237,6 +4237,36 @@ public:
     virtual ~PosXY() {};
 };
 
+template<int WORLDS, typename R> class PosX: public Transform1<WORLDS, Num, Pos> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].x;
+    }
+
+    static PosX<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PosX<WORLDS, R> *obj = memory.allocate<PosX<WORLDS, R> >();
+        obj->setData(data.p1);
+        return obj;
+    }
+
+    virtual ~PosX() {};
+};
+
+template<int WORLDS, typename R> class PosY: public Transform1<WORLDS, Num, Pos> {
+public:
+    virtual void recalc(const int world) {
+        this->r[world].v = this->s1->r[world].y;
+    }
+
+    static PosY<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        PosY<WORLDS, R> *obj = memory.allocate<PosY<WORLDS, R> >();
+        obj->setData(data.p1);
+        return obj;
+    }
+
+    virtual ~PosY() {};
+};
+
 template<int WORLDS, typename R> class RectPosPos: public Transform2<WORLDS, Rect, Pos, Pos> {
 public:
     virtual void recalc(const int world) {
@@ -5157,9 +5187,55 @@ public:
     virtual ~CropMono() {};
 };
 
-/*template<int WORLDS, typename R> class FindRectsMono: public Transform1<WORLDS, RectList, Mono<R> > {
+template<int WORLDS, typename R> class FindRectsMono: public Transform1<WORLDS, RectList, Mono<R> > {
 public:
     virtual void recalc(const int world) {
+        RectList& res = this->r[world];
+        res.prepare();
+        const Mono<R> &mono = this->s1->r[world];
+        const int width = mono.height;
+        const int height = mono.height;
+        const R* bitmap = mono.bitmap;
+        if (!bitmap) {
+            return;
+        }
+        for (int y = 0; y < height; y++) {
+            R row = bitmap[y];
+            for (int x = 0; x < width; x++) {
+                if (((row >> x) & (R)1) != (R)0) {
+                    int x1 = x;
+                    int y1 = y;
+                    int x2 = x1 + 1;
+                    while (x2 < width && ((row >> x2) & (R)1) != (R)0) {
+                        x2++;
+                    }
+                    if (x2 - x1 <= 1) {
+                        x = x2;
+                        continue;
+                    }
+                    const R mask = (((R)1) << x1) | (((R)1) << x2);
+                    if (y1 > 0 && (bitmap[y1 - 1] & mask) != (R)0) {
+                        x = x2;
+                        continue;
+                    }
+                    int y2 = y1 + 1;
+                    while (y2 < height && (bitmap[y2] & mask) == mask) {
+                        y2++;
+                    }
+                    const R range = rangeMask<R>(x1, x2);
+                    if (y2 - y1 <= 1 || (bitmap[y2 - 1] & range) != range) {
+                        x = x2;
+                        continue;
+                    }
+                    Rect *rect = res.newItem();
+                    rect->x1 = x1;
+                    rect->y1 = y1;
+                    rect->x2 = x2;
+                    rect->y2 = y2;
+                    x = x2;
+                }
+            }
+        }
     }
 
     static FindRectsMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -5169,7 +5245,7 @@ public:
     }
 
     virtual ~FindRectsMono() {};
-};*/
+};
 
 template<int WORLDS, typename R> class FindShapesMono: public Transform1<WORLDS, MonoList<R>, Mono<R> > {
     bool corners;
@@ -6556,6 +6632,8 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(ShrinkRectByOne)
     TEST(RectPosPos)
     TEST(PosXY)
+    TEST(PosX)
+    TEST(PosY)
     TEST(CropMono)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
@@ -6567,6 +6645,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST_FIG(Vertical3x3)
     TEST(FindShapesMono)
     TEST(FindShapesMono2)
+    TEST(FindRectsMono)
     TEST(ColorsAsMonoList)
     TEST(PickLargestMono)
     TEST(PickSmallestMono)
@@ -7524,6 +7603,8 @@ public:
 
             newObject2(shapes2, FindShapesMono2, monoListQueue, MonoList<R>, mono);
             addMonoListDerivatives(shapes2);
+
+            newObject2(rects, FindRectsMono, rectListQueue, RectList, mono);
         }
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
@@ -7671,6 +7752,10 @@ public:
             }
         }
         forEach(Pos, pos, posQueue) {
+            if (pos_new) {
+                newObject(PosX, numQueue, Num, pos);
+                newObject(PosY, numQueue, Num, pos);
+            }
             forEach(Pos, pos2, posQueue) {
                 if (pos_new || pos2_new) {
                     newObject(RectPosPos, rectQueue, Rect, pos, pos2);
@@ -8385,8 +8470,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
