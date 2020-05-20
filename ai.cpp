@@ -22,7 +22,7 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define SKIP_IDLE_PASS
-#define DEBUG
+//#define DEBUG
 //#define RECIPE_STATS
 #define DEB cout << __LINE__ << endl
 
@@ -5588,6 +5588,101 @@ public:
     }
 };
 
+template<int WORLDS, class T, class T2, class L> class FilterList: public Transform1<WORLDS, L, L> {
+    virtual void recalc(const int world) {
+        L& res = this->r[world];
+        res.prepare();
+        ListItem<T2 >* item = this->s1->r[world].list;
+        while (item != NULL) {
+            if (accept(item->val)) {
+                T *nitem = res.newItem();
+                process(nitem, item->val);
+            }
+            item = item->next;
+        }
+    }
+
+    virtual bool accept(const T2& item) const=0;
+
+    virtual void process(T* dest, T& src) {
+        *dest = src;
+    }
+};
+
+template<int WORLDS, typename R> class KeepNotPointsRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+public:
+    virtual bool accept(const Rect& item) const {
+        return item.width() > 1 || item.height() > 1;
+    }    
+    
+    static KeepNotPointsRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        KeepNotPointsRect<WORLDS, R> *obj = memory.allocate<KeepNotPointsRect<WORLDS, R> >();
+        obj->setData(data.rectList);
+        return obj;
+    }    
+};
+
+template<int WORLDS, typename R> class KeepHorizontalLinesRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+public:
+    virtual bool accept(const Rect& item) const {
+        return item.width() > 1 || item.height() == 1;
+    }
+
+    static KeepHorizontalLinesRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        KeepHorizontalLinesRect<WORLDS, R> *obj = memory.allocate<KeepHorizontalLinesRect<WORLDS, R> >();
+        obj->setData(data.rectList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class KeepVerticalLinesRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+public:
+    virtual bool accept(const Rect& item) const {
+        return item.width() == 1 || item.height() > 1;
+    }
+
+    static KeepVerticalLinesRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        KeepVerticalLinesRect<WORLDS, R> *obj = memory.allocate<KeepVerticalLinesRect<WORLDS, R> >();
+        obj->setData(data.rectList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class KeepSquaresRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+public:
+    virtual bool accept(const Rect& item) const {
+        return item.width() == item.height();
+    }
+
+    static KeepSquaresRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        KeepSquaresRect<WORLDS, R> *obj = memory.allocate<KeepSquaresRect<WORLDS, R> >();
+        obj->setData(data.rectList);
+        return obj;
+    }
+};
+
+template<int WORLDS, typename R> class InflateRects: public FilterList<WORLDS, Rect, Rect, RectList > {
+public:
+    virtual bool accept(const Rect& item) const {
+        return true;
+    }
+
+    virtual void process(Rect* dest, Rect& src) {
+        dest->x1 = src.x1 - 1;
+        dest->y1 = src.y1 - 1;
+        dest->x2 = src.x2 + 1;
+        dest->y2 = src.y2 + 1;
+    }
+
+    static InflateRects<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        InflateRects<WORLDS, R> *obj = memory.allocate<InflateRects<WORLDS, R> >();
+        obj->setData(data.rectList);
+        return obj;
+    }
+};
+
+
+
 template<int WORLDS, typename R> class CountWhite: public Transform1<WORLDS, Num, Mono<R> >  {
 public:
     virtual void recalc(const int world) {
@@ -6664,6 +6759,11 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PickRightRect)
     TEST(PickTopRect)
     TEST(PickBottomRect)
+    TEST(KeepSquaresRect)
+    TEST(KeepNotPointsRect)
+    TEST(KeepHorizontalLinesRect)
+    TEST(KeepVerticalLinesRect)
+    TEST(InflateRects)
     TEST(ImageDifference)
     TEST(FindImage)
     TEST(IfElseNum)
@@ -7873,6 +7973,14 @@ public:
                 newObject(PickTopRect, rectQueue, Rect, rectList);
                 newObject(PickBottomRect, rectQueue, Rect, rectList);
                 newObject(PickSmallestRect, rectQueue, Rect, rectList);
+                newObject(KeepSquaresRect, rectListQueue, RectList, rectList);
+                newObject(KeepNotPointsRect, rectListQueue, RectList, rectList);
+                newObject(KeepHorizontalLinesRect, rectListQueue, RectList, rectList);
+                newObject(KeepVerticalLinesRect, rectListQueue, RectList, rectList);
+                newObject(InflateRects, rectListQueue, RectList, rectList);
+                //not implemented newObject(FillRects, monoQueue, Mono<R>, rectList);
+                //not implemented newObject(OutlineRects, monoQueue, Mono<R>, rectList);
+                //not implemented newObject(MarkCornersOfRects, monoQueue, Mono<R>, rectList);
             }
         }
 
@@ -8463,7 +8571,7 @@ int main() {
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
         //testTask("training", "3af2c5a8"); //unsuccessful combo
-        testOperations();
+        //testOperations();
         //testHash();
         //testSolving();
         //testTask("evaluation", "22a4bbc2"); // no generation
@@ -8471,8 +8579,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS

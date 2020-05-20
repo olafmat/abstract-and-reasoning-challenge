@@ -231,11 +231,11 @@ PickLeftMono najbardziej z lewej
 PickRightMono najbardziej z prawej
 
 funkcje rect[] => rect[]
-tylko kwadraty
-nie będące punktem
-poziome linie
-pionowe linie
--InflateRects powiększ o 1 w każdą stronę
+KeepSquaresRect tylko kwadraty
+KeepNotPointsRect nie będące punktem
+KeepHorizontalLinesRect poziome linie
+KeepVerticalLinesRect pionowe linie
+InflateRects powiększ o 1 w każdą stronę
 -SortByArea sortowanie wg powierzchni
 
 funkcje rect[], num => rect
@@ -256,9 +256,9 @@ funkcje bw, rect[] => rect
 -MostWhiteRect ** wybór mającego najwięcej koloru
 
 funkcje bw, rect[] => bw
-na biało
-zaznacz brzegi
-zaznacz rogi
+-FillRects na biało
+-OutlineRects zaznacz brzegi
+-MarkCornersOfRects zaznacz rogi
 
 funkcje image => rect[]
 ** znalezienie maksym. prostokątów
