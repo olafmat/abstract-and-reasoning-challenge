@@ -5005,6 +5005,80 @@ public:
     virtual ~FractalMonoMono() {};
 };
 
+template<int WORLDS, typename R> class FractalImageMono: public Transform2<WORLDS, Image<R>, Image<R>, Mono<R> > {
+public:
+    virtual bool isReasonable() const {
+        const Image<R>* c1 = this->s1->r;
+        const Mono<R>* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            const int c1Width = c1[world].width;
+            const int c1Height = c1[world].height;
+            const int c2Width = c2[world].width;
+            const int c2Height = c2[world].height;
+            const int width = c1Width * c2Width;
+            const int height = c1Height * c2Height;
+            if (width < 1 || width > (sizeof(R) << 3) ||
+                height < 1 || height > (sizeof(R) << 3) ||
+                !c2[world].bitmap) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(const int world) {
+        const Image<R> &c1 = this->s1->r[world];
+        const Mono<R> &c2 = this->s2->r[world];
+        const int c1Width = c1.width;
+        const int c1Height = c1.height;
+        const int c2Width = c2.width;
+        const int c2Height = c2.height;
+        const int width = c1Width * c2Width;
+        const int height = c1Height * c2Height;
+        const R* c2Bitmap = c2.bitmap;
+        this->r[world].prepare(width, height);
+        memory.allocate<R>(height);
+        if (!width || !height ||
+            width > (sizeof(R) << 3) ||
+            height > (sizeof(R) << 3) ||
+            !c2Bitmap) {
+        } else {
+            forColors(&c1) {
+                if (!currentColor) {
+                    continue;
+                }
+                R* res = memory.allocate<R>(height);
+                memset(res, 0, height * sizeof(R));
+                int y = 0;
+                for (int y1 = 0; y1 < c1Height; y1++) {
+                    R row = bitmap[y1];
+                    int x = 0;
+                    while (row != (R)0) {
+                        if (row & 1) {
+                            for (int i = 0; i < c2Height; i++) {
+                                res[y + i] |= (c2Bitmap[i] << x);
+                            }
+                        }
+                        x += c2Width;
+                        row >>= 1;
+                    }
+                    y += c2Height;
+                }
+            }
+            this->r[world].colors = c1.colors;
+        }
+        this->r[world].createBackground();
+    }
+
+    static FractalImageMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FractalImageMono<WORLDS, R> *obj = memory.allocate<FractalImageMono<WORLDS, R> >();
+        obj->setData(data.img1, data.mono2);
+        return obj;
+    }
+
+    virtual ~FractalImageMono() {};
+};
+
 template<int WORLDS, typename R> class CropMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
 public:
     virtual bool isReasonable() const {
@@ -6416,6 +6490,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(FloodFillWhite)
     TEST(StampMono)
     TEST(FractalMonoMono)
+    TEST(FractalImageMono)
     TEST(EnlargeRectByOne)
     TEST(ShrinkRectByOne)
     TEST(RectPosPos)
@@ -6622,9 +6697,9 @@ void test3() {
 
     std::string dataB[] = {
         "00000",
-        "01100",
+        "01200",
         "00100",
-        "01010",
+        "03010",
         "00000",
     };
     Source<1, Image<uint64_t> > *bi = memory.allocate<Source<1, Image<uint64_t> > >();
@@ -6634,8 +6709,8 @@ void test3() {
     b->recalc(0);
     b->print(0);
 
-    FractalMonoMono<1, uint64_t> * r = memory.allocate<FractalMonoMono<1, uint64_t> >();
-    r->setData(b, b);
+    FractalImageMono<1, uint64_t> * r = memory.allocate<FractalImageMono<1, uint64_t> >();
+    r->setData(bi, b);
     r->Transform::recalcWithAncestors(0);
     r->print(0);
 }
@@ -7443,17 +7518,18 @@ public:
                     }
                 }*/
             //}
-            //forEach(Mono<R>, mono, monoQueue) {
-                //bool img12_new = img1_new || mono_new;
-                /*if (img12_new) {
-                    newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
-                }*/
+            forEach(Mono<R>, mono, monoQueue) {
+                bool img12_new = img1_new || mono_new;
+                if (img12_new) {
+                    //newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
+                    newObjectSol(FractalImageMono, imageQueue, Image<R>, img1, mono);
+                }
                 /*too many forEach(Col, col, colQueue) {
                     if (img12_new || col_new) {
                         newObjectSol(OverlayMono, imageQueue, Image<R>, img1, mono, col);
                     }
                 }*/
-            //}
+            }
             forEach(Col, col, colQueue) {
                 if (img1_new || col_new) {
                     newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
@@ -8193,7 +8269,7 @@ int main() {
         //testTask("training", "06df4c85");
         //testTask("training", "1cf80156"); //works
         //test2();
-        //test3();
+        test3();
         //test4();
         //testTask("training", "00d62c1b"); //flood - works for 7
         //testTask("training", "1f85a75f");
@@ -8247,8 +8323,8 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
