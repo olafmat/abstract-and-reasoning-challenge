@@ -441,46 +441,64 @@ template<typename R> R* andMask(R* res, const R* a, const R* b, const int height
     return res;
 };
 
-template<typename R> R* andNotMask(R* res, const R* a, const R* b, const int height) {
+template<typename R> R* andNotMask(R* res, const R* a, const R* b, const int heightA, const int heightB) {
     R* bres = res;
     const R* ba = a;
     const R* bb = b;
+    const int minHeight = min(heightA, heightB);
 
-    for (int i = 0; i < height; i++) {
+    for (int i = 0; i < minHeight; i++) {
         *bres = *ba &~ *bb;
         bres++;
         ba++;
         bb++;
     }
-
-    return res;
-};
-
-template<typename R> R* orMask(R* res, const R* a, const R* b, const int height) {
-    R* bres = res;
-    const R* ba = a;
-    const R* bb = b;
-
-    for (int i = 0; i < height; i++) {
-        *bres = *ba | *bb;
-        bres++;
-        ba++;
-        bb++;
+    if (heightA > heightB) {
+        memcpy(bres, ba, (heightA - heightB) * sizeof(R));
     }
 
     return res;
 };
 
-template<typename R> R* xorMask(R* res, const R* a, const R* b, const int height) {
+template<typename R> R* orMask(R* res, const R* a, const R* b, const int heightA, const int heightB) {
     R* bres = res;
     const R* ba = a;
     const R* bb = b;
+    const int minHeight = min(heightA, heightB);
 
-    for (int i = 0; i < height; i++) {
+    for (int i = 0; i < minHeight; i++) {
+        *bres = *ba | *bb;
+        bres++;
+        ba++;
+        bb++;
+    }
+    if (heightA > heightB) {
+        memcpy(bres, ba, (heightA - heightB) * sizeof(R));
+    }
+    if (heightB > heightA) {
+        memcpy(bres, bb, (heightB - heightA) * sizeof(R));
+    }
+
+    return res;
+};
+
+template<typename R> R* xorMask(R* res, const R* a, const R* b, const int heightA, const int heightB) {
+    R* bres = res;
+    const R* ba = a;
+    const R* bb = b;
+    const int minHeight = min(heightA, heightB);
+
+    for (int i = 0; i < minHeight; i++) {
         *bres = *ba ^ *bb;
         bres++;
         ba++;
         bb++;
+    }
+    if (heightA > heightB) {
+        memcpy(bres, ba, (heightA - heightB) * sizeof(R));
+    }
+    if (heightB > heightA) {
+        memcpy(bres, bb, (heightB - heightA) * sizeof(R));
     }
 
     return res;
@@ -1555,13 +1573,13 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
         if ((((uint16_t)1) << cur) & c1Colors) {
             if (cur == col) {
                 //cout << "col1 " << (int)cur << endl;
-                orMask<R>(b, bitmap, bitmap2, height);
+                orMask<R>(b, bitmap, bitmap2, height, height);
                 if (width < c2.width) {
                     trimWidth<R>(b, width, height);
                 }
             } else {
                 //cout << "col2 " << (int)cur << " " << bitmap << " " << bitmap2 << endl;
-                andNotMask<R>(b, bitmap, bitmap2, height);
+                andNotMask<R>(b, bitmap, bitmap2, height, height);
             }
             if (height < c1Height) {
                 memcpy(b + height, bitmap + height, (c1Height - height) * sizeof(R));
@@ -1675,7 +1693,7 @@ public:
         if (width == c2.width || height == c2.height) {
             const R* background1 = c1.getBackground();
             const R* background2 = c2.getBackground();
-            andNotMask<R>(background, background1, background2, height);
+            andNotMask<R>(background, background1, background2, height, height);
             reversible = memcmp(background, zeroMask<R>(), height * sizeof(R)) == 0;
             forColors2(&c1, &c2) {
                 if (!col) {
@@ -1692,7 +1710,7 @@ public:
                         MemState memState = memory.save();
                         b = memory.allocate<R>(height);
                         b = nullifyIfEmpty<R>(
-                            andNotMask<R>(b, bitmap1, bitmap2, height),
+                            andNotMask<R>(b, bitmap1, bitmap2, height, height),
                             height, memState);
                     }
                 }
@@ -1999,7 +2017,7 @@ public:
             if (c == c3 && c1Bitmaps[c2]) {
                 if (c1Bitmaps[c3]) {
                     b = memory.allocate<R>(height);
-                    orMask<R>(b, c1Bitmaps[c2], c1Bitmaps[c3], height);
+                    orMask<R>(b, c1Bitmaps[c2], c1Bitmaps[c3], height, height);
                 } else {
                     b = cloneMask<R>(c1Bitmaps[c2], height);
                 }
@@ -2194,7 +2212,7 @@ public:
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
-        const num_t height = min(c1.height, c2.height);
+        const num_t height = c1.height;
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
             this->r[world].prepareEmpty(width, height, col);
@@ -2204,7 +2222,7 @@ public:
             this->r[world].bitmap = nullifyIfEmpty<R>(andNotMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
-                height), height, memState);
+                height, c2.height), height, memState);
         }
     }
 
@@ -2229,14 +2247,14 @@ public:
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
-        const num_t height = min(c1.height, c2.height);
+        const num_t height = max(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         MemState memState = memory.save();
         R* res = this->r[world].prepare(width, height, col);
         this->r[world].bitmap = nullifyIfEmpty<R>(orMask<R>(res,
             c1.bitmap ? c1.bitmap : zeroMask<R>(),
             c2.bitmap ? c2.bitmap : zeroMask<R>(),
-            height), height, memState);
+            c1.height, c2.height), height, memState);
     }
 
     static OrMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -2260,7 +2278,7 @@ public:
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
-        const num_t height = min(c1.height, c2.height);
+        const num_t height = max(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
             this->r[world].prepareEmpty(width, height, col);
@@ -2270,7 +2288,7 @@ public:
             this->r[world].bitmap = nullifyIfEmpty<R>(xorMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
-                height), height, memState);
+                c1.height, c2.height), height, memState);
         }
     }
 
@@ -5285,7 +5303,7 @@ public:
                     MonoRect<R> *monoRect = res.newItem();
                     monoRect->rect = trimBlack(monoRect->mono, figure, height, color);
 
-                    orMask<R>(used, used, figure, height);
+                    orMask<R>(used, used, figure, height, height);
                 }
                 x++;
             }

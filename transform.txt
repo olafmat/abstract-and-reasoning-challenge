@@ -269,13 +269,10 @@ funkcje image => rect[]
 -FrameColors ** obramowanie każdego koloru
 
 funkcje rect[] => num
--ListLength - długość listy
+ListLength->RectListSize - długość listy
 
 funkcje rect[] => bool
 isNotEmpty
-
-funkcje bw, rect[] => bw
-białe prostokąty
 
 funkcje image, rect[] => image
 -OverlayList - nałóż na siebie listę
