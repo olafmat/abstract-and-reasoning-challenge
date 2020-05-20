@@ -4938,7 +4938,7 @@ public:
     virtual ~StampMono() {};
 };
 
-template<int WORLDS, typename R> class FractalMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int WORLDS, typename R> class FractalMonoMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         const Mono<R>* c1 = this->s1->r;
@@ -4996,13 +4996,13 @@ public:
         }
     }
 
-    static FractalMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FractalMono<WORLDS, R> *obj = memory.allocate<FractalMono<WORLDS, R> >();
+    static FractalMonoMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        FractalMonoMono<WORLDS, R> *obj = memory.allocate<FractalMonoMono<WORLDS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
 
-    virtual ~FractalMono() {};
+    virtual ~FractalMonoMono() {};
 };
 
 template<int WORLDS, typename R> class CropMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
@@ -6415,7 +6415,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(FloodFillBorder)
     TEST(FloodFillWhite)
     TEST(StampMono)
-    TEST(FractalMono)
+    TEST(FractalMonoMono)
     TEST(EnlargeRectByOne)
     TEST(ShrinkRectByOne)
     TEST(RectPosPos)
@@ -6634,7 +6634,7 @@ void test3() {
     b->recalc(0);
     b->print(0);
 
-    FractalMono<1, uint64_t> * r = memory.allocate<FractalMono<1, uint64_t> >();
+    FractalMonoMono<1, uint64_t> * r = memory.allocate<FractalMonoMono<1, uint64_t> >();
     r->setData(b, b);
     r->Transform::recalcWithAncestors(0);
     r->print(0);
@@ -7517,7 +7517,7 @@ public:
                     newObject(XorMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(FloodFillWhite, monoQueue, Mono<R>, mono, mono2);
                     newObject(StampMono, monoQueue, Mono<R>, mono, mono2);
-                    newObject(FractalMono, monoQueue, Mono<R>, mono, mono2);
+                    newObject(FractalMonoMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(JoinHorizontal2, monoQueue, Mono<R>, mono, mono2);
                     newObject(JoinVertical2, monoQueue, Mono<R>, mono, mono2);
                 }
