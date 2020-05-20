@@ -22,7 +22,7 @@ using namespace std;
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
 //#define SKIP_IDLE_PASS
-//#define DEBUG
+#define DEBUG
 //#define RECIPE_STATS
 #define DEB cout << __LINE__ << endl
 
@@ -1016,7 +1016,7 @@ template<typename R> struct Image: public Bitmap<R> {
             for (num_t x = 0; x < this->width; x++) {
                 int found = 0;
                 forColors(this) {
-                    if (bitmap[y] & (1ll << x)) {
+                    if ((bitmap[y] & (((R)1) << x)) != (R)0) {
                         found++;
                     }
                 }
@@ -5098,13 +5098,14 @@ public:
         const int width = c1Width * c2Width;
         const int height = c1Height * c2Height;
         const R* c2Bitmap = c2.bitmap;
-        this->r[world].prepare(width, height);
-        memory.allocate<R>(height);
         if (!width || !height ||
             width > (sizeof(R) << 3) ||
             height > (sizeof(R) << 3) ||
             !c2Bitmap) {
+            this->r[world].prepare(0, 0);
         } else {
+            this->r[world].prepare(width, height);
+            memory.allocate<R>(height);
             forColors(&c1) {
                 if (!currentColor) {
                     continue;
@@ -5127,9 +5128,9 @@ public:
                     y += c2Height;
                 }
             }
-            this->r[world].colors = c1.colors;
+            this->r[world].colors = c1.colors | 1;
+            this->r[world].createBackground();
         }
-        this->r[world].createBackground();
     }
 
     static FractalImageMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
@@ -8462,7 +8463,7 @@ int main() {
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
         //testTask("training", "3af2c5a8"); //unsuccessful combo
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
         //testTask("evaluation", "22a4bbc2"); // no generation
@@ -8470,8 +8471,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 60);
+        //solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
