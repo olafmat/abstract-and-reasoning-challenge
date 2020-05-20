@@ -5206,6 +5206,32 @@ public:
     virtual ~FindShapesMono2() {};
 };
 
+template<int WORLDS, typename R> class ColorsAsMonoList: public Transform1<WORLDS, MonoList<R>, Image<R> > {
+public:
+    virtual void recalc(const int world) {
+        const Image<R> &img = this->s1->r[world];
+        const int width = img.width;
+        const int height = img.height;
+        MonoList<R>& res = this->r[world];
+        forColors(&img) {
+            col_t cur = currentColor;
+            if (cur > 0) {
+                Mono<R> * mono = res.newItem();
+                R* res = mono->prepare(width, height, cur);
+                memcpy(res, bitmap, sizeof(R) * height);
+            }
+        }
+    }
+
+    static ColorsAsMonoList<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        ColorsAsMonoList<WORLDS, R> *obj = memory.allocate<ColorsAsMonoList<WORLDS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~ColorsAsMonoList() {};
+};
+
 template<int WORLDS, class T, class L> class PickFromList: public Transform1<WORLDS, T, L> {
     virtual void recalc(const int world) {
         ListItem<T>* item = this->s1->r[world].list;
@@ -6506,6 +6532,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST_FIG(Vertical3x3)
     TEST(FindShapesMono)
     TEST(FindShapesMono2)
+    TEST(ColorsAsMonoList)
     TEST(PickLargestMono)
     TEST(PickSmallestMono)
     TEST(PickWhitestMono)
@@ -7177,6 +7204,18 @@ public:
         return true;
     }
 
+    void addMonoListDerivatives(TransformTempl<WORLDS, MonoList<R> >* list) {
+        newObject(MonoListSize, numQueue, Num, list);
+        newObject(MonoListToRectList, rectListQueue, RectList, list);
+        newObject(PickLargestMono, monoQueue, Mono<R>, list);
+        newObject(PickWhitestMono, monoQueue, Mono<R>, list);
+        newObject(PickLeftMono, monoQueue, Mono<R>, list);
+        newObject(PickRightMono, monoQueue, Mono<R>, list);
+        newObject(PickTopMono, monoQueue, Mono<R>, list);
+        newObject(PickBottomMono, monoQueue, Mono<R>, list);
+        newObject(PickSmallestMono, monoQueue, Mono<R>, list);
+    }
+
     void addConstants() {
         //memory.print();
         ColorChannelCombiner<WORLDS, R> *combiner = memory.allocate<ColorChannelCombiner<WORLDS, R> >();
@@ -7441,28 +7480,15 @@ public:
 
         newObject(NotBackground, monoQueue, Mono<R>, input);
 
+        newObject2(colorPlanes, ColorsAsMonoList, monoListQueue, MonoList<R>, input);
+        addMonoListDerivatives(colorPlanes);
+
         forAll(Mono<R>, mono, monoQueue) {
             newObject2(shapes, FindShapesMono, monoListQueue, MonoList<R>, mono);
-            newObject(MonoListSize, numQueue, Num, shapes);
-            newObject(MonoListToRectList, rectListQueue, RectList, shapes);
-            newObject(PickLargestMono, monoQueue, Mono<R>, shapes);
-            newObject(PickWhitestMono, monoQueue, Mono<R>, shapes);
-            newObject(PickLeftMono, monoQueue, Mono<R>, shapes);
-            newObject(PickRightMono, monoQueue, Mono<R>, shapes);
-            newObject(PickTopMono, monoQueue, Mono<R>, shapes);
-            newObject(PickBottomMono, monoQueue, Mono<R>, shapes);
-            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes);
+            addMonoListDerivatives(shapes);
 
             newObject2(shapes2, FindShapesMono2, monoListQueue, MonoList<R>, mono);
-            newObject(MonoListSize, numQueue, Num, shapes2);
-            newObject(MonoListToRectList, rectListQueue, RectList, shapes2);
-            newObject(PickLargestMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickWhitestMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickLeftMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickRightMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickTopMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickBottomMono, monoQueue, Mono<R>, shapes2);
-            newObject(PickSmallestMono, monoQueue, Mono<R>, shapes2);
+            addMonoListDerivatives(shapes2);
         }
 
         addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
@@ -8269,7 +8295,7 @@ int main() {
         //testTask("training", "06df4c85");
         //testTask("training", "1cf80156"); //works
         //test2();
-        test3();
+        //test3();
         //test4();
         //testTask("training", "00d62c1b"); //flood - works for 7
         //testTask("training", "1f85a75f");
@@ -8323,8 +8349,8 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
 
-        //solveDir("../ARC/data/training", 60);
-        //solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
