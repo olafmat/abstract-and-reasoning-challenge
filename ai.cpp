@@ -3391,7 +3391,7 @@ public:
         const Rect c1 = this->s1->r[world];
         const int width = c1.width();
         const int height = c1.height();
-        R* res = this->r[world].prepare(width, height, 0);
+        R* res = this->r[world].prepare(width, height, -1);
         const R mask = bitmask<R>(width);
         for (int y = 0; y < height; y++) {
             res[y] = mask;
@@ -7581,7 +7581,7 @@ public:
             }
         }
 
-        for (num_t a = 1; a <= 5; a++) {
+        /*for (num_t a = 1; a <= 5; a++) {
             for (num_t b = 1; b <= 5; b++) {
                 Rect rect;
                 rect.x1 = 0;
@@ -7593,7 +7593,7 @@ public:
                 newObject(BlackMono, monoQueue, Mono<R>, src);
                 newObject(WhiteMono, monoQueue, Mono<R>, src);
             }
-        }
+        }*/
 
         newObject3(pos0_0, PosXY, posQueue, Pos, nums[0], nums[0]);
         //newObject3(posW_H, PosXY, posQueue, Pos, width, height);
