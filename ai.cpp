@@ -7655,8 +7655,8 @@ public:
                     newObject(FloodFillWhite, monoQueue, Mono<R>, mono, mono2);
                     newObject(StampMono, monoQueue, Mono<R>, mono, mono2);
                     newObject(FractalMonoMono, monoQueue, Mono<R>, mono, mono2);
-                    newObject(JoinHorizontal2, monoQueue, Mono<R>, mono, mono2);
-                    newObject(JoinVertical2, monoQueue, Mono<R>, mono, mono2);
+                    //newObject(JoinHorizontal2, monoQueue, Mono<R>, mono, mono2);
+                    //newObject(JoinVertical2, monoQueue, Mono<R>, mono, mono2);
                 }
             }
             forEach(Pos, pos, posQueue) {
@@ -8384,9 +8384,9 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
-        testTask("training", "1f85a75f"); //not cleaning lists
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        //testTask("training", "1f85a75f"); //not cleaning lists
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
