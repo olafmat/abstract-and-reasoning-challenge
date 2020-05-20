@@ -3407,6 +3407,44 @@ public:
     virtual ~WhiteMono() {};
 };
 
+template<int WORLDS, typename R> class GetColorAt: public Transform2<WORLDS, Col, Image<R>, Pos> {
+public:
+    virtual bool isReasonable() const {
+        const Image<R>* c1 = this->s1->r;
+        const Pos* c2 = this->s2->r;
+        for (int world = 0; world < WORLDS; world++) {
+            int x = c2->x;
+            int y = c2->y;
+            if (x < 0 || y < 0 || x >= c1[world].width || y >= c1[world].height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual void recalc(const int world) {
+        const Image<R>* c1 = this->s1->r;
+        const Pos* c2 = this->s2->r;
+        int x = c2->x;
+        int y = c2->y;
+        this->r[world].v = -1;
+        forColors(c1) {
+            if ((bitmap[y] >> x) & 1) {
+                this->r[world].v = currentColor;
+                break;
+            }
+        }
+    }
+
+    static GetColorAt<WORLDS, R>* create(TestData<WORLDS, R> &data) {
+        GetColorAt<WORLDS, R> *obj = memory.allocate<GetColorAt<WORLDS, R> >();
+        obj->setData(data.img1, data.p1);
+        return obj;
+    }
+
+    virtual ~GetColorAt() {};
+};
+
 template<int WORLDS, typename R> class StripesH: public Transform2<WORLDS, Mono<R>, Rect, Col> {
 public:
     virtual void recalc(const int world) {
@@ -6808,6 +6846,7 @@ template<int WORLDS, typename R> void testAll(int width, const int height) {
     TEST(PosXY)
     TEST(PosX)
     TEST(PosY)
+    TEST(GetColorAt)
     TEST(CropMono)
     TEST_FIG(Square3x3)
     TEST_FIG(EmptySquare3x3)
@@ -7863,6 +7902,11 @@ public:
                     }
                 }*/
             }
+            forEach(Pos, pos, posQueue) {
+                if (img1_new || pos_new) {
+                    newObject(GetColorAt, colQueue, Col, img1, pos);
+                }
+            }
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
@@ -8662,8 +8706,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS

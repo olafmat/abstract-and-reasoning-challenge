@@ -278,19 +278,19 @@ funkcje image, rect[] => image
 -OverlayList - nałóż na siebie listę
 
 funkcje image, pos => color
--GetColorAt pobranie koloru
+GetColorAt pobranie koloru
 
 funkcje rect, color => image
 ++ConstImage - jednolity kolor
 
 funkcje rect => bw
--BlackMono
--WhiteMono
+BlackMono
+WhiteMono
 
 funkcje image => color
-** najczęstszy kolor nieczarny
-** drugi w kolejności kolor nieczarny
-** trzeci w kolejności kolor nieczarny
+MostPopulatColor ** najczęstszy kolor nieczarny
+SecondPopularColor ** drugi w kolejności kolor nieczarny
+ThirdPopularColor ** trzeci w kolejności kolor nieczarny
 
 funkcje image => num
 ** liczba użytych kolorów
