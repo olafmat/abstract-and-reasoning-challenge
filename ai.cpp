@@ -936,11 +936,6 @@ template<typename R> struct Image: public Bitmap<R> {
             col = colorTables.first[cols] \
         )
 
-    Image() {
-        bitmaps = NULL;
-        colors = 0;
-    }
-
     inline bool isColor(const col_t color) const {
         return color >= 0 && ((colors >> color) & 1);
     }
@@ -957,6 +952,7 @@ template<typename R> struct Image: public Bitmap<R> {
         this->width = width;
         this->height = height;
         bitmaps = memory.allocate<R>(0);
+        colors = 0;
         return bitmaps;
     }
 
@@ -964,6 +960,7 @@ template<typename R> struct Image: public Bitmap<R> {
         this->width = src.width;
         this->height = src.height;
         bitmaps = memory.allocate<R>(0);
+        colors = 0;
         return bitmaps;
     }
 
@@ -1104,11 +1101,6 @@ template <class T> struct List: public Value {
     uint16_t size;
     ListItem<T> *list;
 
-    List():
-        size(0),
-        list(NULL) {
-    }
-
     bool verify() const {
         if (size < 0) {
             return false;
@@ -1123,6 +1115,11 @@ template <class T> struct List: public Value {
             size1++;
         }
         return size == size1;
+    }
+
+    void prepare() {
+        list = NULL;
+        size = 0;
     }
 
     T* newItem() {
@@ -1741,6 +1738,7 @@ public:
         const Image<R> &c1 = this->s1->r[world];
         const Image<R> &c2 = this->s2->r[world];
         RectList &res = this->r[world];
+        res.prepare();
         const int c2Width = c2.width;
         const int diffWidth = c1.width - c2Width;
         const int c1Height = c1.height;
@@ -5185,6 +5183,7 @@ public:
         const Mono<R> &mono = this->s1->r[world];
         const R* bitmap = mono.bitmap;
         MonoList<R>& res = this->r[world];
+        res.prepare();
         if (!bitmap) {
             return;
         }
@@ -5247,6 +5246,7 @@ public:
         const int width = img.width;
         const int height = img.height;
         MonoList<R>& res = this->r[world];
+        res.prepare();
         forColors(&img) {
             col_t cur = currentColor;
             if (cur > 0) {
@@ -5400,6 +5400,7 @@ public:
     virtual void recalc(const int world) {
         const MonoList<R> &monoList = this->s1->r[world];
         RectList& rectList = this->r[world];
+        rectList.prepare();
         ListItem<MonoRect<R> >* item = this->s1->r[world].list;
         while (item != NULL) {
             Rect *rect = rectList.newItem();
@@ -6265,6 +6266,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
         d.mono2->setAllData(lmono2);
         MonoList<R>* lmonoList = memory.allocate<MonoList<R> >();
+        lmonoList->prepare();
         MonoRect<R> *mr1 = lmonoList->newItem();
         mr1->mono = *lmono1;
         mr1->rect = *lr1;
@@ -6302,6 +6304,7 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         d.b2 = memory.allocate<Source<WORLDS, Bool> >();
         d.b2->setAllData(lb2);
         RectList* lrectList = memory.allocate<RectList>();
+        lrectList->prepare();
         *lrectList->newItem() = *lr1;
         *lrectList->newItem() = *lr2;
         d.rectList = memory.allocate<Source<WORLDS, RectList> >();
@@ -8381,9 +8384,9 @@ int main() {
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
-
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        testTask("training", "1f85a75f"); //not cleaning lists
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
