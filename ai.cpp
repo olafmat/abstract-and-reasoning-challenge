@@ -3391,7 +3391,7 @@ public:
         const Rect c1 = this->s1->r[world];
         const int width = c1.width();
         const int height = c1.height();
-        R* res = this->r[world].prepare(width, height, -1);
+        R* res = this->r[world].prepare(width, height, 0);
         const R mask = bitmask<R>(width);
         for (int y = 0; y < height; y++) {
             res[y] = mask;
@@ -7581,6 +7581,20 @@ public:
             }
         }
 
+        for (num_t a = 1; a <= 5; a++) {
+            for (num_t b = 1; b <= 5; b++) {
+                Rect rect;
+                rect.x1 = 0;
+                rect.y1 = 0;
+                rect.x2 = a;
+                rect.y2 = b;
+                Source<WORLDS, Rect>* src = memory.allocate<Source<WORLDS, Rect> >();
+                src->setAllData(&rect);
+                newObject(BlackMono, monoQueue, Mono<R>, src);
+                newObject(WhiteMono, monoQueue, Mono<R>, src);
+            }
+        }
+
         newObject3(pos0_0, PosXY, posQueue, Pos, nums[0], nums[0]);
         //newObject3(posW_H, PosXY, posQueue, Pos, width, height);
         newObject3(posW1_H1, PosXY, posQueue, Pos, width1, height1);
@@ -8706,8 +8720,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
@@ -8729,3 +8743,6 @@ int main() {
 //TODO
 //multithreading
 //local reasoning
+//try to send figures when no other idea
+//carpet repair
+
