@@ -21,6 +21,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
+#define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
 //#define DEBUG
 //#define RECIPE_STATS
@@ -1120,12 +1121,12 @@ template <class T> struct List: public Value {
     ListItem<T> *list;
 
     bool verify() const {
-        if (size < 0) {
+        if (size < 0 || size > MAX_LIST_LENGTH) {
             return false;
         }
         uint16_t size1 = 0;
         const ListItem<T> * item = list;
-        while (item != NULL) {
+        while (item != NULL && size1 <= size) {
             if (!item->val.verify()) {
                 return false;
             }
@@ -1152,7 +1153,7 @@ template <class T> struct List: public Value {
         cout << "list " << size << endl;
         if (!oneLine) {
             const ListItem<T> * item = list;
-            while (item != NULL) {
+            for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
                 item->val.print();
                 item = item->next;
             }
@@ -1163,7 +1164,7 @@ template <class T> struct List: public Value {
     long hash() const {
         long hash = 365456265782687166L + size;
         const ListItem<T> * item = list;
-        while (item != NULL) {
+        for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             hash = hash * 997 + item->val.hash();
             item = item->next;
         }
@@ -1172,7 +1173,7 @@ template <class T> struct List: public Value {
 
     bool contains(const T& obj) const {
         const ListItem<T> * item = list;
-        while (item != NULL) {
+        for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             if (obj == item->val) {
                 return true;
             }
@@ -1187,7 +1188,7 @@ template <class T> struct List: public Value {
         }
         const ListItem<T> * item1 = list;
         const ListItem<T> * item2 = r.list;
-        while (item1 != NULL && item2 != NULL) {
+        for(int i = 0; item1 && item2 && i < MAX_LIST_LENGTH; i++) {
             if (!(item1->val == item2->val)) {
                 return false;
             }
@@ -3238,10 +3239,10 @@ template<typename R> Rect getWhiteRect(const R* bitmap, num_t height) {
         }
     }
     int x1, width;
-    for (x1 = 0; !(o & 1); x1++) {
+    for (x1 = 0; (o & 1) == 0; x1++) {
         o >>= 1;
     }
-    for (width = 0; o; width++) {
+    for (width = 0; o != (R)0; width++) {
         o >>= 1;
     }
 
@@ -5461,7 +5462,7 @@ template<int WORLDS, class T, class T2, class L> class PickFromList: public Tran
         ListItem<T2>* item = this->s1->r[world].list;
         T2 *res = NULL;
         int score = 1 << (sizeof(int) * 8 - 1); // INT_MIN
-        while (item != NULL) {
+        for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             int sc = calcScore(item->val);
             if (sc > score) {
                 res = &item->val;
@@ -5593,7 +5594,7 @@ public:
         RectList& rectList = this->r[world];
         rectList.prepare();
         ListItem<MonoRect<R> >* item = this->s1->r[world].list;
-        while (item != NULL) {
+        for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             Rect *rect = rectList.newItem();
             *rect = item->val.rect;
             item = item->next;
@@ -5707,7 +5708,7 @@ template<int WORLDS, class T, class T2, class L> class FilterList: public Transf
         L& res = this->r[world];
         res.prepare();
         ListItem<T2 >* item = this->s1->r[world].list;
-        while (item != NULL) {
+        for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             if (accept(item->val)) {
                 T *nitem = res.newItem();
                 process(nitem, item->val);
@@ -7266,7 +7267,8 @@ public:
     const TransformTempl<WORLDS, V>* var##_last = queue->last; \
     for (TransformTempl<WORLDS, V>* var = queue->first; \
         var && var != var##_last->next; \
-        (var = var->next))
+        (var = var->next), \
+        checkTime())
 
 #ifdef DEBUG
     #define saveStat1(Type) this->statistics[#Type].all++;
@@ -8712,7 +8714,7 @@ int main() {
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
         //testTask("training", "3af2c5a8"); //unsuccessful combo
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
         //testTask("evaluation", "22a4bbc2"); // no generation
@@ -8720,8 +8722,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
