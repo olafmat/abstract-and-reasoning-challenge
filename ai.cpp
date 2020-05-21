@@ -21,6 +21,7 @@ using namespace std;
 
 #define COLORS 10
 #define MAX_SIZE 64 /*30*/
+#define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
 //#define DEBUG
@@ -1223,7 +1224,7 @@ template<typename R> struct MonoList: public List<MonoRect<R> > {
 #endif
 
 
-template<int WORLDS, typename R> struct TestData;
+template<int PAIRS, typename R> struct TestData;
 
 class Transform: public Hasheable {
 public:
@@ -1231,17 +1232,17 @@ public:
         return true;
     }
 
-    virtual void recalc(const int world)=0;
+    virtual void recalc(const int pair)=0;
 
-    virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated)=0;
+    virtual void recalcWithAncestors(int pair, std::set<Transform*> &calculated)=0;
 
-    void recalcWithAncestors(int world) {
+    void recalcWithAncestors(int pair) {
         std::set<Transform*> *calculated = new std::set<Transform*>();
-        recalcWithAncestors(world, *calculated);
+        recalcWithAncestors(pair, *calculated);
         delete calculated;
     }
 
-    virtual void print(int world) const=0;
+    virtual void print(int pair) const=0;
 
     virtual void printRecipe(std::string indent = "")=0;
 
@@ -1256,10 +1257,10 @@ public:
     virtual ~Transform() {};
 };
 
-template <int WORLDS, class V1, class V2> bool isSameSize(const V1* imgs, const V2* target) {
-    for (int world = 0; world < WORLDS; world++) {
-        const V1 *c1 = imgs + world;
-        const V2 *c2 = target + world;
+template <int PAIRS, class V1, class V2> bool isSameSize(const V1* imgs, const V2* target) {
+    for (int pair = 0; pair < PAIRS; pair++) {
+        const V1 *c1 = imgs + pair;
+        const V2 *c2 = target + pair;
         if (c1 -> width != c2 -> width || c1 -> height != c2 -> height) {
             return false;
         }
@@ -1267,12 +1268,12 @@ template <int WORLDS, class V1, class V2> bool isSameSize(const V1* imgs, const 
     return true;
 }
 
-template <int WORLDS, class V> class TransformTempl: public Transform {
+template <int PAIRS, class V> class TransformTempl: public Transform {
 public:
-    TransformTempl<WORLDS, V>* next;
-    V r[WORLDS];
+    TransformTempl<PAIRS, V>* next;
+    V r[PAIRS];
 
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, V>* target) const {
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, V>* target) const {
         return false;
     }
 
@@ -1282,14 +1283,14 @@ public:
     }
 
     void recalcAll() {
-        for (int w = 0; w < WORLDS; w++) {
+        for (int w = 0; w < PAIRS; w++) {
             this->recalc(w);
         }
     }
 
     bool verify() {
-        for (int world = 0; world < WORLDS; world++) {
-            if (!this->r[world].verify()) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (!this->r[pair].verify()) {
                 return false;
             }
         };
@@ -1298,14 +1299,14 @@ public:
 
     virtual long hash() const {
         long h = 0;
-        for (int w = 0; w < WORLDS; w++) {
+        for (int w = 0; w < PAIRS; w++) {
             h += (h * 7321) ^ r[w].hash();
         }
         return h;
     }
 
-    virtual void print(int world) const {
-        r[world].print();
+    virtual void print(int pair) const {
+        r[pair].print();
     }
 
     virtual void printRecipe(std::string indent = "") {
@@ -1322,11 +1323,11 @@ public:
     };
 
     virtual bool matches(const Item *obj) const {
-        const TransformTempl<WORLDS, V>* obj2 = dynamic_cast<const TransformTempl<WORLDS, V>*>(obj);
+        const TransformTempl<PAIRS, V>* obj2 = dynamic_cast<const TransformTempl<PAIRS, V>*>(obj);
         if (!obj2) {
             return false;
         }
-        for (int w = 0; w < WORLDS; w++) {
+        for (int w = 0; w < PAIRS; w++) {
             if (!(r[w] == obj2->r[w])) {
                 return false;
             }
@@ -1337,57 +1338,57 @@ public:
     virtual ~TransformTempl() {};
 };
 
-template<int WORLDS, class V> class Source: public TransformTempl<WORLDS, V> {
+template<int PAIRS, class V> class Source: public TransformTempl<PAIRS, V> {
 public:
     Source() {
     }
 
-    void setData(int world, const V* r) {
-        this->r[world] = *r;
+    void setData(int pair, const V* r) {
+        this->r[pair] = *r;
     }
 
     virtual void setAllData(const V* r) {
-        for (int world = 0; world < WORLDS; world++) {
-            setData(world, r);
+        for (int pair = 0; pair < PAIRS; pair++) {
+            setData(pair, r);
         }
     }
 
-    virtual void recalc(const int world) {
+    virtual void recalc(const int pair) {
     }
 
-    virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
+    virtual void recalcWithAncestors(int pair, std::set<Transform*> &calculated) {
         calculated.insert(this);
     }
 
     virtual void printRecipe(std::string indent = "") {
-        TransformTempl<WORLDS, V>::printRecipe(indent);
-        for (int world = 0; world < WORLDS; world++) {
+        TransformTempl<PAIRS, V>::printRecipe(indent);
+        for (int pair = 0; pair < PAIRS; pair++) {
             cout << indent << "    ";
-            this->r[world].print(true);
+            this->r[pair].print(true);
         }
     }
 
     virtual ~Source() {};
 };
 
-template<int WORLDS, class V, class S1> class Transform1: public TransformTempl<WORLDS, V> {
+template<int PAIRS, class V, class S1> class Transform1: public TransformTempl<PAIRS, V> {
 public:
-    TransformTempl<WORLDS, S1> *s1;
+    TransformTempl<PAIRS, S1> *s1;
 
-    void setData(TransformTempl<WORLDS, S1>* source) {
+    void setData(TransformTempl<PAIRS, S1>* source) {
         this->s1 = source;
     }
 
-    virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
+    virtual void recalcWithAncestors(int pair, std::set<Transform*> &calculated) {
         if (!calculated.count(this)) {
             calculated.insert(this);
-            s1->recalcWithAncestors(world, calculated);
-            this->recalc(world);
+            s1->recalcWithAncestors(pair, calculated);
+            this->recalc(pair);
         }
     }
 
     virtual void printRecipe(std::string indent = "") {
-        TransformTempl<WORLDS, V>::printRecipe(indent);
+        TransformTempl<PAIRS, V>::printRecipe(indent);
         #ifdef DEBUG
         if (!this->r[0].verify()) {
             cout << "s1 " << typeid(*this->s1).name() << endl;
@@ -1401,27 +1402,27 @@ public:
     virtual ~Transform1() {};
 };
 
-template<int WORLDS, class V, class S1, class S2> class Transform2: public TransformTempl<WORLDS, V> {
+template<int PAIRS, class V, class S1, class S2> class Transform2: public TransformTempl<PAIRS, V> {
 public:
-    TransformTempl<WORLDS, S1> *s1;
-    TransformTempl<WORLDS, S2> *s2;
+    TransformTempl<PAIRS, S1> *s1;
+    TransformTempl<PAIRS, S2> *s2;
 
-    void setData(TransformTempl<WORLDS, S1>* s1, TransformTempl<WORLDS, S2>* s2) {
+    void setData(TransformTempl<PAIRS, S1>* s1, TransformTempl<PAIRS, S2>* s2) {
         this->s1 = s1;
         this->s2 = s2;
     }
 
-    virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
+    virtual void recalcWithAncestors(int pair, std::set<Transform*> &calculated) {
         if (!calculated.count(this)) {
             calculated.insert(this);
-            s1->recalcWithAncestors(world, calculated);
-            s2->recalcWithAncestors(world, calculated);
-            this->recalc(world);
+            s1->recalcWithAncestors(pair, calculated);
+            s2->recalcWithAncestors(pair, calculated);
+            this->recalc(pair);
         }
     }
 
     virtual void printRecipe(std::string indent = "") {
-        TransformTempl<WORLDS, V>::printRecipe(indent);
+        TransformTempl<PAIRS, V>::printRecipe(indent);
         #ifdef DEBUG
         if (!this->r[0].verify()) {
             cout << "s1 " << typeid(*this->s1).name() << endl;
@@ -1438,30 +1439,30 @@ public:
     virtual ~Transform2() {};
 };
 
-template<int WORLDS, class V, class S1, class S2, class S3> class Transform3: public TransformTempl<WORLDS, V> {
+template<int PAIRS, class V, class S1, class S2, class S3> class Transform3: public TransformTempl<PAIRS, V> {
 public:
-    TransformTempl<WORLDS, S1> *s1;
-    TransformTempl<WORLDS, S2> *s2;
-    TransformTempl<WORLDS, S3> *s3;
+    TransformTempl<PAIRS, S1> *s1;
+    TransformTempl<PAIRS, S2> *s2;
+    TransformTempl<PAIRS, S3> *s3;
 
-    void setData(TransformTempl<WORLDS, S1>* s1, TransformTempl<WORLDS, S2>* s2, TransformTempl<WORLDS, S3>* s3) {
+    void setData(TransformTempl<PAIRS, S1>* s1, TransformTempl<PAIRS, S2>* s2, TransformTempl<PAIRS, S3>* s3) {
         this->s1 = s1;
         this->s2 = s2;
         this->s3 = s3;
     }
 
-    virtual void recalcWithAncestors(int world, std::set<Transform*> &calculated) {
+    virtual void recalcWithAncestors(int pair, std::set<Transform*> &calculated) {
         if (!calculated.count(this)) {
             calculated.insert(this);
-            s1->recalcWithAncestors(world, calculated);
-            s2->recalcWithAncestors(world, calculated);
-            s3->recalcWithAncestors(world, calculated);
-            this->recalc(world);
+            s1->recalcWithAncestors(pair, calculated);
+            s2->recalcWithAncestors(pair, calculated);
+            s3->recalcWithAncestors(pair, calculated);
+            this->recalc(pair);
         }
     }
 
     virtual void printRecipe(std::string indent = "") {
-        TransformTempl<WORLDS, V>::printRecipe(indent);
+        TransformTempl<PAIRS, V>::printRecipe(indent);
         #ifdef DEBUG
         if (!this->r[0].verify()) {
             cout << "s1 " << typeid(*this->s1).name() << endl;
@@ -1481,24 +1482,24 @@ public:
     virtual ~Transform3() {};
 };
 
-template<int WORLDS, typename R> class OverlayImage: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
+template<int PAIRS, typename R> class OverlayImage: public Transform2<PAIRS, Image<R>, Image<R>, Image<R> > {
 public:
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r);
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
+        return isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, target->r);
     }
 
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> &c1 = this->s1->r[world];
-        const Image<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const Image<R> &c2 = this->s2->r[pair];
         const num_t width = c1.width;
         const num_t width2 = c2.width;
         const num_t height = c1.height;
         const num_t minHeight = min(height, c2.height);
-        Image<R> &res = this->r[world];
+        Image<R> &res = this->r[pair];
         res.prepare(c1);
         memory.allocate<R>(height);
         const R* background = c2.getBackground();
@@ -1545,8 +1546,8 @@ public:
         res.createBackground();
     }
 
-    static OverlayImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        OverlayImage<WORLDS, R> *obj = memory.allocate<OverlayImage<WORLDS, R> >();
+    static OverlayImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        OverlayImage<PAIRS, R> *obj = memory.allocate<OverlayImage<PAIRS, R> >();
         obj->setData(data.img1, data.img2);
         return obj;
     }
@@ -1600,32 +1601,32 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
     res.colors = colors;
 }
 
-template<int WORLDS, typename R> class OverlayMono: public Transform3<WORLDS, Image<R>, Image<R>, Mono<R>, Col> {
+template<int PAIRS, typename R> class OverlayMono: public Transform3<PAIRS, Image<R>, Image<R>, Mono<R>, Col> {
 public:
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r); //TODO colors
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
+        return isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, target->r); //TODO colors
     }
 
     virtual bool isReasonable() const {
         const Col* c3 = this->s3->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if ((col_t)c3[world] < 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if ((col_t)c3[pair] < 0) {
                 return false;
             }
         }
-        return isSameSize<WORLDS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return isSameSize<PAIRS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
-        const col_t col = ensureCol(this->s3->r[world]);
-        Image<R> &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
+        const col_t col = ensureCol(this->s3->r[pair]);
+        Image<R> &res = this->r[pair];
         overlayMono<R>(res, c1, c2, col);
     }
 
-    static OverlayMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        OverlayMono<WORLDS, R> *obj = memory.allocate<OverlayMono<WORLDS, R> >();
+    static OverlayMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        OverlayMono<PAIRS, R> *obj = memory.allocate<OverlayMono<PAIRS, R> >();
         obj->setData(data.img1, data.mono1, data.c1);
         return obj;
     }
@@ -1633,36 +1634,36 @@ public:
     virtual ~OverlayMono() {};
 };
 
-template<int WORLDS, typename R> class OverlayOriginalColor: public Transform2<WORLDS, Image<R>, Image<R>, Mono<R> > {
+template<int PAIRS, typename R> class OverlayOriginalColor: public Transform2<PAIRS, Image<R>, Image<R>, Mono<R> > {
 public:
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r); //TODO colors
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
+        return isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, target->r); //TODO colors
     }
 
     virtual bool isReasonable() const {
         const Mono<R>* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (c2[world].color < 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (c2[pair].color < 0) {
                 return false;
             }
         }
-        return isSameSize<WORLDS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return isSameSize<PAIRS, Image<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const col_t col =  ensureCol(c2.color);
-        /*cout << "WORLD " << world << endl;
+        /*cout << "PAIR " << pair << endl;
         c1.print();
         c2.print();
         cout << "color " << (int)col << endl;*/
-        Image<R> &res = this->r[world];
+        Image<R> &res = this->r[pair];
         overlayMono<R>(res, c1, c2, col);
     }
 
-    static OverlayOriginalColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        OverlayOriginalColor<WORLDS, R> *obj = memory.allocate<OverlayOriginalColor<WORLDS, R> >();
+    static OverlayOriginalColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        OverlayOriginalColor<PAIRS, R> *obj = memory.allocate<OverlayOriginalColor<PAIRS, R> >();
         obj->setData(data.img1, data.mono1);
         return obj;
     }
@@ -1670,24 +1671,24 @@ public:
     virtual ~OverlayOriginalColor() {};
 };
 
-template<int WORLDS, typename R> class ImageDifference: public Transform2<WORLDS, Image<R>, Image<R>, Image<R> > {
+template<int PAIRS, typename R> class ImageDifference: public Transform2<PAIRS, Image<R>, Image<R>, Image<R> > {
 public:
     bool reversible;
 
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r);
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
+        return isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, target->r);
     }
 
     virtual bool isReasonable() const {
-        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
+        return isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> &c1 = this->s1->r[world];
-        const Image<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const Image<R> &c2 = this->s2->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
-        Image<R> &res = this->r[world];
+        Image<R> &res = this->r[pair];
         res.prepare(c1);
         R* background = memory.allocate<R>(height);
         uint16_t colors = 1;
@@ -1731,8 +1732,8 @@ public:
         cout << "end diff" << endl;*/
     }
 
-    static ImageDifference<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ImageDifference<WORLDS, R> *obj = memory.allocate<ImageDifference<WORLDS, R> >();
+    static ImageDifference<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ImageDifference<PAIRS, R> *obj = memory.allocate<ImageDifference<PAIRS, R> >();
         obj->setData(data.img1, data.img2);
         return obj;
     }
@@ -1740,12 +1741,12 @@ public:
     virtual ~ImageDifference() {};
 };
 
-template<int WORLDS, typename R> class FindImage: public Transform2<WORLDS, RectList, Image<R>, Image<R> > {
+template<int PAIRS, typename R> class FindImage: public Transform2<PAIRS, RectList, Image<R>, Image<R> > {
 public:
     virtual bool isReasonable() const {
-        for (int world = 0; world < WORLDS; world++) {
-            const Image<R> &c1 = this->s1->r[world];
-            const Image<R> &c2 = this->s2->r[world];
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const Image<R> &c1 = this->s1->r[pair];
+            const Image<R> &c2 = this->s2->r[pair];
             if (c1.width < c2.width || c1.height < c2.height) {
                 return false;
             }
@@ -1753,10 +1754,10 @@ public:
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> &c1 = this->s1->r[world];
-        const Image<R> &c2 = this->s2->r[world];
-        RectList &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const Image<R> &c2 = this->s2->r[pair];
+        RectList &res = this->r[pair];
         res.prepare();
         const int c2Width = c2.width;
         const int diffWidth = c1.width - c2Width;
@@ -1809,8 +1810,8 @@ public:
         }
     }
 
-    static FindImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindImage<WORLDS, R> *obj = memory.allocate<FindImage<WORLDS, R> >();
+    static FindImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindImage<PAIRS, R> *obj = memory.allocate<FindImage<PAIRS, R> >();
         obj->setData(data.img1, data.img2);
         return obj;
     }
@@ -1818,10 +1819,10 @@ public:
     virtual ~FindImage() {};
 };
 
-template<int WORLDS, typename R> class CopyRectImage: public Transform3<WORLDS, Image<R>, Image<R>, Image<R>, Rect> {
+template<int PAIRS, typename R> class CopyRectImage: public Transform3<PAIRS, Image<R>, Image<R>, Image<R>, Rect> {
 public:
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
-        return isSameSize<WORLDS, Image<R>, Image<R> >(this->s1->r, target->r);
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
+        return isSameSize<PAIRS, Image<R>, Image<R> >(this->s1->r, target->r);
     }
 
     virtual bool isReasonable() const {
@@ -1829,10 +1830,10 @@ public:
             return false;
         }
 
-        for (int world = 0; world < WORLDS; world++) {
-            const Image<R>& c2 = this->s2->r[world];
-            const Rect c1Rect = this->s1->r[world].getRect();
-            const Rect c3 = intersection(intersection(this->s3->r[world], c1Rect), c2.getRect());
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const Image<R>& c2 = this->s2->r[pair];
+            const Rect c1Rect = this->s1->r[pair].getRect();
+            const Rect c3 = intersection(intersection(this->s3->r[pair], c1Rect), c2.getRect());
             if (!c3.isEmpty() && !(c3 == c1Rect)) {
                 return true;
             }
@@ -1840,12 +1841,12 @@ public:
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Image<R>& c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R>& c1 = this->s1->r[pair];
         const int height = c1.height;
-        const Image<R>& c2 = this->s2->r[world];
-        const Rect c3 = intersection(intersection(this->s3->r[world], c1.getRect()), c2.getRect());
-        Image<R> &res = this->r[world];
+        const Image<R>& c2 = this->s2->r[pair];
+        const Rect c3 = intersection(intersection(this->s3->r[pair], c1.getRect()), c2.getRect());
+        Image<R> &res = this->r[pair];
         res.prepare(c1);
         uint16_t colors = 0;
         forColors2(&c1, &c2) {
@@ -1857,8 +1858,8 @@ public:
         res.colors = colors;
     }
 
-    static CopyRectImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CopyRectImage<WORLDS, R> *obj = memory.allocate<CopyRectImage<WORLDS, R> >();
+    static CopyRectImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CopyRectImage<PAIRS, R> *obj = memory.allocate<CopyRectImage<PAIRS, R> >();
         obj->setData(data.img1, data.img2, data.r1);
         return obj;
     }
@@ -1866,14 +1867,14 @@ public:
     virtual ~CopyRectImage() {};
 };
 
-template<int WORLDS, typename R> class CropImage: public Transform2<WORLDS, Image<R>, Image<R>, Rect> {
+template<int PAIRS, typename R> class CropImage: public Transform2<PAIRS, Image<R>, Image<R>, Rect> {
 public:
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
         const Image<R> *c1 = this->s1->r;
         const Rect *c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const Rect r1 = c1[world].getRect();
-            const Rect& r2 = c2[world];
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const Rect r1 = c1[pair].getRect();
+            const Rect& r2 = c2[pair];
             if (r1.x2 - r1.x1 != r2.x2 - r2.x1 || r1.y2 - r1.y2 != r2.y2 - r2.y1) {
                 return false;
             }
@@ -1882,9 +1883,9 @@ public:
     }
 
     virtual bool isReasonable() const {
-        for (int world = 0; world < WORLDS; world++) {
-            const Rect c1 = this->s1->r[world].getRect();
-            const Rect c2 = this->s2->r[world];
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const Rect c1 = this->s1->r[pair].getRect();
+            const Rect c2 = this->s2->r[pair];
             const Rect c3 = intersection(c1, c2);
             if (!c3.isEmpty() && !(c3 == c1)) {
                 return true;
@@ -1893,13 +1894,13 @@ public:
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Image<R>& c1 = this->s1->r[world];
-        const Rect c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R>& c1 = this->s1->r[pair];
+        const Rect c2 = this->s2->r[pair];
         const Rect c3 = intersection(c1.getRect(), c2);
         const int width = c3.x2 - c3.x1;
         const int height = c3.y2 - c3.y1;
-        Image<R> &res = this->r[world];
+        Image<R> &res = this->r[pair];
         res.prepare(width, height);
         const R mask = bitmask<R>(width);
         forColors(&c1) {
@@ -1911,8 +1912,8 @@ public:
         res.colors = c1.colors;
     }
 
-    static CropImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CropImage<WORLDS, R> *obj = memory.allocate<CropImage<WORLDS, R> >();
+    static CropImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CropImage<PAIRS, R> *obj = memory.allocate<CropImage<PAIRS, R> >();
         obj->setData(data.img1, data.r1);
         return obj;
     }
@@ -1920,24 +1921,24 @@ public:
     virtual ~CropImage() {};
 };
 
-template<int WORLDS, typename R> class ColorChannel: public Transform2<WORLDS, Mono<R>, Image<R>, Col> {
+template<int PAIRS, typename R> class ColorChannel: public Transform2<PAIRS, Mono<R>, Image<R>, Col> {
 public:
     virtual bool isReasonable() const {
         const Image<R> *c1 = this->s1->r;
         const Col *c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const col_t col = c2[world];
-            if (c1[world].isColor(col)) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const col_t col = c2[pair];
+            if (c1[pair].isColor(col)) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Image<R>& c1 = this->s1->r[world];
-        const col_t c2 = this->s2->r[world];
-        Mono<R> &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R>& c1 = this->s1->r[pair];
+        const col_t c2 = this->s2->r[pair];
+        Mono<R> &res = this->r[pair];
         const int height = c1.height;
         if (!c1.isColor(c2)) {
             res.prepareEmpty(c1.width, height, c2);
@@ -1952,8 +1953,8 @@ public:
         }
     }
 
-    static ColorChannel<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ColorChannel<WORLDS, R> *obj = memory.allocate<ColorChannel<WORLDS, R> >();
+    static ColorChannel<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ColorChannel<PAIRS, R> *obj = memory.allocate<ColorChannel<PAIRS, R> >();
         obj->setData(data.img1, data.c1);
         return obj;
     }
@@ -1961,24 +1962,24 @@ public:
     virtual ~ColorChannel() {};
 };
 
-template<int WORLDS, typename R> class ReplaceColor: public Transform3<WORLDS, Image<R>, Image<R>, Col, Col> {
+template<int PAIRS, typename R> class ReplaceColor: public Transform3<PAIRS, Image<R>, Image<R>, Col, Col> {
 public:
-    virtual bool couldBeSolution(const TransformTempl<WORLDS, Image<R> >* target) const {
+    virtual bool couldBeSolution(const TransformTempl<PAIRS, Image<R> >* target) const {
         const Image<R>* imgs = this->s1->r;
-        if (!isSameSize<WORLDS, Image<R>, Image<R> >(imgs, target->r)) {
+        if (!isSameSize<PAIRS, Image<R>, Image<R> >(imgs, target->r)) {
             return false;
         }
         const Col *c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const col_t col2 = c2[world];
-            if (imgs[world].isColor(col2)) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const col_t col2 = c2[pair];
+            if (imgs[pair].isColor(col2)) {
                 return false;
             }
         }
         const Col *c3 = this->s3->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const col_t col3 = c3[world];
-            if (imgs[world].isColor(col3)) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const col_t col3 = c3[pair];
+            if (imgs[pair].isColor(col3)) {
                 return true;
             }
         }
@@ -1992,21 +1993,21 @@ public:
             return false;
         }
         const Image<R>* c1 = this->s1->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const col_t col2 = c2[world];
-            const col_t col3 = ensureCol(c3[world]);
-            if (col2 != col3 && c1[world].isColor(col2)) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const col_t col2 = c2[pair];
+            const col_t col3 = ensureCol(c3[pair]);
+            if (col2 != col3 && c1[pair].isColor(col2)) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Image<R>& c1 = this->s1->r[world];
-        const col_t c2 = ensureCol(this->s2->r[world]);
-        const col_t c3 = ensureCol(this->s3->r[world]);
-        Image<R> &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R>& c1 = this->s1->r[pair];
+        const col_t c2 = ensureCol(this->s2->r[pair]);
+        const col_t c3 = ensureCol(this->s3->r[pair]);
+        Image<R> &res = this->r[pair];
         const int height = c1.height;
         res.prepare(c1);
         const R* c1Bitmaps[COLORS];
@@ -2033,8 +2034,8 @@ public:
         res.colors = colors;
     }
 
-    static ReplaceColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ReplaceColor<WORLDS, R> *obj = memory.allocate<ReplaceColor<WORLDS, R> >();
+    static ReplaceColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ReplaceColor<PAIRS, R> *obj = memory.allocate<ReplaceColor<PAIRS, R> >();
         obj->setData(data.img1, data.c1, data.c2);
         return obj;
     }
@@ -2042,21 +2043,21 @@ public:
     virtual ~ReplaceColor() {};
 };
 
-template<int WORLDS, typename R> class ReplaceColorMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Col > {
+template<int PAIRS, typename R> class ReplaceColorMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Col > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R>& c1 = this->s1->r[world];
-        const col_t c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R>& c1 = this->s1->r[pair];
+        const col_t c2 = this->s2->r[pair];
         if (c1.bitmap) {
-            R* res = this->r[world].prepare(c1.width, c1.height, c2);
+            R* res = this->r[pair].prepare(c1.width, c1.height, c2);
             memcpy(res, c1.bitmap, c1.height * sizeof(R));
         } else {
-            this->r[world].prepareEmpty(c1.width, c1.height, c2);
+            this->r[pair].prepareEmpty(c1.width, c1.height, c2);
         }
     }
 
-    static ReplaceColorMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ReplaceColorMono<WORLDS, R> *obj = memory.allocate<ReplaceColorMono<WORLDS, R> >();
+    static ReplaceColorMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ReplaceColorMono<PAIRS, R> *obj = memory.allocate<ReplaceColorMono<PAIRS, R> >();
         obj->setData(data.mono1, data.c1);
         return obj;
     }
@@ -2064,18 +2065,18 @@ public:
     virtual ~ReplaceColorMono() {};
 };
 
-template<int WORLDS, typename R> class NotBackground: public Transform1<WORLDS, Mono<R>, Image<R> > {
+template<int PAIRS, typename R> class NotBackground: public Transform1<PAIRS, Mono<R>, Image<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Image<R>& c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R>& c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
-        R* res = this->r[world].prepare(width, height, c1.guessColor());
+        R* res = this->r[pair].prepare(width, height, c1.guessColor());
         notMask<R>(res, c1.getBackground(), width, height);
     }
 
-    static NotBackground<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        NotBackground<WORLDS, R> *obj = memory.allocate<NotBackground<WORLDS, R> >();
+    static NotBackground<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        NotBackground<PAIRS, R> *obj = memory.allocate<NotBackground<PAIRS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -2083,117 +2084,117 @@ public:
     virtual ~NotBackground() {};
 };
 
-template<int WORLDS, typename R> class Source3x3: public Source<WORLDS, Mono<R> > {
+template<int PAIRS, typename R> class Source3x3: public Source<PAIRS, Mono<R> > {
 public:
-    Source3x3(const R r1, const R r2, const R r3): Source<WORLDS, Mono<R> >() {
-        for (int world = 0; world < WORLDS; world++) {
+    Source3x3(const R r1, const R r2, const R r3): Source<PAIRS, Mono<R> >() {
+        for (int pair = 0; pair < PAIRS; pair++) {
             Mono<R>* mono = memory.allocate<Mono<R> >();
             mono->setData3x3(r1, r2, r3);
-            this->setData(world, mono);
+            this->setData(pair, mono);
         }
     }
 };
 
-template<int WORLDS, typename R> class Square3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Square3x3: public Source3x3<PAIRS, R> {
 public:
     Square3x3():
-        Source3x3<WORLDS, R>(7, 7, 7) {
+        Source3x3<PAIRS, R>(7, 7, 7) {
     }
 
     virtual ~Square3x3() {};
 };
 
-template<int WORLDS, typename R> class EmptySquare3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class EmptySquare3x3: public Source3x3<PAIRS, R> {
 public:
     EmptySquare3x3():
-        Source3x3<WORLDS, R>(7, 5, 7) {
+        Source3x3<PAIRS, R>(7, 5, 7) {
     }
 
     virtual ~EmptySquare3x3() {};
 };
 
-template<int WORLDS, typename R> class Diamond3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Diamond3x3: public Source3x3<PAIRS, R> {
 public:
     Diamond3x3():
-        Source3x3<WORLDS, R>(2, 5, 2) {
+        Source3x3<PAIRS, R>(2, 5, 2) {
     }
 
     virtual ~Diamond3x3() {};
 };
 
-template<int WORLDS, typename R> class Cross3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Cross3x3: public Source3x3<PAIRS, R> {
 public:
     Cross3x3():
-        Source3x3<WORLDS, R>(2, 7, 2) {
+        Source3x3<PAIRS, R>(2, 7, 2) {
     }
 
     virtual ~Cross3x3() {};
 };
 
-template<int WORLDS, typename R> class Skew3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Skew3x3: public Source3x3<PAIRS, R> {
 public:
     Skew3x3():
-        Source3x3<WORLDS, R>(5, 2, 5) {
+        Source3x3<PAIRS, R>(5, 2, 5) {
     }
 
     virtual ~Skew3x3() {};
 };
 
-template<int WORLDS, typename R> class Corners3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Corners3x3: public Source3x3<PAIRS, R> {
 public:
     Corners3x3():
-        Source3x3<WORLDS, R>(5, 0, 5) {
+        Source3x3<PAIRS, R>(5, 0, 5) {
     }
 
     virtual ~Corners3x3() {};
 };
 
-template<int WORLDS, typename R> class Horizontal3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Horizontal3x3: public Source3x3<PAIRS, R> {
 public:
     Horizontal3x3():
-        Source3x3<WORLDS, R>(0, 7, 0) {
+        Source3x3<PAIRS, R>(0, 7, 0) {
     }
 
     virtual ~Horizontal3x3() {};
 };
 
-template<int WORLDS, typename R> class Vertical3x3: public Source3x3<WORLDS, R> {
+template<int PAIRS, typename R> class Vertical3x3: public Source3x3<PAIRS, R> {
 public:
     Vertical3x3():
-        Source3x3<WORLDS, R>(2, 2, 2) {
+        Source3x3<PAIRS, R>(2, 2, 2) {
     }
 
     virtual ~Vertical3x3() {};
 };
 
-template<int WORLDS, typename R> class AndMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class AndMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<PAIRS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
         const num_t height = min(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
-            this->r[world].prepareEmpty(width, height, col);
+            this->r[pair].prepareEmpty(width, height, col);
         } else {
             MemState memState = memory.save();
-            R* res = this->r[world].prepare(width, height, col);
-            this->r[world].bitmap = nullifyIfEmpty<R>(andMask<R>(res,
+            R* res = this->r[pair].prepare(width, height, col);
+            this->r[pair].bitmap = nullifyIfEmpty<R>(andMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
                 height), height, memState);
         }
     }
 
-    static AndMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        AndMono<WORLDS, R> *obj = memory.allocate<AndMono<WORLDS, R> >();
+    static AndMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        AndMono<PAIRS, R> *obj = memory.allocate<AndMono<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -2201,34 +2202,34 @@ public:
     virtual ~AndMono() {};
 };
 
-template<int WORLDS, typename R> class AndNotMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class AndNotMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<PAIRS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
         const num_t height = c1.height;
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
-            this->r[world].prepareEmpty(width, height, col);
+            this->r[pair].prepareEmpty(width, height, col);
         } else {
             MemState memState = memory.save();
-            R* res = this->r[world].prepare(width, height, col);
-            this->r[world].bitmap = nullifyIfEmpty<R>(andNotMask<R>(res,
+            R* res = this->r[pair].prepare(width, height, col);
+            this->r[pair].bitmap = nullifyIfEmpty<R>(andNotMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
                 height, c2.height), height, memState);
         }
     }
 
-    static AndNotMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        AndNotMono<WORLDS, R> *obj = memory.allocate<AndNotMono<WORLDS, R> >();
+    static AndNotMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        AndNotMono<PAIRS, R> *obj = memory.allocate<AndNotMono<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -2236,30 +2237,30 @@ public:
     virtual ~AndNotMono() {};
 };
 
-template<int WORLDS, typename R> class OrMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class OrMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<PAIRS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
         const num_t height = max(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         MemState memState = memory.save();
-        R* res = this->r[world].prepare(width, height, col);
-        this->r[world].bitmap = nullifyIfEmpty<R>(orMask<R>(res,
+        R* res = this->r[pair].prepare(width, height, col);
+        this->r[pair].bitmap = nullifyIfEmpty<R>(orMask<R>(res,
             c1.bitmap ? c1.bitmap : zeroMask<R>(),
             c2.bitmap ? c2.bitmap : zeroMask<R>(),
             c1.height, c2.height), height, memState);
     }
 
-    static OrMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        OrMono<WORLDS, R> *obj = memory.allocate<OrMono<WORLDS, R> >();
+    static OrMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        OrMono<PAIRS, R> *obj = memory.allocate<OrMono<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -2267,34 +2268,34 @@ public:
     virtual ~OrMono() {};
 };
 
-template<int WORLDS, typename R> class XorMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class XorMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<PAIRS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const col_t col1 = c1.color;
         const col_t col2 = c2.color;
         const num_t width = max(c1.width, c2.width);
         const num_t height = max(c1.height, c2.height);
         col_t col = col1 == col2 ? col1 : -1;
         if (!c1.bitmap || !c2.bitmap) {
-            this->r[world].prepareEmpty(width, height, col);
+            this->r[pair].prepareEmpty(width, height, col);
         } else {
             MemState memState = memory.save();
-            R* res = this->r[world].prepare(width, height, col);
-            this->r[world].bitmap = nullifyIfEmpty<R>(xorMask<R>(res,
+            R* res = this->r[pair].prepare(width, height, col);
+            this->r[pair].bitmap = nullifyIfEmpty<R>(xorMask<R>(res,
                 c1.bitmap ? c1.bitmap : zeroMask<R>(),
                 c2.bitmap ? c2.bitmap : zeroMask<R>(),
                 c1.height, c2.height), height, memState);
         }
     }
 
-    static XorMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        XorMono<WORLDS, R> *obj = memory.allocate<XorMono<WORLDS, R> >();
+    static XorMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        XorMono<PAIRS, R> *obj = memory.allocate<XorMono<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -2302,23 +2303,23 @@ public:
     virtual ~XorMono() {};
 };
 
-template<int WORLDS, typename R> class Negative: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Negative: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return !dynamic_cast<Negative*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R>& c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R>& c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
-        R* res = this->r[world].prepare(c1);
+        R* res = this->r[pair].prepare(c1);
         notMask<R>(res, c1Bitmap ? c1Bitmap : zeroMask<R>(), width, height);
     }
 
-    static Negative<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Negative<WORLDS, R> *obj = memory.allocate<Negative<WORLDS, R> >();
+    static Negative<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Negative<PAIRS, R> *obj = memory.allocate<Negative<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2326,18 +2327,18 @@ public:
     virtual ~Negative() {};
 };
 
-template<int WORLDS, typename R> class Dilation: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Dilation: public Transform1<PAIRS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
         return (prev | (cur << 1) | (cur >> 1) | next) &~ cur;
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter(this->s1->r[pair], kernel);
     }
 
-    static Dilation<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Dilation<WORLDS, R> *obj = memory.allocate<Dilation<WORLDS, R> >();
+    static Dilation<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Dilation<PAIRS, R> *obj = memory.allocate<Dilation<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2345,19 +2346,19 @@ public:
     virtual ~Dilation() {};
 };
 
-template<int WORLDS, typename R> class Dilation2: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Dilation2: public Transform1<PAIRS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
         const R v = prev | cur | next;
         return ((v << 1) | v | (v >> 1)) &~ cur;
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter(this->s1->r[pair], kernel);
     }
 
-    static Dilation2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Dilation2<WORLDS, R> *obj = memory.allocate<Dilation2<WORLDS, R> >();
+    static Dilation2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Dilation2<PAIRS, R> *obj = memory.allocate<Dilation2<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2365,18 +2366,18 @@ public:
     virtual ~Dilation2() {};
 };
 
-template<int WORLDS, typename R> class Erosion: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Erosion: public Transform1<PAIRS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
         return prev & (cur >> 1) & (cur << 1) & next;
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static Erosion<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Erosion<WORLDS, R> *obj = memory.allocate<Erosion<WORLDS, R> >();
+    static Erosion<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Erosion<PAIRS, R> *obj = memory.allocate<Erosion<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2404,39 +2405,39 @@ template<typename R> R reverseBits(R x, const int width) {
     }
 };
 
-template<int WORLDS, typename R> class VerticalFlip;
-template<int WORLDS, typename R> class RotateLeft;
-template<int WORLDS, typename R> class RotateRight;
-template<int WORLDS, typename R> class Rotate180;
+template<int PAIRS, typename R> class VerticalFlip;
+template<int PAIRS, typename R> class RotateLeft;
+template<int PAIRS, typename R> class RotateRight;
+template<int PAIRS, typename R> class Rotate180;
 
-template<int WORLDS, typename R> class HorizontalFlip: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class HorizontalFlip: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<HorizontalFlip<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<VerticalFlip<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
+            !dynamic_cast<HorizontalFlip<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<VerticalFlip<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<Rotate180<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             for (int y = 0; y < height; y++) {
                 res[y] = reverseBits<R>(c1Bitmap[y], width);
             }
         }
     }
 
-    static HorizontalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        HorizontalFlip<WORLDS, R> *obj = memory.allocate<HorizontalFlip<WORLDS, R> >();
+    static HorizontalFlip<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        HorizontalFlip<PAIRS, R> *obj = memory.allocate<HorizontalFlip<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2444,26 +2445,26 @@ public:
     virtual ~HorizontalFlip() {};
 };
 
-template<int WORLDS, typename R> class VerticalFlip: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class VerticalFlip: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<HorizontalFlip<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<VerticalFlip<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
+            !dynamic_cast<HorizontalFlip<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<VerticalFlip<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<Rotate180<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             int height1 = height - 1;
             for (int y = 0; y <= height1; y++) {
                 res[y] = c1Bitmap[height1 - y];
@@ -2471,8 +2472,8 @@ public:
         }
     }
 
-    static VerticalFlip<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        VerticalFlip<WORLDS, R> *obj = memory.allocate<VerticalFlip<WORLDS, R> >();
+    static VerticalFlip<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        VerticalFlip<PAIRS, R> *obj = memory.allocate<VerticalFlip<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2480,24 +2481,24 @@ public:
     virtual ~VerticalFlip() {};
 };
 
-template<int WORLDS, typename R> class RotateLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class RotateLeft: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<RotateLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
+            !dynamic_cast<RotateLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<Rotate180<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(height, width, c1.color);
+            this->r[pair].prepareEmpty(height, width, c1.color);
         } else {
-            R *res = this->r[world].prepare(height, width, c1.color);
+            R *res = this->r[pair].prepare(height, width, c1.color);
             memset(res, 0, width * sizeof(R));
             const R mask = ((R) 1) << (width - 1);
             const R mask2 = ((R) 1) << (height - 1);
@@ -2514,8 +2515,8 @@ public:
         }
     }
 
-    static RotateLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RotateLeft<WORLDS, R> *obj = memory.allocate<RotateLeft<WORLDS, R> >();
+    static RotateLeft<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RotateLeft<PAIRS, R> *obj = memory.allocate<RotateLeft<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2523,24 +2524,24 @@ public:
     virtual ~RotateLeft() {};
 };
 
-template<int WORLDS, typename R> class RotateRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class RotateRight: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<RotateLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
+            !dynamic_cast<RotateLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<Rotate180<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(height, width, c1.color);
+            this->r[pair].prepareEmpty(height, width, c1.color);
         } else {
-            R *res = this->r[world].prepare(height, width, c1.color);
+            R *res = this->r[pair].prepare(height, width, c1.color);
             memset(res, 0, width * sizeof(R));
             for (int y = 0; y < height; y++) {
                 R w = c1Bitmap[y];
@@ -2552,8 +2553,8 @@ public:
         }
     }
 
-    static RotateRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RotateRight<WORLDS, R> *obj = memory.allocate<RotateRight<WORLDS, R> >();
+    static RotateRight<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RotateRight<PAIRS, R> *obj = memory.allocate<RotateRight<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2561,26 +2562,26 @@ public:
     virtual ~RotateRight() {};
 };
 
-template<int WORLDS, typename R> class Rotate180: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Rotate180: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<HorizontalFlip<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<VerticalFlip<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<RotateRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<Rotate180<WORLDS, R>*>(this->s1);
+            !dynamic_cast<HorizontalFlip<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<VerticalFlip<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<RotateRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<Rotate180<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             int height1 = height - 1;
             for (int y = 0; y < height; y++) {
                 res[y] = reverseBits<R>(c1Bitmap[height1 - y], width);
@@ -2588,8 +2589,8 @@ public:
         }
     }
 
-    static Rotate180<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Rotate180<WORLDS, R> *obj = memory.allocate<Rotate180<WORLDS, R> >();
+    static Rotate180<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Rotate180<PAIRS, R> *obj = memory.allocate<Rotate180<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2597,24 +2598,24 @@ public:
     virtual ~Rotate180() {};
 };
 
-template<int WORLDS, typename R> class CycleUp;
+template<int PAIRS, typename R> class CycleUp;
 
-template<int WORLDS, typename R> class CycleDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class CycleDown: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<CycleUp<WORLDS, R>*>(this->s1);
+            !dynamic_cast<CycleUp<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             if (height > 0) {
                 res[0] = c1Bitmap[height - 1];
                 memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
@@ -2622,8 +2623,8 @@ public:
         }
     }
 
-    static CycleDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleDown<WORLDS, R> *obj = memory.allocate<CycleDown<WORLDS, R> >();
+    static CycleDown<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CycleDown<PAIRS, R> *obj = memory.allocate<CycleDown<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2631,22 +2632,22 @@ public:
     virtual ~CycleDown() {};
 };
 
-template<int WORLDS, typename R> class CycleUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class CycleUp: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<CycleDown<WORLDS, R>*>(this->s1);
+            !dynamic_cast<CycleDown<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             if (height > 0) {
                 res[height - 1] = c1Bitmap[0];
                 memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
@@ -2654,8 +2655,8 @@ public:
         }
     }
 
-    static CycleUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleUp<WORLDS, R> *obj = memory.allocate<CycleUp<WORLDS, R> >();
+    static CycleUp<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CycleUp<PAIRS, R> *obj = memory.allocate<CycleUp<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2663,26 +2664,26 @@ public:
     virtual ~CycleUp() {};
 };
 
-template<int WORLDS, typename R> class CycleRight;
+template<int PAIRS, typename R> class CycleRight;
 
-template<int WORLDS, typename R> class CycleLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class CycleLeft: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<CycleUp<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<CycleDown<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<CycleRight<WORLDS, R>*>(this->s1);
+            !dynamic_cast<CycleUp<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<CycleDown<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<CycleRight<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             const num_t width1 = width - 1;
             for (int y = 0; y < height; y++) {
                 const R val = c1Bitmap[y];
@@ -2691,8 +2692,8 @@ public:
         }
     }
 
-    static CycleLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleLeft<WORLDS, R> *obj = memory.allocate<CycleLeft<WORLDS, R> >();
+    static CycleLeft<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CycleLeft<PAIRS, R> *obj = memory.allocate<CycleLeft<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2700,24 +2701,24 @@ public:
     virtual ~CycleLeft() {};
 };
 
-template<int WORLDS, typename R> class CycleRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class CycleRight: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<CycleUp<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<CycleDown<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<CycleLeft<WORLDS, R>*>(this->s1);
+            !dynamic_cast<CycleUp<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<CycleDown<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<CycleLeft<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             const num_t width1 = width - 1;
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
@@ -2727,8 +2728,8 @@ public:
         }
     }
 
-    static CycleRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CycleRight<WORLDS, R> *obj = memory.allocate<CycleRight<WORLDS, R> >();
+    static CycleRight<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CycleRight<PAIRS, R> *obj = memory.allocate<CycleRight<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2736,16 +2737,16 @@ public:
     virtual ~CycleRight() {};
 };
 
-template<int WORLDS, typename R> class MoveDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class MoveDown: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             if (height > 0) {
                 res[0] = 0;
                 memcpy(res + 1, c1Bitmap, (height - 1) * sizeof(R));
@@ -2753,8 +2754,8 @@ public:
         }
     }
 
-    static MoveDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveDown<WORLDS, R> *obj = memory.allocate<MoveDown<WORLDS, R> >();
+    static MoveDown<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MoveDown<PAIRS, R> *obj = memory.allocate<MoveDown<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2762,16 +2763,16 @@ public:
     virtual ~MoveDown() {};
 };
 
-template<int WORLDS, typename R> class MoveUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class MoveUp: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             if (height > 0) {
                 res[height - 1] = 0;
                 memcpy(res, c1Bitmap + 1, (height - 1) * sizeof(R));
@@ -2779,8 +2780,8 @@ public:
         }
     }
 
-    static MoveUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveUp<WORLDS, R> *obj = memory.allocate<MoveUp<WORLDS, R> >();
+    static MoveUp<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MoveUp<PAIRS, R> *obj = memory.allocate<MoveUp<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2788,24 +2789,24 @@ public:
     virtual ~MoveUp() {};
 };
 
-template<int WORLDS, typename R> class MoveLeft: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class MoveLeft: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R>& c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R>& c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] >> 1);
             }
         }
     }
 
-    static MoveLeft<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveLeft<WORLDS, R> *obj = memory.allocate<MoveLeft<WORLDS, R> >();
+    static MoveLeft<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MoveLeft<PAIRS, R> *obj = memory.allocate<MoveLeft<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2813,17 +2814,17 @@ public:
     virtual ~MoveLeft() {};
 };
 
-template<int WORLDS, typename R> class MoveRight: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class MoveRight: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R>& c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R>& c1 = this->s1->r[pair];
         const int width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] << 1) & mask;
@@ -2831,8 +2832,8 @@ public:
         }
     }
 
-    static MoveRight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveRight<WORLDS, R> *obj = memory.allocate<MoveRight<WORLDS, R> >();
+    static MoveRight<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MoveRight<PAIRS, R> *obj = memory.allocate<MoveRight<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2840,31 +2841,31 @@ public:
     virtual ~MoveRight() {};
 };
 
-template<int WORLDS, typename R> class MoveDownEnlarge: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class MoveDownEnlarge: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<MoveUp<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveDown<WORLDS, R>*>(this->s1);
+            !dynamic_cast<MoveUp<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveDown<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width, height + 1, c1.color);
+            this->r[pair].prepareEmpty(c1.width, height + 1, c1.color);
         } else {
-            R *res = this->r[world].prepare(c1.width, height + 1, c1.color);
+            R *res = this->r[pair].prepare(c1.width, height + 1, c1.color);
             res[0] = 0;
             memcpy(res + 1, c1Bitmap, height * sizeof(R));
         }
     }
 
-    static MoveDownEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveDownEnlarge<WORLDS, R> *obj = memory.allocate<MoveDownEnlarge<WORLDS, R> >();
+    static MoveDownEnlarge<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MoveDownEnlarge<PAIRS, R> *obj = memory.allocate<MoveDownEnlarge<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2872,33 +2873,33 @@ public:
     virtual ~MoveDownEnlarge() {};
 };
 
-template<int WORLDS, typename R> class MoveRightEnlarge: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class MoveRightEnlarge: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<MoveUp<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveLeft<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveRight<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveDown<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<MoveDownEnlarge<WORLDS, R>*>(this->s1);
+            !dynamic_cast<MoveUp<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveLeft<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveRight<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveDown<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<MoveDownEnlarge<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R>& c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R>& c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1.width + 1, height, c1.color);
+            this->r[pair].prepareEmpty(c1.width + 1, height, c1.color);
         } else {
-            R *res = this->r[world].prepare(c1.width + 1, height, c1.color);
+            R *res = this->r[pair].prepare(c1.width + 1, height, c1.color);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] << 1);
             }
         }
     }
 
-    static MoveRightEnlarge<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MoveRightEnlarge<WORLDS, R> *obj = memory.allocate<MoveRightEnlarge<WORLDS, R> >();
+    static MoveRightEnlarge<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MoveRightEnlarge<PAIRS, R> *obj = memory.allocate<MoveRightEnlarge<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2906,16 +2907,16 @@ public:
     virtual ~MoveRightEnlarge() {};
 };
 
-template<int WORLDS, typename R> class LineDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class LineDown: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             R cur = 0;
             for (int y = 0; y < height; y++) {
                 res[y] = cur |= c1Bitmap[y];
@@ -2923,8 +2924,8 @@ public:
         }
     }
 
-    static LineDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        LineDown<WORLDS, R> *obj = memory.allocate<LineDown<WORLDS, R> >();
+    static LineDown<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        LineDown<PAIRS, R> *obj = memory.allocate<LineDown<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2932,17 +2933,17 @@ public:
     virtual ~LineDown() {};
 };
 
-template<int WORLDS, typename R> class LineRightDown: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class LineRightDown: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             R cur = 0;
             const R mask = bitmask<R>(width);
             for (int y = 0; y < height; y++) {
@@ -2953,8 +2954,8 @@ public:
         }
     }
 
-    static LineRightDown<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        LineRightDown<WORLDS, R> *obj = memory.allocate<LineRightDown<WORLDS, R> >();
+    static LineRightDown<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        LineRightDown<PAIRS, R> *obj = memory.allocate<LineRightDown<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2962,9 +2963,9 @@ public:
     virtual ~LineRightDown() {};
 };
 
-template<int WORLDS, typename R> class Isolated;
+template<int PAIRS, typename R> class Isolated;
 
-template<int WORLDS, typename R> class IsolatedHV: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class IsolatedHV: public Transform1<PAIRS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
         return cur & ~(prev | next | (cur >> 1) | (cur << 1)); 
     }
@@ -2972,16 +2973,16 @@ template<int WORLDS, typename R> class IsolatedHV: public Transform1<WORLDS, Mon
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<Isolated<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<IsolatedHV<WORLDS, R>*>(this->s1);
+            !dynamic_cast<Isolated<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<IsolatedHV<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static IsolatedHV<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        IsolatedHV<WORLDS, R> *obj = memory.allocate<IsolatedHV<WORLDS, R> >();
+    static IsolatedHV<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        IsolatedHV<PAIRS, R> *obj = memory.allocate<IsolatedHV<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -2989,7 +2990,7 @@ public:
     virtual ~IsolatedHV() {};
 };
 
-template<int WORLDS, typename R> class Isolated: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Isolated: public Transform1<PAIRS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
         const R vert = cur | prev | next;
         return cur & ~(prev | next | (vert >> 1) | (vert << 1)); 
@@ -2998,16 +2999,16 @@ template<int WORLDS, typename R> class Isolated: public Transform1<WORLDS, Mono<
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<Isolated<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<IsolatedHV<WORLDS, R>*>(this->s1);
+            !dynamic_cast<Isolated<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<IsolatedHV<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static Isolated<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Isolated<WORLDS, R> *obj = memory.allocate<Isolated<WORLDS, R> >();
+    static Isolated<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Isolated<PAIRS, R> *obj = memory.allocate<Isolated<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3015,23 +3016,23 @@ public:
     virtual ~Isolated() {};
 };
 
-template<int WORLDS, typename R> class BaloonsUp: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class BaloonsUp: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<BaloonsUp<WORLDS, R>*>(this->s1);
+            !dynamic_cast<BaloonsUp<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int width = c1.width;
         const int height = c1.height;
         if (!c1.bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
             uint8_t histogram[width];
             const R *c1Bitmap = c1.bitmap;
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             memset(histogram, 0, sizeof(histogram));
             for (int y = 0; y < height; y++) {
                 R cur = c1Bitmap[y];
@@ -3055,8 +3056,8 @@ public:
         }
     }
 
-    static BaloonsUp<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        BaloonsUp<WORLDS, R> *obj = memory.allocate<BaloonsUp<WORLDS, R> >();
+    static BaloonsUp<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        BaloonsUp<PAIRS, R> *obj = memory.allocate<BaloonsUp<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3064,28 +3065,28 @@ public:
     virtual ~BaloonsUp() {};
 };
 
-template<int WORLDS, typename R> class Find3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class Find3x3: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<Isolated<WORLDS, R>*>(this->s1) &&
-            !dynamic_cast<Find3x3<WORLDS, R>*>(this->s1);
+            !dynamic_cast<Isolated<PAIRS, R>*>(this->s1) &&
+            !dynamic_cast<Find3x3<PAIRS, R>*>(this->s1);
     }
 };
 
-template<int WORLDS, typename R> class FindSquare3x3: public Find3x3<WORLDS, R>  {
+template<int PAIRS, typename R> class FindSquare3x3: public Find3x3<PAIRS, R>  {
     static R kernel(R prev, R cur, R next) {
         const R vert = cur & prev & next;
         return vert & (vert >> 1) & (vert << 1); 
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static FindSquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindSquare3x3<WORLDS, R> *obj = memory.allocate<FindSquare3x3<WORLDS, R> >();
+    static FindSquare3x3<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindSquare3x3<PAIRS, R> *obj = memory.allocate<FindSquare3x3<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3093,19 +3094,19 @@ public:
     virtual ~FindSquare3x3() {};
 };
 
-template<int WORLDS, typename R> class FindEmptySquare3x3: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class FindEmptySquare3x3: public Transform1<PAIRS, Mono<R>, Mono<R> > {
     static R kernel(R prev, R cur, R next) {
         const R vert = prev & cur & next;
         return prev & ~cur & next & (vert >> 1) & (vert << 1); 
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static FindEmptySquare3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindEmptySquare3x3<WORLDS, R> *obj = memory.allocate<FindEmptySquare3x3<WORLDS, R> >();
+    static FindEmptySquare3x3<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindEmptySquare3x3<PAIRS, R> *obj = memory.allocate<FindEmptySquare3x3<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3113,18 +3114,18 @@ public:
     virtual ~FindEmptySquare3x3() {};
 };
 
-template<int WORLDS, typename R> class FindDiamond3x3: public Find3x3<WORLDS, R> {
+template<int PAIRS, typename R> class FindDiamond3x3: public Find3x3<PAIRS, R> {
     static R kernel(R prev, R cur, R next) {
         return prev & ~cur & next & (cur >> 1) & (cur << 1); 
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static FindDiamond3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindDiamond3x3<WORLDS, R> *obj = memory.allocate<FindDiamond3x3<WORLDS, R> >();
+    static FindDiamond3x3<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindDiamond3x3<PAIRS, R> *obj = memory.allocate<FindDiamond3x3<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3132,18 +3133,18 @@ public:
     virtual ~FindDiamond3x3() {};
 };
 
-template<int WORLDS, typename R> class FindCross3x3: public Find3x3<WORLDS, R> {
+template<int PAIRS, typename R> class FindCross3x3: public Find3x3<PAIRS, R> {
     static R kernel(R prev, R cur, R next) {
         return prev & cur & next & (cur >> 1) & (cur << 1); 
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static FindCross3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindCross3x3<WORLDS, R> *obj = memory.allocate<FindCross3x3<WORLDS, R> >();
+    static FindCross3x3<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindCross3x3<PAIRS, R> *obj = memory.allocate<FindCross3x3<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3151,19 +3152,19 @@ public:
     virtual ~FindCross3x3() {};
 };
 
-template<int WORLDS, typename R> class FindSkew3x3: public Find3x3<WORLDS, R> {
+template<int PAIRS, typename R> class FindSkew3x3: public Find3x3<PAIRS, R> {
     static R kernel(R prev, R cur, R next) {
         const R vert = prev & ~cur & next;
         return ~prev & cur & ~next & (vert >> 1) & (vert << 1); 
     }
 
 public:
-    virtual void recalc(const int world) {
-        this->r[world].localFilter2(this->s1->r[world], kernel);
+    virtual void recalc(const int pair) {
+        this->r[pair].localFilter2(this->s1->r[pair], kernel);
     }
 
-    static FindSkew3x3<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindSkew3x3<WORLDS, R> *obj = memory.allocate<FindSkew3x3<WORLDS, R> >();
+    static FindSkew3x3<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindSkew3x3<PAIRS, R> *obj = memory.allocate<FindSkew3x3<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3171,17 +3172,17 @@ public:
     virtual ~FindSkew3x3() {};
 };
 
-template<int WORLDS, typename R> class CompleteSquare2x2: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class CompleteSquare2x2: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             R cur = c1Bitmap[0];
             R prev;
             if (height) {
@@ -3201,8 +3202,8 @@ public:
         }
     }
 
-    static CompleteSquare2x2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CompleteSquare2x2<WORLDS, R> *obj = memory.allocate<CompleteSquare2x2<WORLDS, R> >();
+    static CompleteSquare2x2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CompleteSquare2x2<PAIRS, R> *obj = memory.allocate<CompleteSquare2x2<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3254,15 +3255,15 @@ template<typename R> Rect getWhiteRect(const R* bitmap, num_t height) {
     return rect;
 };
 
-template<int WORLDS, typename R> class BoundsWhite: public Transform1<WORLDS, Rect, Mono<R> > {
+template<int PAIRS, typename R> class BoundsWhite: public Transform1<PAIRS, Rect, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        this->r[world] = getWhiteRect<R>(c1.bitmap, c1.height);
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        this->r[pair] = getWhiteRect<R>(c1.bitmap, c1.height);
     }
 
-    static BoundsWhite<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        BoundsWhite<WORLDS, R> *obj = memory.allocate<BoundsWhite<WORLDS, R> >();
+    static BoundsWhite<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        BoundsWhite<PAIRS, R> *obj = memory.allocate<BoundsWhite<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3290,20 +3291,20 @@ template<typename R> Rect trimBlack(Mono<R> &mono, const R* c1Bitmap, int c1Heig
     return rect;
 }
 
-template<int WORLDS, typename R> class TrimBlack: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class TrimBlack: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         return
-            !dynamic_cast<TrimBlack<WORLDS, R>*>(this->s1);
+            !dynamic_cast<TrimBlack<PAIRS, R>*>(this->s1);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        trimBlack<R>(this->r[world], c1.bitmap, c1.height, c1.color);
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        trimBlack<R>(this->r[pair], c1.bitmap, c1.height, c1.color);
     }
 
-    static TrimBlack<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        TrimBlack<WORLDS, R> *obj = memory.allocate<TrimBlack<WORLDS, R> >();
+    static TrimBlack<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        TrimBlack<PAIRS, R> *obj = memory.allocate<TrimBlack<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3311,25 +3312,25 @@ public:
     virtual ~TrimBlack() {};
 };
 
-template<int WORLDS, typename R> class ConstImage: public Transform2<WORLDS, Image<R>, Rect, Col> {
+template<int PAIRS, typename R> class ConstImage: public Transform2<PAIRS, Image<R>, Rect, Col> {
 public:
     virtual bool isReasonable() const {
         const Rect* c1 = this->s1->r;
         const Col* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (!c1[world].isEmpty() || c2[world] < 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (!c1[pair].isEmpty() || c2[pair] < 0) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Rect c1 = this->s1->r[world];
-        const col_t c2 = ensureCol(this->s2->r[world]);
+    virtual void recalc(const int pair) {
+        const Rect c1 = this->s1->r[pair];
+        const col_t c2 = ensureCol(this->s2->r[pair]);
         const int width = c1.width();
         const int height = c1.height();
-        Image<R> &img = this->r[world];
+        Image<R> &img = this->r[pair];
         img.prepare(width, height);
 
         const R mask = bitmask<R>(width);
@@ -3341,8 +3342,8 @@ public:
         img.colors = (((uint16_t)1) << c2);
     }
 
-    static ConstImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ConstImage<WORLDS, R> *obj = memory.allocate<ConstImage<WORLDS, R> >();
+    static ConstImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ConstImage<PAIRS, R> *obj = memory.allocate<ConstImage<PAIRS, R> >();
         obj->setData(data.r1, data.c1);
         return obj;
     }
@@ -3350,25 +3351,25 @@ public:
     virtual ~ConstImage() {};
 };
 
-template<int WORLDS, typename R> class BlackMono: public Transform1<WORLDS, Mono<R>, Rect> {
+template<int PAIRS, typename R> class BlackMono: public Transform1<PAIRS, Mono<R>, Rect> {
 public:
     virtual bool isReasonable() const {
         const Rect* c1 = this->s1->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (!c1[world].isEmpty()) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (!c1[pair].isEmpty()) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Rect c1 = this->s1->r[world];
-        this->r[world].prepareEmpty(c1.width(), c1.height(), -1);
+    virtual void recalc(const int pair) {
+        const Rect c1 = this->s1->r[pair];
+        this->r[pair].prepareEmpty(c1.width(), c1.height(), -1);
     }
 
-    static BlackMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        BlackMono<WORLDS, R> *obj = memory.allocate<BlackMono<WORLDS, R> >();
+    static BlackMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        BlackMono<PAIRS, R> *obj = memory.allocate<BlackMono<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3376,31 +3377,31 @@ public:
     virtual ~BlackMono() {};
 };
 
-template<int WORLDS, typename R> class WhiteMono: public Transform1<WORLDS, Mono<R>, Rect> {
+template<int PAIRS, typename R> class WhiteMono: public Transform1<PAIRS, Mono<R>, Rect> {
 public:
     virtual bool isReasonable() const {
         const Rect* c1 = this->s1->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (!c1[world].isEmpty()) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (!c1[pair].isEmpty()) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Rect c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Rect c1 = this->s1->r[pair];
         const int width = c1.width();
         const int height = c1.height();
-        R* res = this->r[world].prepare(width, height, -1);
+        R* res = this->r[pair].prepare(width, height, -1);
         const R mask = bitmask<R>(width);
         for (int y = 0; y < height; y++) {
             res[y] = mask;
         }
     }
 
-    static WhiteMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        WhiteMono<WORLDS, R> *obj = memory.allocate<WhiteMono<WORLDS, R> >();
+    static WhiteMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        WhiteMono<PAIRS, R> *obj = memory.allocate<WhiteMono<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3408,37 +3409,37 @@ public:
     virtual ~WhiteMono() {};
 };
 
-template<int WORLDS, typename R> class GetColorAt: public Transform2<WORLDS, Col, Image<R>, Pos> {
+template<int PAIRS, typename R> class GetColorAt: public Transform2<PAIRS, Col, Image<R>, Pos> {
 public:
     virtual bool isReasonable() const {
         const Image<R>* c1 = this->s1->r;
         const Pos* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
+        for (int pair = 0; pair < PAIRS; pair++) {
             int x = c2->x;
             int y = c2->y;
-            if (x < 0 || y < 0 || x >= c1[world].width || y >= c1[world].height) {
+            if (x < 0 || y < 0 || x >= c1[pair].width || y >= c1[pair].height) {
                 return false;
             }
         }
         return true;
     }
 
-    virtual void recalc(const int world) {
+    virtual void recalc(const int pair) {
         const Image<R>* c1 = this->s1->r;
         const Pos* c2 = this->s2->r;
         int x = c2->x;
         int y = c2->y;
-        this->r[world].v = -1;
+        this->r[pair].v = -1;
         forColors(c1) {
             if ((bitmap[y] >> x) & 1) {
-                this->r[world].v = currentColor;
+                this->r[pair].v = currentColor;
                 break;
             }
         }
     }
 
-    static GetColorAt<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        GetColorAt<WORLDS, R> *obj = memory.allocate<GetColorAt<WORLDS, R> >();
+    static GetColorAt<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        GetColorAt<PAIRS, R> *obj = memory.allocate<GetColorAt<PAIRS, R> >();
         obj->setData(data.img1, data.p1);
         return obj;
     }
@@ -3446,14 +3447,14 @@ public:
     virtual ~GetColorAt() {};
 };
 
-template<int WORLDS, typename R> class StripesH: public Transform2<WORLDS, Mono<R>, Rect, Col> {
+template<int PAIRS, typename R> class StripesH: public Transform2<PAIRS, Mono<R>, Rect, Col> {
 public:
-    virtual void recalc(const int world) {
-        const Rect c1 = this->s1->r[world];
-        const col_t c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Rect c1 = this->s1->r[pair];
+        const col_t c2 = this->s2->r[pair];
         const int width = c1.width();
         const int height = c1.height();
-        R* res = this->r[world].prepare(width, height, c2);
+        R* res = this->r[pair].prepare(width, height, c2);
         R mask = bitmask<R>(width);
         memset(res, 0, height * sizeof(R));
         for (int y = 0; y < height; y += 2) {
@@ -3461,8 +3462,8 @@ public:
         }
     }
 
-    static StripesH<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        StripesH<WORLDS, R> *obj = memory.allocate<StripesH<WORLDS, R> >();
+    static StripesH<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        StripesH<PAIRS, R> *obj = memory.allocate<StripesH<PAIRS, R> >();
         obj->setData(data.r1, data.c1);
         return obj;
     }
@@ -3470,14 +3471,14 @@ public:
     virtual ~StripesH() {};
 };
 
-template<int WORLDS, typename R> class StripesV: public Transform2<WORLDS, Mono<R>, Rect, Col> {
+template<int PAIRS, typename R> class StripesV: public Transform2<PAIRS, Mono<R>, Rect, Col> {
 public:
-    virtual void recalc(const int world) {
-        const Rect c1 = this->s1->r[world];
-        const col_t c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Rect c1 = this->s1->r[pair];
+        const col_t c2 = this->s2->r[pair];
         const int width = c1.width();
         const int height = c1.height();
-        R* res = this->r[world].prepare(width, height, c2);
+        R* res = this->r[pair].prepare(width, height, c2);
         R mask = 0;
         for (int x = 0; x < width; x += 2) {
             mask <<= 2;
@@ -3488,8 +3489,8 @@ public:
         }
     }
 
-    static StripesV<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        StripesV<WORLDS, R> *obj = memory.allocate<StripesV<WORLDS, R> >();
+    static StripesV<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        StripesV<PAIRS, R> *obj = memory.allocate<StripesV<PAIRS, R> >();
         obj->setData(data.r1, data.c1);
         return obj;
     }
@@ -3497,7 +3498,7 @@ public:
     virtual ~StripesV() {};
 };
 
-template<int WORLDS, typename R> void monoToImage(Image<R> &img, const Mono<R> &c1, const col_t col) {
+template<int PAIRS, typename R> void monoToImage(Image<R> &img, const Mono<R> &c1, const col_t col) {
     const int width = c1.width;
     const int height = c1.height;
     img.prepare(c1);
@@ -3520,27 +3521,27 @@ template<int WORLDS, typename R> void monoToImage(Image<R> &img, const Mono<R> &
     }
 }
 
-template<int WORLDS, typename R> class MonoToImageOriginalColor: public Transform1<WORLDS, Image<R>, Mono<R> >  {
+template<int PAIRS, typename R> class MonoToImageOriginalColor: public Transform1<PAIRS, Image<R>, Mono<R> >  {
 public:
     virtual bool isReasonable() const {
         const Mono<R>* c1 = this->s1->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (c1[world].bitmap && c1[world].color > 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (c1[pair].bitmap && c1[pair].color > 0) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const col_t col = ensureCol(c1.color);
-        Image<R> &img = this->r[world];
-        monoToImage<WORLDS, R>(img, c1, col);
+        Image<R> &img = this->r[pair];
+        monoToImage<PAIRS, R>(img, c1, col);
     }
 
-    static MonoToImageOriginalColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MonoToImageOriginalColor<WORLDS, R> *obj = memory.allocate<MonoToImageOriginalColor<WORLDS, R> >();
+    static MonoToImageOriginalColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MonoToImageOriginalColor<PAIRS, R> *obj = memory.allocate<MonoToImageOriginalColor<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3548,28 +3549,28 @@ public:
     virtual ~MonoToImageOriginalColor() {};
 };
 
-template<int WORLDS, typename R> class MonoToImage: public Transform2<WORLDS, Image<R>, Mono<R>, Col>  {
+template<int PAIRS, typename R> class MonoToImage: public Transform2<PAIRS, Image<R>, Mono<R>, Col>  {
 public:
     virtual bool isReasonable() const {
         const Mono<R>* c1 = this->s1->r;
         const Col* col = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (c1[world].bitmap && ((col_t)col[world]) > 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (c1[pair].bitmap && ((col_t)col[pair]) > 0) {
                 return true;
             }
         }
         return false;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const col_t col = this->s2->r[world];
-        Image<R> &img = this->r[world];
-        monoToImage<WORLDS, R>(img, c1, col);
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const col_t col = this->s2->r[pair];
+        Image<R> &img = this->r[pair];
+        monoToImage<PAIRS, R>(img, c1, col);
     }
 
-    static MonoToImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MonoToImage<WORLDS, R> *obj = memory.allocate<MonoToImage<WORLDS, R> >();
+    static MonoToImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MonoToImage<PAIRS, R> *obj = memory.allocate<MonoToImage<PAIRS, R> >();
         obj->setData(data.mono1, data.c1);
         return obj;
     }
@@ -3577,14 +3578,14 @@ public:
     virtual ~MonoToImage() {};
 };
 
-template<int WORLDS, typename R> class BoundsMono: public Transform1<WORLDS, Rect, Mono<R> > {
+template<int PAIRS, typename R> class BoundsMono: public Transform1<PAIRS, Rect, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world] = this->s1->r[world].getRect();
+    virtual void recalc(const int pair) {
+        this->r[pair] = this->s1->r[pair].getRect();
     }
 
-    static BoundsMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        BoundsMono<WORLDS, R> *obj = memory.allocate<BoundsMono<WORLDS, R> >();
+    static BoundsMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        BoundsMono<PAIRS, R> *obj = memory.allocate<BoundsMono<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3592,14 +3593,14 @@ public:
     virtual ~BoundsMono() {};
 };
 
-template<int WORLDS, typename R> class BoundsImage: public Transform1<WORLDS, Rect, Image<R> > {
+template<int PAIRS, typename R> class BoundsImage: public Transform1<PAIRS, Rect, Image<R> > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world] = this->s1->r[world].getRect();
+    virtual void recalc(const int pair) {
+        this->r[pair] = this->s1->r[pair].getRect();
     }
 
-    static BoundsImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        BoundsImage<WORLDS, R> *obj = memory.allocate<BoundsImage<WORLDS, R> >();
+    static BoundsImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        BoundsImage<PAIRS, R> *obj = memory.allocate<BoundsImage<PAIRS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -3607,14 +3608,14 @@ public:
     virtual ~BoundsImage() {};
 };
 
-template<int WORLDS, typename R> class OriginalColor: public Transform1<WORLDS, Col, Mono<R> > {
+template<int PAIRS, typename R> class OriginalColor: public Transform1<PAIRS, Col, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].color;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].color;
     }
 
-    static OriginalColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        OriginalColor<WORLDS, R> *obj = memory.allocate<OriginalColor<WORLDS, R> >();
+    static OriginalColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        OriginalColor<PAIRS, R> *obj = memory.allocate<OriginalColor<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -3622,14 +3623,14 @@ public:
     virtual ~OriginalColor() {};
 };
 
-template<int WORLDS, typename R> class RectWidth: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectWidth: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].width();
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].width();
     }
 
-    static RectWidth<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectWidth<WORLDS, R> *obj = memory.allocate<RectWidth<WORLDS, R> >();
+    static RectWidth<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectWidth<PAIRS, R> *obj = memory.allocate<RectWidth<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3637,14 +3638,14 @@ public:
     virtual ~RectWidth() {};
 };
 
-template<int WORLDS, typename R> class RectHeight: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectHeight: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].height();
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].height();
     }
 
-    static RectHeight<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectHeight<WORLDS, R> *obj = memory.allocate<RectHeight<WORLDS, R> >();
+    static RectHeight<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectHeight<PAIRS, R> *obj = memory.allocate<RectHeight<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3652,14 +3653,14 @@ public:
     virtual ~RectHeight() {};
 };
 
-template<int WORLDS, typename R> class RectX1: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectX1: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].x1;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].x1;
     }
 
-    static RectX1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectX1<WORLDS, R> *obj = memory.allocate<RectX1<WORLDS, R> >();
+    static RectX1<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectX1<PAIRS, R> *obj = memory.allocate<RectX1<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3667,14 +3668,14 @@ public:
     virtual ~RectX1() {};
 };
 
-template<int WORLDS, typename R> class RectY1: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectY1: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].y1;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].y1;
     }
 
-    static RectY1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectY1<WORLDS, R> *obj = memory.allocate<RectY1<WORLDS, R> >();
+    static RectY1<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectY1<PAIRS, R> *obj = memory.allocate<RectY1<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3682,14 +3683,14 @@ public:
     virtual ~RectY1() {};
 };
 
-template<int WORLDS, typename R> class RectX2: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectX2: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].x2;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].x2;
     }
 
-    static RectX2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectX2<WORLDS, R> *obj = memory.allocate<RectX2<WORLDS, R> >();
+    static RectX2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectX2<PAIRS, R> *obj = memory.allocate<RectX2<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3697,14 +3698,14 @@ public:
     virtual ~RectX2() {};
 };
 
-template<int WORLDS, typename R> class RectY2: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectY2: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].y2;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].y2;
     }
 
-    static RectY2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectY2<WORLDS, R> *obj = memory.allocate<RectY2<WORLDS, R> >();
+    static RectY2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectY2<PAIRS, R> *obj = memory.allocate<RectY2<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3712,14 +3713,14 @@ public:
     virtual ~RectY2() {};
 };
 
-template<int WORLDS, typename R> class RectX2M1: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectX2M1: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].x2 - 1;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].x2 - 1;
     }
 
-    static RectX2M1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectX2M1<WORLDS, R> *obj = memory.allocate<RectX2M1<WORLDS, R> >();
+    static RectX2M1<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectX2M1<PAIRS, R> *obj = memory.allocate<RectX2M1<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3727,14 +3728,14 @@ public:
     virtual ~RectX2M1() {};
 };
 
-template<int WORLDS, typename R> class RectY2M1: public Transform1<WORLDS, Num, Rect> {
+template<int PAIRS, typename R> class RectY2M1: public Transform1<PAIRS, Num, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].y2 - 1;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].y2 - 1;
     }
 
-    static RectY2M1<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectY2M1<WORLDS, R> *obj = memory.allocate<RectY2M1<WORLDS, R> >();
+    static RectY2M1<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectY2M1<PAIRS, R> *obj = memory.allocate<RectY2M1<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3742,15 +3743,15 @@ public:
     virtual ~RectY2M1() {};
 };
 
-template<int WORLDS, typename R> class CornerTL: public Transform1<WORLDS, Pos, Rect> {
+template<int PAIRS, typename R> class CornerTL: public Transform1<PAIRS, Pos, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].x = this->s1->r[world].x1;
-        this->r[world].y = this->s1->r[world].y1;
+    virtual void recalc(const int pair) {
+        this->r[pair].x = this->s1->r[pair].x1;
+        this->r[pair].y = this->s1->r[pair].y1;
     }
 
-    static CornerTL<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CornerTL<WORLDS, R> *obj = memory.allocate<CornerTL<WORLDS, R> >();
+    static CornerTL<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CornerTL<PAIRS, R> *obj = memory.allocate<CornerTL<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3758,15 +3759,15 @@ public:
     virtual ~CornerTL() {};
 };
 
-template<int WORLDS, typename R> class CornerTR: public Transform1<WORLDS, Pos, Rect> {
+template<int PAIRS, typename R> class CornerTR: public Transform1<PAIRS, Pos, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].x = this->s1->r[world].x2 - 1;
-        this->r[world].y = this->s1->r[world].y1;
+    virtual void recalc(const int pair) {
+        this->r[pair].x = this->s1->r[pair].x2 - 1;
+        this->r[pair].y = this->s1->r[pair].y1;
     }
 
-    static CornerTR<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CornerTR<WORLDS, R> *obj = memory.allocate<CornerTR<WORLDS, R> >();
+    static CornerTR<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CornerTR<PAIRS, R> *obj = memory.allocate<CornerTR<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3774,15 +3775,15 @@ public:
     virtual ~CornerTR() {};
 };
 
-template<int WORLDS, typename R> class CornerBL: public Transform1<WORLDS, Pos, Rect> {
+template<int PAIRS, typename R> class CornerBL: public Transform1<PAIRS, Pos, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].x = this->s1->r[world].x1;
-        this->r[world].y = this->s1->r[world].y2 - 1;
+    virtual void recalc(const int pair) {
+        this->r[pair].x = this->s1->r[pair].x1;
+        this->r[pair].y = this->s1->r[pair].y2 - 1;
     }
 
-    static CornerBL<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CornerBL<WORLDS, R> *obj = memory.allocate<CornerBL<WORLDS, R> >();
+    static CornerBL<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CornerBL<PAIRS, R> *obj = memory.allocate<CornerBL<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3790,15 +3791,15 @@ public:
     virtual ~CornerBL() {};
 };
 
-template<int WORLDS, typename R> class CornerBR: public Transform1<WORLDS, Pos, Rect> {
+template<int PAIRS, typename R> class CornerBR: public Transform1<PAIRS, Pos, Rect> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].x = this->s1->r[world].x2 - 1;
-        this->r[world].y = this->s1->r[world].y2 - 1;
+    virtual void recalc(const int pair) {
+        this->r[pair].x = this->s1->r[pair].x2 - 1;
+        this->r[pair].y = this->s1->r[pair].y2 - 1;
     }
 
-    static CornerBR<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CornerBR<WORLDS, R> *obj = memory.allocate<CornerBR<WORLDS, R> >();
+    static CornerBR<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CornerBR<PAIRS, R> *obj = memory.allocate<CornerBR<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3806,16 +3807,16 @@ public:
     virtual ~CornerBR() {};
 };
 
-template<int WORLDS, typename R> class RectCenter: public Transform1<WORLDS, Pos, Rect> {
+template<int PAIRS, typename R> class RectCenter: public Transform1<PAIRS, Pos, Rect> {
 public:
-    virtual void recalc(const int world) {
-        const Rect rect = this->s1->r[world];
-        this->r[world].x = (rect.x1 + rect.x2) >> 1;
-        this->r[world].y = (rect.y1 + rect.y2) >> 1;
+    virtual void recalc(const int pair) {
+        const Rect rect = this->s1->r[pair];
+        this->r[pair].x = (rect.x1 + rect.x2) >> 1;
+        this->r[pair].y = (rect.y1 + rect.y2) >> 1;
     }
 
-    static RectCenter<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectCenter<WORLDS, R> *obj = memory.allocate<RectCenter<WORLDS, R> >();
+    static RectCenter<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectCenter<PAIRS, R> *obj = memory.allocate<RectCenter<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -3823,14 +3824,14 @@ public:
     virtual ~RectCenter() {};
 };
 
-template<int WORLDS, typename R> class Minus: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Minus: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v - this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v - this->s2->r[pair].v;
     }
 
-    static Minus<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Minus<WORLDS, R> *obj = memory.allocate<Minus<WORLDS, R> >();
+    static Minus<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Minus<PAIRS, R> *obj = memory.allocate<Minus<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3838,14 +3839,14 @@ public:
     virtual ~Minus() {};
 };
 
-template<int WORLDS, typename R> class Plus: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Plus: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v + this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v + this->s2->r[pair].v;
     }
 
-    static Plus<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Plus<WORLDS, R> *obj = memory.allocate<Plus<WORLDS, R> >();
+    static Plus<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Plus<PAIRS, R> *obj = memory.allocate<Plus<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3853,15 +3854,15 @@ public:
     virtual ~Plus() {};
 };
 
-template<int WORLDS, typename R> class Divide: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Divide: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        const num_t b = this->s2->r[world].v;
-        this->r[world].v = b > 0 ? this->s1->r[world].v / b : 64;
+    virtual void recalc(const int pair) {
+        const num_t b = this->s2->r[pair].v;
+        this->r[pair].v = b > 0 ? this->s1->r[pair].v / b : 64;
     }
 
-    static Divide<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Divide<WORLDS, R> *obj = memory.allocate<Divide<WORLDS, R> >();
+    static Divide<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Divide<PAIRS, R> *obj = memory.allocate<Divide<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3869,15 +3870,15 @@ public:
     virtual ~Divide() {};
 };
 
-template<int WORLDS, typename R> class Reminder: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Reminder: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        const num_t b = this->s2->r[world].v;
-        this->r[world].v = b > 0 ? this->s1->r[world].v % b : 0;
+    virtual void recalc(const int pair) {
+        const num_t b = this->s2->r[pair].v;
+        this->r[pair].v = b > 0 ? this->s1->r[pair].v % b : 0;
     }
 
-    static Reminder<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Reminder<WORLDS, R> *obj = memory.allocate<Reminder<WORLDS, R> >();
+    static Reminder<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Reminder<PAIRS, R> *obj = memory.allocate<Reminder<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3885,14 +3886,14 @@ public:
     virtual ~Reminder() {};
 };
 
-template<int WORLDS, typename R> class Multiply: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Multiply: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v * this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v * this->s2->r[pair].v;
     }
 
-    static Multiply<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Multiply<WORLDS, R> *obj = memory.allocate<Multiply<WORLDS, R> >();
+    static Multiply<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Multiply<PAIRS, R> *obj = memory.allocate<Multiply<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3900,14 +3901,14 @@ public:
     virtual ~Multiply() {};
 };
 
-template<int WORLDS, typename R> class Min: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Min: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = min(this->s1->r[world].v, this->s2->r[world].v);
+    virtual void recalc(const int pair) {
+        this->r[pair].v = min(this->s1->r[pair].v, this->s2->r[pair].v);
     }
 
-    static Min<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Min<WORLDS, R> *obj = memory.allocate<Min<WORLDS, R> >();
+    static Min<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Min<PAIRS, R> *obj = memory.allocate<Min<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3915,14 +3916,14 @@ public:
     virtual ~Min() {};
 };
 
-template<int WORLDS, typename R> class Max: public Transform2<WORLDS, Num, Num, Num> {
+template<int PAIRS, typename R> class Max: public Transform2<PAIRS, Num, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = max(this->s1->r[world].v, this->s2->r[world].v);
+    virtual void recalc(const int pair) {
+        this->r[pair].v = max(this->s1->r[pair].v, this->s2->r[pair].v);
     }
 
-    static Max<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Max<WORLDS, R> *obj = memory.allocate<Max<WORLDS, R> >();
+    static Max<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Max<PAIRS, R> *obj = memory.allocate<Max<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3930,15 +3931,15 @@ public:
     virtual ~Max() {};
 };
 
-template<int WORLDS, typename R> class Divisible: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class Divisible: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        const num_t b = this->s2->r[world].v;
-        this->r[world].v = b && this->s1->r[world].v % b == 0;
+    virtual void recalc(const int pair) {
+        const num_t b = this->s2->r[pair].v;
+        this->r[pair].v = b && this->s1->r[pair].v % b == 0;
     }
 
-    static Divisible<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Divisible<WORLDS, R> *obj = memory.allocate<Divisible<WORLDS, R> >();
+    static Divisible<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Divisible<PAIRS, R> *obj = memory.allocate<Divisible<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3946,14 +3947,14 @@ public:
     virtual ~Divisible() {};
 };
 
-template<int WORLDS, typename R> class Equals: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class Equals: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v == this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v == this->s2->r[pair].v;
     }
 
-    static Equals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Equals<WORLDS, R> *obj = memory.allocate<Equals<WORLDS, R> >();
+    static Equals<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Equals<PAIRS, R> *obj = memory.allocate<Equals<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3961,14 +3962,14 @@ public:
     virtual ~Equals() {};
 };
 
-template<int WORLDS, typename R> class Greater: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class Greater: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v > this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v > this->s2->r[pair].v;
     }
 
-    static Greater<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Greater<WORLDS, R> *obj = memory.allocate<Greater<WORLDS, R> >();
+    static Greater<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Greater<PAIRS, R> *obj = memory.allocate<Greater<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3976,14 +3977,14 @@ public:
     virtual ~Greater() {};
 };
 
-template<int WORLDS, typename R> class Smaller: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class Smaller: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v < this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v < this->s2->r[pair].v;
     }
 
-    static Smaller<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Smaller<WORLDS, R> *obj = memory.allocate<Smaller<WORLDS, R> >();
+    static Smaller<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Smaller<PAIRS, R> *obj = memory.allocate<Smaller<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -3991,14 +3992,14 @@ public:
     virtual ~Smaller() {};
 };
 
-template<int WORLDS, typename R> class NotEquals: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class NotEquals: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v != this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v != this->s2->r[pair].v;
     }
 
-    static NotEquals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        NotEquals<WORLDS, R> *obj = memory.allocate<NotEquals<WORLDS, R> >();
+    static NotEquals<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        NotEquals<PAIRS, R> *obj = memory.allocate<NotEquals<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -4006,14 +4007,14 @@ public:
     virtual ~NotEquals() {};
 };
 
-template<int WORLDS, typename R> class GreaterOrEquals: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class GreaterOrEquals: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v >= this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v >= this->s2->r[pair].v;
     }
 
-    static GreaterOrEquals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        GreaterOrEquals<WORLDS, R> *obj = memory.allocate<GreaterOrEquals<WORLDS, R> >();
+    static GreaterOrEquals<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        GreaterOrEquals<PAIRS, R> *obj = memory.allocate<GreaterOrEquals<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -4021,14 +4022,14 @@ public:
     virtual ~GreaterOrEquals() {};
 };
 
-template<int WORLDS, typename R> class SmallerOrEquals: public Transform2<WORLDS, Bool, Num, Num> {
+template<int PAIRS, typename R> class SmallerOrEquals: public Transform2<PAIRS, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v <= this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v <= this->s2->r[pair].v;
     }
 
-    static SmallerOrEquals<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        SmallerOrEquals<WORLDS, R> *obj = memory.allocate<SmallerOrEquals<WORLDS, R> >();
+    static SmallerOrEquals<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        SmallerOrEquals<PAIRS, R> *obj = memory.allocate<SmallerOrEquals<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -4036,14 +4037,14 @@ public:
     virtual ~SmallerOrEquals() {};
 };
 
-template<int WORLDS, typename R> class EqualsCol: public Transform2<WORLDS, Bool, Col, Col> {
+template<int PAIRS, typename R> class EqualsCol: public Transform2<PAIRS, Bool, Col, Col> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v == this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v == this->s2->r[pair].v;
     }
 
-    static EqualsCol<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        EqualsCol<WORLDS, R> *obj = memory.allocate<EqualsCol<WORLDS, R> >();
+    static EqualsCol<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        EqualsCol<PAIRS, R> *obj = memory.allocate<EqualsCol<PAIRS, R> >();
         obj->setData(data.c1, data.c2);
         return obj;
     }
@@ -4051,14 +4052,14 @@ public:
     virtual ~EqualsCol() {};
 };
 
-template<int WORLDS, typename R> class NotEqualsCol: public Transform2<WORLDS, Bool, Col, Col> {
+template<int PAIRS, typename R> class NotEqualsCol: public Transform2<PAIRS, Bool, Col, Col> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v != this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v != this->s2->r[pair].v;
     }
 
-    static NotEqualsCol<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        NotEqualsCol<WORLDS, R> *obj = memory.allocate<NotEqualsCol<WORLDS, R> >();
+    static NotEqualsCol<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        NotEqualsCol<PAIRS, R> *obj = memory.allocate<NotEqualsCol<PAIRS, R> >();
         obj->setData(data.c1, data.c2);
         return obj;
     }
@@ -4066,14 +4067,14 @@ public:
     virtual ~NotEqualsCol() {};
 };
 
-template<int WORLDS, typename R> class Not: public Transform1<WORLDS, Bool, Bool> {
+template<int PAIRS, typename R> class Not: public Transform1<PAIRS, Bool, Bool> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = !this->s1->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = !this->s1->r[pair].v;
     }
 
-    static Not<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Not<WORLDS, R> *obj = memory.allocate<Not<WORLDS, R> >();
+    static Not<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Not<PAIRS, R> *obj = memory.allocate<Not<PAIRS, R> >();
         obj->setData(data.b1);
         return obj;
     }
@@ -4081,14 +4082,14 @@ public:
     virtual ~Not() {};
 };
 
-template<int WORLDS, typename R> class And: public Transform2<WORLDS, Bool, Bool, Bool> {
+template<int PAIRS, typename R> class And: public Transform2<PAIRS, Bool, Bool, Bool> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v && this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v && this->s2->r[pair].v;
     }
 
-    static And<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        And<WORLDS, R> *obj = memory.allocate<And<WORLDS, R> >();
+    static And<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        And<PAIRS, R> *obj = memory.allocate<And<PAIRS, R> >();
         obj->setData(data.b1, data.b2);
         return obj;
     }
@@ -4096,14 +4097,14 @@ public:
     virtual ~And() {};
 };
 
-template<int WORLDS, typename R> class AndNot: public Transform2<WORLDS, Bool, Bool, Bool> {
+template<int PAIRS, typename R> class AndNot: public Transform2<PAIRS, Bool, Bool, Bool> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v && !this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v && !this->s2->r[pair].v;
     }
 
-    static AndNot<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        AndNot<WORLDS, R> *obj = memory.allocate<AndNot<WORLDS, R> >();
+    static AndNot<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        AndNot<PAIRS, R> *obj = memory.allocate<AndNot<PAIRS, R> >();
         obj->setData(data.b1, data.b2);
         return obj;
     }
@@ -4111,14 +4112,14 @@ public:
     virtual ~AndNot() {};
 };
 
-template<int WORLDS, typename R> class Or: public Transform2<WORLDS, Bool, Bool, Bool> {
+template<int PAIRS, typename R> class Or: public Transform2<PAIRS, Bool, Bool, Bool> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v || this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v || this->s2->r[pair].v;
     }
 
-    static Or<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Or<WORLDS, R> *obj = memory.allocate<Or<WORLDS, R> >();
+    static Or<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Or<PAIRS, R> *obj = memory.allocate<Or<PAIRS, R> >();
         obj->setData(data.b1, data.b2);
         return obj;
     }
@@ -4126,14 +4127,14 @@ public:
     virtual ~Or() {};
 };
 
-template<int WORLDS, typename R> class Xor: public Transform2<WORLDS, Bool, Bool, Bool> {
+template<int PAIRS, typename R> class Xor: public Transform2<PAIRS, Bool, Bool, Bool> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v ^ this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v ^ this->s2->r[pair].v;
     }
 
-    static Xor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        Xor<WORLDS, R> *obj = memory.allocate<Xor<WORLDS, R> >();
+    static Xor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        Xor<PAIRS, R> *obj = memory.allocate<Xor<PAIRS, R> >();
         obj->setData(data.b1, data.b2);
         return obj;
     }
@@ -4141,14 +4142,14 @@ public:
     virtual ~Xor() {};
 };
 
-template<int WORLDS, typename R> class IfElseNum: public Transform3<WORLDS, Num, Bool, Num, Num> {
+template<int PAIRS, typename R> class IfElseNum: public Transform3<PAIRS, Num, Bool, Num, Num> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v ? this->s2->r[world].v : this->s3->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v ? this->s2->r[pair].v : this->s3->r[pair].v;
     }
 
-    static IfElseNum<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        IfElseNum<WORLDS, R> *obj = memory.allocate<IfElseNum<WORLDS, R> >();
+    static IfElseNum<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        IfElseNum<PAIRS, R> *obj = memory.allocate<IfElseNum<PAIRS, R> >();
         obj->setData(data.b1, data.n1, data.n2);
         return obj;
     }
@@ -4156,14 +4157,14 @@ public:
     virtual ~IfElseNum() {};
 };
 
-template<int WORLDS, typename R> class IfElseCol: public Transform3<WORLDS, Col, Bool, Col, Col> {
+template<int PAIRS, typename R> class IfElseCol: public Transform3<PAIRS, Col, Bool, Col, Col> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].v ? this->s2->r[world].v : this->s3->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].v ? this->s2->r[pair].v : this->s3->r[pair].v;
     }
 
-    static IfElseCol<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        IfElseCol<WORLDS, R> *obj = memory.allocate<IfElseCol<WORLDS, R> >();
+    static IfElseCol<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        IfElseCol<PAIRS, R> *obj = memory.allocate<IfElseCol<PAIRS, R> >();
         obj->setData(data.b1, data.c1, data.c2);
         return obj;
     }
@@ -4171,14 +4172,14 @@ public:
     virtual ~IfElseCol() {};
 };
 
-template<int WORLDS, typename R> class IfElseMono: public Transform3<WORLDS, Mono<R>, Bool, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class IfElseMono: public Transform3<PAIRS, Mono<R>, Bool, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world] = this->s1->r[world].v ? this->s2->r[world] : this->s3->r[world];
+    virtual void recalc(const int pair) {
+        this->r[pair] = this->s1->r[pair].v ? this->s2->r[pair] : this->s3->r[pair];
     }
 
-    static IfElseMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        IfElseMono<WORLDS, R> *obj = memory.allocate<IfElseMono<WORLDS, R> >();
+    static IfElseMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        IfElseMono<PAIRS, R> *obj = memory.allocate<IfElseMono<PAIRS, R> >();
         obj->setData(data.b1, data.mono1, data.mono2);
         return obj;
     }
@@ -4186,14 +4187,14 @@ public:
     virtual ~IfElseMono() {};
 };
 
-template<int WORLDS, typename R> class IfElseImage: public Transform3<WORLDS, Image<R>, Bool, Image<R>, Image<R> > {
+template<int PAIRS, typename R> class IfElseImage: public Transform3<PAIRS, Image<R>, Bool, Image<R>, Image<R> > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world] = this->s1->r[world].v ? this->s2->r[world] : this->s3->r[world];
+    virtual void recalc(const int pair) {
+        this->r[pair] = this->s1->r[pair].v ? this->s2->r[pair] : this->s3->r[pair];
     }
 
-    static IfElseImage<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        IfElseImage<WORLDS, R> *obj = memory.allocate<IfElseImage<WORLDS, R> >();
+    static IfElseImage<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        IfElseImage<PAIRS, R> *obj = memory.allocate<IfElseImage<PAIRS, R> >();
         obj->setData(data.b1, data.img1, data.img2);
         return obj;
     }
@@ -4203,12 +4204,12 @@ public:
 
 
 
-template<int WORLDS, typename R> class DivideBase: public Transform3<WORLDS, Num, Num, Num, Num> {
+template<int PAIRS, typename R> class DivideBase: public Transform3<PAIRS, Num, Num, Num, Num> {
 public:
     virtual bool isReasonable() const {
-        for (int world = 0; world < WORLDS; world++) {
-            const num_t a = this->s2->r[world].v;
-            const num_t b = this->s3->r[world].v;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const num_t a = this->s2->r[pair].v;
+            const num_t b = this->s3->r[pair].v;
             if (a <= 0 || b < 0 || b >= a) {
                 return false;
             }
@@ -4217,13 +4218,13 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class DivideW: public Transform3<WORLDS, Rect, Rect, Num, Num> {
+template<int PAIRS, typename R> class DivideW: public Transform3<PAIRS, Rect, Rect, Num, Num> {
 public:
     virtual bool isReasonable() const {
-        for (int world = 0; world < WORLDS; world++) {
-            const num_t width = this->s1->r[world].width();
-            const num_t a = this->s2->r[world].v;
-            const num_t b = this->s3->r[world].v;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const num_t width = this->s1->r[pair].width();
+            const num_t a = this->s2->r[pair].v;
+            const num_t b = this->s3->r[pair].v;
             if (a <= 0 || b < 0 || b >= a || a + a >= width + 1 || (width % a != 0 && (width - 1) % a != 0 && (width + 1) % a != 0)) {
                 return false;
             }
@@ -4231,11 +4232,11 @@ public:
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Rect rect = this->s1->r[world];
-        const num_t a = this->s2->r[world].v;
-        const num_t b = this->s3->r[world].v;
-        Rect &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Rect rect = this->s1->r[pair];
+        const num_t a = this->s2->r[pair].v;
+        const num_t b = this->s3->r[pair].v;
+        Rect &res = this->r[pair];
         if (a <= 0 || b < 0 || b >= a) {
             res = rect;
         } else {
@@ -4263,8 +4264,8 @@ public:
         }
     }
 
-    static DivideW<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        DivideW<WORLDS, R> *obj = memory.allocate<DivideW<WORLDS, R> >();
+    static DivideW<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        DivideW<PAIRS, R> *obj = memory.allocate<DivideW<PAIRS, R> >();
         obj->setData(data.r1, data.n1, data.n2);
         return obj;
     }
@@ -4272,13 +4273,13 @@ public:
     virtual ~DivideW() {};
 };
 
-template<int WORLDS, typename R> class DivideH: public Transform3<WORLDS, Rect, Rect, Num, Num> {
+template<int PAIRS, typename R> class DivideH: public Transform3<PAIRS, Rect, Rect, Num, Num> {
 public:
     virtual bool isReasonable() const {
-        for (int world = 0; world < WORLDS; world++) {
-            const num_t height = this->s1->r[world].height();
-            const num_t a = this->s2->r[world].v;
-            const num_t b = this->s3->r[world].v;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const num_t height = this->s1->r[pair].height();
+            const num_t a = this->s2->r[pair].v;
+            const num_t b = this->s3->r[pair].v;
             if (a <= 0 || b < 0 || b >= a || a + a >= height + 1 || (height % a != 0 && (height - 1) % a != 0 && (height + 1) % a != 0)) {
                 return false;
             }
@@ -4286,11 +4287,11 @@ public:
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Rect rect = this->s1->r[world];
-        const num_t a = this->s2->r[world].v;
-        const num_t b = this->s3->r[world].v;
-        Rect &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Rect rect = this->s1->r[pair];
+        const num_t a = this->s2->r[pair].v;
+        const num_t b = this->s3->r[pair].v;
+        Rect &res = this->r[pair];
         if (a <= 0 || b < 0 || b >= a) {
             res = rect;
         } else {
@@ -4318,8 +4319,8 @@ public:
         }
     }
 
-    static DivideH<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        DivideH<WORLDS, R> *obj = memory.allocate<DivideH<WORLDS, R> >();
+    static DivideH<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        DivideH<PAIRS, R> *obj = memory.allocate<DivideH<PAIRS, R> >();
         obj->setData(data.r1, data.n1, data.n2);
         return obj;
     }
@@ -4327,24 +4328,24 @@ public:
     virtual ~DivideH() {};
 };
 
-template<int WORLDS, typename R> class PosXY: public Transform2<WORLDS, Pos, Num, Num> {
+template<int PAIRS, typename R> class PosXY: public Transform2<PAIRS, Pos, Num, Num> {
 public:
     virtual bool isReasonable() const {
-        for (int world = 0; world < WORLDS; world++) {
-            if (this->s1->r[world].v < 0 || this->s2->r[world].v < 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (this->s1->r[pair].v < 0 || this->s2->r[pair].v < 0) {
                 return false;
             }
         }
         return true;
     }
 
-    virtual void recalc(const int world) {
-        this->r[world].x = this->s1->r[world].v;
-        this->r[world].y = this->s2->r[world].v;
+    virtual void recalc(const int pair) {
+        this->r[pair].x = this->s1->r[pair].v;
+        this->r[pair].y = this->s2->r[pair].v;
     }
 
-    static PosXY<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PosXY<WORLDS, R> *obj = memory.allocate<PosXY<WORLDS, R> >();
+    static PosXY<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PosXY<PAIRS, R> *obj = memory.allocate<PosXY<PAIRS, R> >();
         obj->setData(data.n1, data.n2);
         return obj;
     }
@@ -4352,14 +4353,14 @@ public:
     virtual ~PosXY() {};
 };
 
-template<int WORLDS, typename R> class PosX: public Transform1<WORLDS, Num, Pos> {
+template<int PAIRS, typename R> class PosX: public Transform1<PAIRS, Num, Pos> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].x;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].x;
     }
 
-    static PosX<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PosX<WORLDS, R> *obj = memory.allocate<PosX<WORLDS, R> >();
+    static PosX<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PosX<PAIRS, R> *obj = memory.allocate<PosX<PAIRS, R> >();
         obj->setData(data.p1);
         return obj;
     }
@@ -4367,14 +4368,14 @@ public:
     virtual ~PosX() {};
 };
 
-template<int WORLDS, typename R> class PosY: public Transform1<WORLDS, Num, Pos> {
+template<int PAIRS, typename R> class PosY: public Transform1<PAIRS, Num, Pos> {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].y;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].y;
     }
 
-    static PosY<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PosY<WORLDS, R> *obj = memory.allocate<PosY<WORLDS, R> >();
+    static PosY<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PosY<PAIRS, R> *obj = memory.allocate<PosY<PAIRS, R> >();
         obj->setData(data.p1);
         return obj;
     }
@@ -4382,22 +4383,22 @@ public:
     virtual ~PosY() {};
 };
 
-template<int WORLDS, typename R> class RectPosPos: public Transform2<WORLDS, Rect, Pos, Pos> {
+template<int PAIRS, typename R> class RectPosPos: public Transform2<PAIRS, Rect, Pos, Pos> {
 public:
-    virtual void recalc(const int world) {
-        Rect &res = this->r[world];
-        const num_t x1 = this->s1->r[world].x;
-        const num_t y1 = this->s1->r[world].y;
-        const num_t x2 = this->s2->r[world].x;
-        const num_t y2 = this->s2->r[world].y;
+    virtual void recalc(const int pair) {
+        Rect &res = this->r[pair];
+        const num_t x1 = this->s1->r[pair].x;
+        const num_t y1 = this->s1->r[pair].y;
+        const num_t x2 = this->s2->r[pair].x;
+        const num_t y2 = this->s2->r[pair].y;
         res.x1 = min(x1, x2);
         res.y1 = min(y1, y2);
         res.x2 = max(x1, x2) + 1;
         res.y2 = max(y1, y2) + 1;
     }
 
-    static RectPosPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectPosPos<WORLDS, R> *obj = memory.allocate<RectPosPos<WORLDS, R> >();
+    static RectPosPos<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectPosPos<PAIRS, R> *obj = memory.allocate<RectPosPos<PAIRS, R> >();
         obj->setData(data.p1, data.p2);
         return obj;
     }
@@ -4405,19 +4406,19 @@ public:
     virtual ~RectPosPos() {};
 };
 
-template<int WORLDS, typename R> class EnlargeRectByOne: public Transform1<WORLDS, Rect, Rect> {
+template<int PAIRS, typename R> class EnlargeRectByOne: public Transform1<PAIRS, Rect, Rect> {
 public:
-    virtual void recalc(const int world) {
-        const Rect r1 = this->s1->r[world];
-        Rect &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Rect r1 = this->s1->r[pair];
+        Rect &res = this->r[pair];
         res.x1 = r1.x1 - 1;
         res.y1 = r1.y1 - 1;
         res.x2 = r1.x2 + 1;
         res.y2 = r1.y2 + 1;
     }
 
-    static EnlargeRectByOne<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        EnlargeRectByOne<WORLDS, R> *obj = memory.allocate<EnlargeRectByOne<WORLDS, R> >();
+    static EnlargeRectByOne<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        EnlargeRectByOne<PAIRS, R> *obj = memory.allocate<EnlargeRectByOne<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -4425,19 +4426,19 @@ public:
     virtual ~EnlargeRectByOne() {};
 };
 
-template<int WORLDS, typename R> class ShrinkRectByOne: public Transform1<WORLDS, Rect, Rect> {
+template<int PAIRS, typename R> class ShrinkRectByOne: public Transform1<PAIRS, Rect, Rect> {
 public:
-    virtual void recalc(const int world) {
-        const Rect r1 = this->s1->r[world];
-        Rect &res = this->r[world];
+    virtual void recalc(const int pair) {
+        const Rect r1 = this->s1->r[pair];
+        Rect &res = this->r[pair];
         res.x1 = r1.x1 + 1;
         res.y1 = r1.y1 + 1;
         res.x2 = max((int)res.x1, r1.x2 - 1);
         res.y2 = max((int)res.y1, r1.y2 - 1);
     }
 
-    static ShrinkRectByOne<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ShrinkRectByOne<WORLDS, R> *obj = memory.allocate<ShrinkRectByOne<WORLDS, R> >();
+    static ShrinkRectByOne<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ShrinkRectByOne<PAIRS, R> *obj = memory.allocate<ShrinkRectByOne<PAIRS, R> >();
         obj->setData(data.r1);
         return obj;
     }
@@ -4445,15 +4446,15 @@ public:
     virtual ~ShrinkRectByOne() {};
 };
 
-template<int WORLDS, typename R> class MostPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+template<int PAIRS, typename R> class MostPopularColor: public Transform1<PAIRS, Col, Image<R> > {
 public:
     uint16_t constColors;
 
     MostPopularColor(): constColors(1) {
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> *img = &this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> *img = &this->s1->r[pair];
         int maxCount = 0;
         col_t col = 0;
         forColors(img) {
@@ -4473,11 +4474,11 @@ public:
                 col = currentColor;
             }
         }
-        this->r[world].v = col;
+        this->r[pair].v = col;
     }
 
-    static MostPopularColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MostPopularColor<WORLDS, R> *obj = memory.allocate<MostPopularColor<WORLDS, R> >();
+    static MostPopularColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MostPopularColor<PAIRS, R> *obj = memory.allocate<MostPopularColor<PAIRS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -4485,15 +4486,15 @@ public:
     virtual ~MostPopularColor() {};
 };
 
-template<int WORLDS, typename R> class SecondPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+template<int PAIRS, typename R> class SecondPopularColor: public Transform1<PAIRS, Col, Image<R> > {
 public:
     uint16_t constColors;
 
     SecondPopularColor(): constColors(1) {
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> *img = &this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> *img = &this->s1->r[pair];
         int maxCount = 0, maxCount2 = 0;
         col_t col = 0, col2 = 0;
         forColors(img) {
@@ -4518,11 +4519,11 @@ public:
                 col2 = currentColor;
             }
         }
-        this->r[world].v = col2;
+        this->r[pair].v = col2;
     }
 
-    static SecondPopularColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        SecondPopularColor<WORLDS, R> *obj = memory.allocate<SecondPopularColor<WORLDS, R> >();
+    static SecondPopularColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        SecondPopularColor<PAIRS, R> *obj = memory.allocate<SecondPopularColor<PAIRS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -4530,15 +4531,15 @@ public:
     virtual ~SecondPopularColor() {};
 };
 
-template<int WORLDS, typename R> class ThirdPopularColor: public Transform1<WORLDS, Col, Image<R> > {
+template<int PAIRS, typename R> class ThirdPopularColor: public Transform1<PAIRS, Col, Image<R> > {
 public:
     uint16_t constColors;
 
     ThirdPopularColor(): constColors(1) {
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> *img = &this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> *img = &this->s1->r[pair];
         int maxCount = 0, maxCount2 = 0, maxCount3 = 0;
         col_t col = 0, col2 = 0, col3 = 0;
         forColors(img) {
@@ -4570,11 +4571,11 @@ public:
                 col3 = currentColor;
             }
         }
-        this->r[world].v = col3;
+        this->r[pair].v = col3;
     }
 
-    static ThirdPopularColor<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ThirdPopularColor<WORLDS, R> *obj = memory.allocate<ThirdPopularColor<WORLDS, R> >();
+    static ThirdPopularColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ThirdPopularColor<PAIRS, R> *obj = memory.allocate<ThirdPopularColor<PAIRS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -4582,16 +4583,16 @@ public:
     virtual ~ThirdPopularColor() {};
 };
 
-template<int WORLDS, typename R> class JoinHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class JoinHorizontal: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             for (int y = 0; y < height; y++) {
                 const R org = c1Bitmap[y];
                 if (org != (R)0) {
@@ -4608,8 +4609,8 @@ public:
         }
     }
 
-    static JoinHorizontal<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        JoinHorizontal<WORLDS, R> *obj = memory.allocate<JoinHorizontal<WORLDS, R> >();
+    static JoinHorizontal<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        JoinHorizontal<PAIRS, R> *obj = memory.allocate<JoinHorizontal<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -4617,16 +4618,16 @@ public:
     virtual ~JoinHorizontal() {};
 };
 
-template<int WORLDS, typename R> class JoinVertical: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class JoinVertical: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             R mask = 0;
             for (int y = 0; y < height; y++) {
                 R org = c1Bitmap[y];
@@ -4642,8 +4643,8 @@ public:
         }
     }
 
-    static JoinVertical<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        JoinVertical<WORLDS, R> *obj = memory.allocate<JoinVertical<WORLDS, R> >();
+    static JoinVertical<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        JoinVertical<PAIRS, R> *obj = memory.allocate<JoinVertical<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -4651,19 +4652,19 @@ public:
     virtual ~JoinVertical() {};
 };
 
-template<int WORLDS, typename R> class JoinHorizontal2: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class JoinHorizontal2: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const int width = max(c1.width, c2.width);
         const int height = min(c1.height, c2.height);
         const R* c1Bitmap = c1.bitmap;
         const R* c2Bitmap = c2.bitmap;
         if (!c1Bitmap || !c2Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color > 0 ? c1.color : c2.color);
+            this->r[pair].prepareEmpty(width, height, c1.color > 0 ? c1.color : c2.color);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color > 0 ? c1.color : c2.color);
+            R *res = this->r[pair].prepare(width, height, c1.color > 0 ? c1.color : c2.color);
             for (int y = 0; y < height; y++) {
                 const R row1 = c1Bitmap[y];
                 const R row2 = c2Bitmap[y];
@@ -4712,8 +4713,8 @@ public:
         }
     }
 
-    static JoinHorizontal2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        JoinHorizontal2<WORLDS, R> *obj = memory.allocate<JoinHorizontal2<WORLDS, R> >();
+    static JoinHorizontal2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        JoinHorizontal2<PAIRS, R> *obj = memory.allocate<JoinHorizontal2<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -4721,19 +4722,19 @@ public:
     virtual ~JoinHorizontal2() {};
 };
 
-template<int WORLDS, typename R> class JoinVertical2: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class JoinVertical2: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const int width = max(c1.width, c2.width);
         const int height = max(c1.height, c2.height);
         const R* c1Bitmap = c1.bitmap;
         const R* c2Bitmap = c2.bitmap;
         if (!c1Bitmap || !c2Bitmap) {
-            this->r[world].prepareEmpty(width, height, c1.color > 0 ? c1.color : c2.color);
+            this->r[pair].prepareEmpty(width, height, c1.color > 0 ? c1.color : c2.color);
         } else {
-            R *res = this->r[world].prepare(width, height, c1.color > 0 ? c1.color : c2.color);
+            R *res = this->r[pair].prepare(width, height, c1.color > 0 ? c1.color : c2.color);
             R state1 = 0;
             R state2 = 0;
             R remove[height];
@@ -4770,8 +4771,8 @@ public:
         }
     }
 
-    static JoinVertical2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        JoinVertical2<WORLDS, R> *obj = memory.allocate<JoinVertical2<WORLDS, R> >();
+    static JoinVertical2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        JoinVertical2<PAIRS, R> *obj = memory.allocate<JoinVertical2<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -4779,17 +4780,17 @@ public:
     virtual ~JoinVertical2() {};
 };
 
-template<int WORLDS, typename R> class LineHorizontal: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class LineHorizontal: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
             R mask = bitmask<R>(c1.width);
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             for (int y = 0; y < height; y++) {
                 const R org = c1Bitmap[y];
                 if (org != (R)0) {
@@ -4801,8 +4802,8 @@ public:
         }
     }
 
-    static LineHorizontal<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        LineHorizontal<WORLDS, R> *obj = memory.allocate<LineHorizontal<WORLDS, R> >();
+    static LineHorizontal<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        LineHorizontal<PAIRS, R> *obj = memory.allocate<LineHorizontal<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -4810,28 +4811,28 @@ public:
     virtual ~LineHorizontal() {};
 };
 
-template<int WORLDS, typename R> class LineVertical: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class LineVertical: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
             R mask = 0;
             for (int y = 0; y < height; y++) {
                 mask |= c1Bitmap[y];
             }
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             for (int y = 0; y < height; y++) {
                 res[y] = mask;
             }
         }
     }
 
-    static LineVertical<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        LineVertical<WORLDS, R> *obj = memory.allocate<LineVertical<WORLDS, R> >();
+    static LineVertical<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        LineVertical<PAIRS, R> *obj = memory.allocate<LineVertical<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -4930,33 +4931,33 @@ template<typename R> void floodBorder(R* res, const R* c1Bitmap, const int width
 }
 
 
-template<int WORLDS, typename R> class FloodFillPos: public Transform2<WORLDS, Mono<R>, Mono<R>, Pos> {
+template<int PAIRS, typename R> class FloodFillPos: public Transform2<PAIRS, Mono<R>, Mono<R>, Pos> {
 public:
     virtual bool isReasonable() const {
         const Mono<R>* c1 = this->s1->r;
         const Pos* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            if (c2[world].x < 0 || c2[world].x >= c1[world].width || c2[world].y < 0 || c2[world].y >= c1[world].height) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (c2[pair].x < 0 || c2[pair].x >= c1[pair].width || c2[pair].y < 0 || c2[pair].y >= c1[pair].height) {
                 return false;
             }
         }
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Pos c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Pos c2 = this->s2->r[pair];
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
             c1Bitmap = zeroMask<R>();
         }
 
-        R *res = this->r[world].prepare(c1);
+        R *res = this->r[pair].prepare(c1);
         flood<R>(res, c1Bitmap, c1.width, c1.height, c2.x, c2.y, false);
     }
 
-    static FloodFillPos<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FloodFillPos<WORLDS, R> *obj = memory.allocate<FloodFillPos<WORLDS, R> >();
+    static FloodFillPos<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FloodFillPos<PAIRS, R> *obj = memory.allocate<FloodFillPos<PAIRS, R> >();
         obj->setData(data.mono1, data.p1);
         return obj;
     }
@@ -4964,21 +4965,21 @@ public:
     virtual ~FloodFillPos() {};
 };
 
-template<int WORLDS, typename R> class FloodFillBorder: public Transform1<WORLDS, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class FloodFillBorder: public Transform1<PAIRS, Mono<R>, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
         const R* c1Bitmap = c1.bitmap;
         if (!c1Bitmap) {
             c1Bitmap = zeroMask<R>();
         }
 
-        R *res = this->r[world].prepare(c1);
+        R *res = this->r[pair].prepare(c1);
         floodBorder<R>(res, c1Bitmap, c1.width, c1.height, false);
     }
 
-    static FloodFillBorder<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FloodFillBorder<WORLDS, R> *obj = memory.allocate<FloodFillBorder<WORLDS, R> >();
+    static FloodFillBorder<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FloodFillBorder<PAIRS, R> *obj = memory.allocate<FloodFillBorder<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -4986,34 +4987,34 @@ public:
     virtual ~FloodFillBorder() {};
 };
 
-template<int WORLDS, typename R> class FloodFillWhite: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class FloodFillWhite: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
-        return this->s1 != this->s2 && isSameSize<WORLDS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
+        return this->s1 != this->s2 && isSameSize<PAIRS, Mono<R>, Mono<R> >(this->s1->r, this->s2->r);
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const int width = c1.width;
         const int height = c1.height;
         const R* c2Bitmap = c2.bitmap;
         if (width != c2.width || height != c2.height || !width || !height || !c2Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
             const R* c1Bitmap = c1.bitmap;
             if (!c1Bitmap) {
                 c1Bitmap = zeroMask<R>();
             }
 
-            R *res = this->r[world].prepare(c1);
+            R *res = this->r[pair].prepare(c1);
             memcpy(res, c2Bitmap, height * sizeof(R));
             flood2<R>(res, c1Bitmap, width, height, 0, height - 1, false);
         }
     }
 
-    static FloodFillWhite<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FloodFillWhite<WORLDS, R> *obj = memory.allocate<FloodFillWhite<WORLDS, R> >();
+    static FloodFillWhite<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FloodFillWhite<PAIRS, R> *obj = memory.allocate<FloodFillWhite<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -5021,23 +5022,23 @@ public:
     virtual ~FloodFillWhite() {};
 };
 
-template<int WORLDS, typename R> class StampMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class StampMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         const Mono<R>* c1 = this->s1->r;
         const Mono<R>* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const int c1Width = c1[world].width;
-            const int c1Height = c1[world].height;
-            const int c2Width = c2[world].width;
-            const int c2Height = c2[world].height;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const int c1Width = c1[pair].width;
+            const int c1Height = c1[pair].height;
+            const int c2Width = c2[pair].width;
+            const int c2Height = c2[pair].height;
             const int area2 = c2Width * c2Height;
             if (c1Width < c2Width || c1Height < c2Height ||
                 area2 < 2 ||
-                !c1[world].bitmap || !c2[world].bitmap) {
+                !c1[pair].bitmap || !c2[pair].bitmap) {
                 return false;
             }
-            const int cnt = countWhite<R>(c1[world].bitmap, c1Height);
+            const int cnt = countWhite<R>(c1[pair].bitmap, c1Height);
             if (cnt < 1 || cnt > 10 || cnt * area2 > c1Width * c1Height) {
                 return false;
             }
@@ -5045,9 +5046,9 @@ public:
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const int c1Width = c1.width;
         const int c1Height = c1.height;
         const int c2Width = c2.width;
@@ -5055,9 +5056,9 @@ public:
         const R* c1Bitmap = c1.bitmap;
         const R* c2Bitmap = c2.bitmap;
         if (!c1Width || !c1Height || !c1Bitmap || !c2Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(c1Width, c1Height, (c1.color <= 0 ? c2.color : c1.color));
+            R *res = this->r[pair].prepare(c1Width, c1Height, (c1.color <= 0 ? c2.color : c1.color));
             memset(res, 0, c1Height * sizeof(R));
             const int c2Width2 = c2Width >> 1;
             const int c2Height2 = c2Height >> 1;
@@ -5106,8 +5107,8 @@ public:
         }
     }
 
-    static StampMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        StampMono<WORLDS, R> *obj = memory.allocate<StampMono<WORLDS, R> >();
+    static StampMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        StampMono<PAIRS, R> *obj = memory.allocate<StampMono<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -5115,30 +5116,30 @@ public:
     virtual ~StampMono() {};
 };
 
-template<int WORLDS, typename R> class FractalMonoMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Mono<R> > {
+template<int PAIRS, typename R> class FractalMonoMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         const Mono<R>* c1 = this->s1->r;
         const Mono<R>* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const int c1Width = c1[world].width;
-            const int c1Height = c1[world].height;
-            const int c2Width = c2[world].width;
-            const int c2Height = c2[world].height;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const int c1Width = c1[pair].width;
+            const int c1Height = c1[pair].height;
+            const int c2Width = c2[pair].width;
+            const int c2Height = c2[pair].height;
             const int width = c1Width * c2Width;
             const int height = c1Height * c2Height;
             if (width < 1 || width > (sizeof(R) << 3) ||
                 height < 1 || height > (sizeof(R) << 3) ||
-                !c1[world].bitmap || !c2[world].bitmap) {
+                !c1[pair].bitmap || !c2[pair].bitmap) {
                 return false;
             }
         }
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const int c1Width = c1.width;
         const int c1Height = c1.height;
         const int c2Width = c2.width;
@@ -5151,9 +5152,9 @@ public:
             width > (sizeof(R) << 3) ||
             height > (sizeof(R) << 3) ||
             !c1Bitmap || !c2Bitmap) {
-            this->r[world].prepareEmpty(c1);
+            this->r[pair].prepareEmpty(c1);
         } else {
-            R *res = this->r[world].prepare(width, height, (c1.color <= 0 ? c2.color : c1.color));
+            R *res = this->r[pair].prepare(width, height, (c1.color <= 0 ? c2.color : c1.color));
             memset(res, 0, height * sizeof(R));
             int y = 0;
             for (int y1 = 0; y1 < c1Height; y1++) {
@@ -5173,8 +5174,8 @@ public:
         }
     }
 
-    static FractalMonoMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FractalMonoMono<WORLDS, R> *obj = memory.allocate<FractalMonoMono<WORLDS, R> >();
+    static FractalMonoMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FractalMonoMono<PAIRS, R> *obj = memory.allocate<FractalMonoMono<PAIRS, R> >();
         obj->setData(data.mono1, data.mono2);
         return obj;
     }
@@ -5182,30 +5183,30 @@ public:
     virtual ~FractalMonoMono() {};
 };
 
-template<int WORLDS, typename R> class FractalImageMono: public Transform2<WORLDS, Image<R>, Image<R>, Mono<R> > {
+template<int PAIRS, typename R> class FractalImageMono: public Transform2<PAIRS, Image<R>, Image<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
         const Image<R>* c1 = this->s1->r;
         const Mono<R>* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const int c1Width = c1[world].width;
-            const int c1Height = c1[world].height;
-            const int c2Width = c2[world].width;
-            const int c2Height = c2[world].height;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const int c1Width = c1[pair].width;
+            const int c1Height = c1[pair].height;
+            const int c2Width = c2[pair].width;
+            const int c2Height = c2[pair].height;
             const int width = c1Width * c2Width;
             const int height = c1Height * c2Height;
             if (width < 1 || width > (sizeof(R) << 3) ||
                 height < 1 || height > (sizeof(R) << 3) ||
-                !c2[world].bitmap) {
+                !c2[pair].bitmap) {
                 return false;
             }
         }
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Image<R> &c1 = this->s1->r[world];
-        const Mono<R> &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const Mono<R> &c2 = this->s2->r[pair];
         const int c1Width = c1.width;
         const int c1Height = c1.height;
         const int c2Width = c2.width;
@@ -5217,9 +5218,9 @@ public:
             width > (sizeof(R) << 3) ||
             height > (sizeof(R) << 3) ||
             !c2Bitmap) {
-            this->r[world].prepare(0, 0);
+            this->r[pair].prepare(0, 0);
         } else {
-            this->r[world].prepare(width, height);
+            this->r[pair].prepare(width, height);
             memory.allocate<R>(height);
             forColors(&c1) {
                 if (!currentColor) {
@@ -5243,13 +5244,13 @@ public:
                     y += c2Height;
                 }
             }
-            this->r[world].colors = c1.colors | 1;
-            this->r[world].createBackground();
+            this->r[pair].colors = c1.colors | 1;
+            this->r[pair].createBackground();
         }
     }
 
-    static FractalImageMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FractalImageMono<WORLDS, R> *obj = memory.allocate<FractalImageMono<WORLDS, R> >();
+    static FractalImageMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FractalImageMono<PAIRS, R> *obj = memory.allocate<FractalImageMono<PAIRS, R> >();
         obj->setData(data.img1, data.mono2);
         return obj;
     }
@@ -5257,17 +5258,17 @@ public:
     virtual ~FractalImageMono() {};
 };
 
-template<int WORLDS, typename R> class CropMono: public Transform2<WORLDS, Mono<R>, Mono<R>, Rect> {
+template<int PAIRS, typename R> class CropMono: public Transform2<PAIRS, Mono<R>, Mono<R>, Rect> {
 public:
     virtual bool isReasonable() const {
-        if (dynamic_cast<CropMono<WORLDS, R>*>(this->s1)) {
+        if (dynamic_cast<CropMono<PAIRS, R>*>(this->s1)) {
             return false;
         }
 
         const Mono<R>* c1 = this->s1->r;
         const Rect* c2 = this->s2->r;
-        for (int world = 0; world < WORLDS; world++) {
-            const Rect rect = intersection(c1[world].getRect2(), c2[world]);
+        for (int pair = 0; pair < PAIRS; pair++) {
+            const Rect rect = intersection(c1[pair].getRect2(), c2[pair]);
             if (rect.isEmpty()) {
                 return false;
             }
@@ -5275,27 +5276,27 @@ public:
         return true;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &c1 = this->s1->r[world];
-        const Rect &c2 = this->s2->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &c1 = this->s1->r[pair];
+        const Rect &c2 = this->s2->r[pair];
         const Rect rect = intersection(c1.getRect2(), c2);
 
         const int width = rect.width();
         const int height = rect.height();
         if (rect.isEmpty() || !c1.bitmap) {
-            this->r[world].prepareEmpty(0, 0, c1.color);
+            this->r[pair].prepareEmpty(0, 0, c1.color);
         } else {
             const R* c1Bitmap = c1.bitmap + rect.y1;
             const R mask = bitmask<R>(width);
-            R* res = this->r[world].prepare(width, height, c1.color);
+            R* res = this->r[pair].prepare(width, height, c1.color);
             for (int y = 0; y < height; y++) {
                 res[y] = (c1Bitmap[y] >> rect.x1) & mask;
             }
         }
     }
 
-    static CropMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CropMono<WORLDS, R> *obj = memory.allocate<CropMono<WORLDS, R> >();
+    static CropMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CropMono<PAIRS, R> *obj = memory.allocate<CropMono<PAIRS, R> >();
         obj->setData(data.mono1, data.r1);
         return obj;
     }
@@ -5303,12 +5304,12 @@ public:
     virtual ~CropMono() {};
 };
 
-template<int WORLDS, typename R> class FindRectsMono: public Transform1<WORLDS, RectList, Mono<R> > {
+template<int PAIRS, typename R> class FindRectsMono: public Transform1<PAIRS, RectList, Mono<R> > {
 public:
-    virtual void recalc(const int world) {
-        RectList& res = this->r[world];
+    virtual void recalc(const int pair) {
+        RectList& res = this->r[pair];
         res.prepare();
-        const Mono<R> &mono = this->s1->r[world];
+        const Mono<R> &mono = this->s1->r[pair];
         const int width = mono.height;
         const int height = mono.height;
         const R* bitmap = mono.bitmap;
@@ -5354,8 +5355,8 @@ public:
         }
     }
 
-    static FindRectsMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindRectsMono<WORLDS, R> *obj = memory.allocate<FindRectsMono<WORLDS, R> >();
+    static FindRectsMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindRectsMono<PAIRS, R> *obj = memory.allocate<FindRectsMono<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -5363,7 +5364,7 @@ public:
     virtual ~FindRectsMono() {};
 };
 
-template<int WORLDS, typename R> class FindShapesMono: public Transform1<WORLDS, MonoList<R>, Mono<R> > {
+template<int PAIRS, typename R> class FindShapesMono: public Transform1<PAIRS, MonoList<R>, Mono<R> > {
     bool corners;
 
 public:
@@ -5371,10 +5372,10 @@ public:
         this->corners = corners;
     }
 
-    virtual void recalc(const int world) {
-        const Mono<R> &mono = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Mono<R> &mono = this->s1->r[pair];
         const R* bitmap = mono.bitmap;
-        MonoList<R>& res = this->r[world];
+        MonoList<R>& res = this->r[pair];
         res.prepare();
         if (!bitmap) {
             return;
@@ -5407,8 +5408,8 @@ public:
         }
     }
 
-    static FindShapesMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindShapesMono<WORLDS, R> *obj = memory.allocate<FindShapesMono<WORLDS, R> >();
+    static FindShapesMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindShapesMono<PAIRS, R> *obj = memory.allocate<FindShapesMono<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -5416,14 +5417,14 @@ public:
     virtual ~FindShapesMono() {};
 };
 
-template<int WORLDS, typename R> class FindShapesMono2: public FindShapesMono<WORLDS, R> {
+template<int PAIRS, typename R> class FindShapesMono2: public FindShapesMono<PAIRS, R> {
 public:
     FindShapesMono2():
-        FindShapesMono<WORLDS, R>(false) {
+        FindShapesMono<PAIRS, R>(false) {
     }
 
-    static FindShapesMono2<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        FindShapesMono2<WORLDS, R> *obj = memory.allocate<FindShapesMono2<WORLDS, R> >();
+    static FindShapesMono2<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        FindShapesMono2<PAIRS, R> *obj = memory.allocate<FindShapesMono2<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -5431,13 +5432,13 @@ public:
     virtual ~FindShapesMono2() {};
 };
 
-template<int WORLDS, typename R> class ColorsAsMonoList: public Transform1<WORLDS, MonoList<R>, Image<R> > {
+template<int PAIRS, typename R> class ColorsAsMonoList: public Transform1<PAIRS, MonoList<R>, Image<R> > {
 public:
-    virtual void recalc(const int world) {
-        const Image<R> &img = this->s1->r[world];
+    virtual void recalc(const int pair) {
+        const Image<R> &img = this->s1->r[pair];
         const int width = img.width;
         const int height = img.height;
-        MonoList<R>& res = this->r[world];
+        MonoList<R>& res = this->r[pair];
         res.prepare();
         forColors(&img) {
             col_t cur = currentColor;
@@ -5448,8 +5449,8 @@ public:
         }
     }
 
-    static ColorsAsMonoList<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        ColorsAsMonoList<WORLDS, R> *obj = memory.allocate<ColorsAsMonoList<WORLDS, R> >();
+    static ColorsAsMonoList<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        ColorsAsMonoList<PAIRS, R> *obj = memory.allocate<ColorsAsMonoList<PAIRS, R> >();
         obj->setData(data.img1);
         return obj;
     }
@@ -5457,9 +5458,9 @@ public:
     virtual ~ColorsAsMonoList() {};
 };
 
-template<int WORLDS, class T, class T2, class L> class PickFromList: public Transform1<WORLDS, T, L> {
-    virtual void recalc(const int world) {
-        ListItem<T2>* item = this->s1->r[world].list;
+template<int PAIRS, class T, class T2, class L> class PickFromList: public Transform1<PAIRS, T, L> {
+    virtual void recalc(const int pair) {
+        ListItem<T2>* item = this->s1->r[pair].list;
         T2 *res = NULL;
         int score = 1 << (sizeof(int) * 8 - 1); // INT_MIN
         for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
@@ -5471,23 +5472,23 @@ template<int WORLDS, class T, class T2, class L> class PickFromList: public Tran
             item = item->next;
         }
         if (res != NULL) {
-            this->r[world] = *res;
+            this->r[pair] = *res;
         } else {
-            this->r[world] = T::empty();
+            this->r[pair] = T::empty();
         }
     }
 
     virtual int calcScore(const T2& item) const=0;
 };
 
-template<int WORLDS, typename R> class MonoListSize: public Transform1<WORLDS, Num, MonoList<R> > {
+template<int PAIRS, typename R> class MonoListSize: public Transform1<PAIRS, Num, MonoList<R> > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].size;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].size;
     }
 
-    static MonoListSize<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MonoListSize<WORLDS, R> *obj = memory.allocate<MonoListSize<WORLDS, R> >();
+    static MonoListSize<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MonoListSize<PAIRS, R> *obj = memory.allocate<MonoListSize<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
@@ -5495,105 +5496,105 @@ public:
     virtual ~MonoListSize() {};
 };
 
-template<int WORLDS, typename R> class PickLargestMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickLargestMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         return item.rect.area();
     }
 
-    static PickLargestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickLargestMono<WORLDS, R> *obj = memory.allocate<PickLargestMono<WORLDS, R> >();
+    static PickLargestMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickLargestMono<PAIRS, R> *obj = memory.allocate<PickLargestMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickSmallestMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickSmallestMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         return -item.rect.area();
     }
 
-    static PickSmallestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickSmallestMono<WORLDS, R> *obj = memory.allocate<PickSmallestMono<WORLDS, R> >();
+    static PickSmallestMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickSmallestMono<PAIRS, R> *obj = memory.allocate<PickSmallestMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickWhitestMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickWhitestMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         return countWhite<R>(item.mono.bitmap, item.mono.height);
     }
 
-    static PickWhitestMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickWhitestMono<WORLDS, R> *obj = memory.allocate<PickWhitestMono<WORLDS, R> >();
+    static PickWhitestMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickWhitestMono<PAIRS, R> *obj = memory.allocate<PickWhitestMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickLeftMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickLeftMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         int score = ((255 - (int)item.rect.x1) << 8) - item.rect.y1;
         return score;
     }
 
-    static PickLeftMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickLeftMono<WORLDS, R> *obj = memory.allocate<PickLeftMono<WORLDS, R> >();
+    static PickLeftMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickLeftMono<PAIRS, R> *obj = memory.allocate<PickLeftMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickRightMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickRightMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         return (((int)item.rect.x2) << 8) + item.rect.y1;
     }
 
-    static PickRightMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickRightMono<WORLDS, R> *obj = memory.allocate<PickRightMono<WORLDS, R> >();
+    static PickRightMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickRightMono<PAIRS, R> *obj = memory.allocate<PickRightMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickTopMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickTopMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         return ((255 - (int)item.rect.y1) << 8) - item.rect.x1;
     }
 
-    static PickTopMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickTopMono<WORLDS, R> *obj = memory.allocate<PickTopMono<WORLDS, R> >();
+    static PickTopMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickTopMono<PAIRS, R> *obj = memory.allocate<PickTopMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickBottomMono: public PickFromList<WORLDS, Mono<R>, MonoRect<R>, MonoList<R> > {
+template<int PAIRS, typename R> class PickBottomMono: public PickFromList<PAIRS, Mono<R>, MonoRect<R>, MonoList<R> > {
 public:
     virtual int calcScore(const MonoRect<R>& item) const {
         return (((int)item.rect.y2) << 8) + item.rect.x1;
     }
 
-    static PickBottomMono<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickBottomMono<WORLDS, R> *obj = memory.allocate<PickBottomMono<WORLDS, R> >();
+    static PickBottomMono<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickBottomMono<PAIRS, R> *obj = memory.allocate<PickBottomMono<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class MonoListToRectList: public Transform1<WORLDS, RectList, MonoList<R> > {
+template<int PAIRS, typename R> class MonoListToRectList: public Transform1<PAIRS, RectList, MonoList<R> > {
 public:
-    virtual void recalc(const int world) {
-        const MonoList<R> &monoList = this->s1->r[world];
-        RectList& rectList = this->r[world];
+    virtual void recalc(const int pair) {
+        const MonoList<R> &monoList = this->s1->r[pair];
+        RectList& rectList = this->r[pair];
         rectList.prepare();
-        ListItem<MonoRect<R> >* item = this->s1->r[world].list;
+        ListItem<MonoRect<R> >* item = this->s1->r[pair].list;
         for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             Rect *rect = rectList.newItem();
             *rect = item->val.rect;
@@ -5601,8 +5602,8 @@ public:
         }
     }
 
-    static MonoListToRectList<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        MonoListToRectList<WORLDS, R> *obj = memory.allocate<MonoListToRectList<WORLDS, R> >();
+    static MonoListToRectList<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        MonoListToRectList<PAIRS, R> *obj = memory.allocate<MonoListToRectList<PAIRS, R> >();
         obj->setData(data.monoList);
         return obj;
     }
@@ -5610,14 +5611,14 @@ public:
     virtual ~MonoListToRectList() {};
 };
 
-template<int WORLDS, typename R> class RectListSize: public Transform1<WORLDS, Num, RectList > {
+template<int PAIRS, typename R> class RectListSize: public Transform1<PAIRS, Num, RectList > {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = this->s1->r[world].size;
+    virtual void recalc(const int pair) {
+        this->r[pair].v = this->s1->r[pair].size;
     }
 
-    static RectListSize<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        RectListSize<WORLDS, R> *obj = memory.allocate<RectListSize<WORLDS, R> >();
+    static RectListSize<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        RectListSize<PAIRS, R> *obj = memory.allocate<RectListSize<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
@@ -5625,89 +5626,89 @@ public:
     virtual ~RectListSize() {};
 };
 
-template<int WORLDS, typename R> class PickLargestRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class PickLargestRect: public PickFromList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& item) const {
         return item.area();
     }
 
-    static PickLargestRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickLargestRect<WORLDS, R> *obj = memory.allocate<PickLargestRect<WORLDS, R> >();
+    static PickLargestRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickLargestRect<PAIRS, R> *obj = memory.allocate<PickLargestRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickSmallestRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class PickSmallestRect: public PickFromList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& item) const {
         return -item.area();
     }
 
-    static PickSmallestRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickSmallestRect<WORLDS, R> *obj = memory.allocate<PickSmallestRect<WORLDS, R> >();
+    static PickSmallestRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickSmallestRect<PAIRS, R> *obj = memory.allocate<PickSmallestRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickLeftRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class PickLeftRect: public PickFromList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return ((255 - (int)rect.x1) << 8) - rect.y1;
     }
 
-    static PickLeftRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickLeftRect<WORLDS, R> *obj = memory.allocate<PickLeftRect<WORLDS, R> >();
+    static PickLeftRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickLeftRect<PAIRS, R> *obj = memory.allocate<PickLeftRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickRightRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class PickRightRect: public PickFromList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return (((int)rect.x2) << 8) + rect.y1;
     }
 
-    static PickRightRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickRightRect<WORLDS, R> *obj = memory.allocate<PickRightRect<WORLDS, R> >();
+    static PickRightRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickRightRect<PAIRS, R> *obj = memory.allocate<PickRightRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickTopRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class PickTopRect: public PickFromList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return ((255 - (int)rect.y1) << 8) - rect.x1;
     }
 
-    static PickTopRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickTopRect<WORLDS, R> *obj = memory.allocate<PickTopRect<WORLDS, R> >();
+    static PickTopRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickTopRect<PAIRS, R> *obj = memory.allocate<PickTopRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class PickBottomRect: public PickFromList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class PickBottomRect: public PickFromList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual int calcScore(const Rect& rect) const {
         return (((int)rect.y2) << 8) + rect.x1;
     }
 
-    static PickBottomRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        PickBottomRect<WORLDS, R> *obj = memory.allocate<PickBottomRect<WORLDS, R> >();
+    static PickBottomRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        PickBottomRect<PAIRS, R> *obj = memory.allocate<PickBottomRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, class T, class T2, class L> class FilterList: public Transform1<WORLDS, L, L> {
-    virtual void recalc(const int world) {
-        L& res = this->r[world];
+template<int PAIRS, class T, class T2, class L> class FilterList: public Transform1<PAIRS, L, L> {
+    virtual void recalc(const int pair) {
+        L& res = this->r[pair];
         res.prepare();
-        ListItem<T2 >* item = this->s1->r[world].list;
+        ListItem<T2 >* item = this->s1->r[pair].list;
         for(int i = 0; item && i < MAX_LIST_LENGTH; i++) {
             if (accept(item->val)) {
                 T *nitem = res.newItem();
@@ -5724,59 +5725,59 @@ template<int WORLDS, class T, class T2, class L> class FilterList: public Transf
     }
 };
 
-template<int WORLDS, typename R> class KeepNotPointsRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class KeepNotPointsRect: public FilterList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual bool accept(const Rect& item) const {
         return item.width() > 1 || item.height() > 1;
     }    
     
-    static KeepNotPointsRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        KeepNotPointsRect<WORLDS, R> *obj = memory.allocate<KeepNotPointsRect<WORLDS, R> >();
+    static KeepNotPointsRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        KeepNotPointsRect<PAIRS, R> *obj = memory.allocate<KeepNotPointsRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }    
 };
 
-template<int WORLDS, typename R> class KeepHorizontalLinesRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class KeepHorizontalLinesRect: public FilterList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual bool accept(const Rect& item) const {
         return item.width() > 1 || item.height() == 1;
     }
 
-    static KeepHorizontalLinesRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        KeepHorizontalLinesRect<WORLDS, R> *obj = memory.allocate<KeepHorizontalLinesRect<WORLDS, R> >();
+    static KeepHorizontalLinesRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        KeepHorizontalLinesRect<PAIRS, R> *obj = memory.allocate<KeepHorizontalLinesRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class KeepVerticalLinesRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class KeepVerticalLinesRect: public FilterList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual bool accept(const Rect& item) const {
         return item.width() == 1 || item.height() > 1;
     }
 
-    static KeepVerticalLinesRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        KeepVerticalLinesRect<WORLDS, R> *obj = memory.allocate<KeepVerticalLinesRect<WORLDS, R> >();
+    static KeepVerticalLinesRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        KeepVerticalLinesRect<PAIRS, R> *obj = memory.allocate<KeepVerticalLinesRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class KeepSquaresRect: public FilterList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class KeepSquaresRect: public FilterList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual bool accept(const Rect& item) const {
         return item.width() == item.height();
     }
 
-    static KeepSquaresRect<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        KeepSquaresRect<WORLDS, R> *obj = memory.allocate<KeepSquaresRect<WORLDS, R> >();
+    static KeepSquaresRect<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        KeepSquaresRect<PAIRS, R> *obj = memory.allocate<KeepSquaresRect<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
 };
 
-template<int WORLDS, typename R> class InflateRects: public FilterList<WORLDS, Rect, Rect, RectList > {
+template<int PAIRS, typename R> class InflateRects: public FilterList<PAIRS, Rect, Rect, RectList > {
 public:
     virtual bool accept(const Rect& item) const {
         return true;
@@ -5789,8 +5790,8 @@ public:
         dest->y2 = src.y2 + 1;
     }
 
-    static InflateRects<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        InflateRects<WORLDS, R> *obj = memory.allocate<InflateRects<WORLDS, R> >();
+    static InflateRects<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        InflateRects<PAIRS, R> *obj = memory.allocate<InflateRects<PAIRS, R> >();
         obj->setData(data.rectList);
         return obj;
     }
@@ -5798,14 +5799,14 @@ public:
 
 
 
-template<int WORLDS, typename R> class CountWhite: public Transform1<WORLDS, Num, Mono<R> >  {
+template<int PAIRS, typename R> class CountWhite: public Transform1<PAIRS, Num, Mono<R> >  {
 public:
-    virtual void recalc(const int world) {
-        this->r[world].v = countWhite<R>(this->s1->r[world].bitmap, this->s1->r[world].height);
+    virtual void recalc(const int pair) {
+        this->r[pair].v = countWhite<R>(this->s1->r[pair].bitmap, this->s1->r[pair].height);
     }
 
-    static CountWhite<WORLDS, R>* create(TestData<WORLDS, R> &data) {
-        CountWhite<WORLDS, R> *obj = memory.allocate<CountWhite<WORLDS, R> >();
+    static CountWhite<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CountWhite<PAIRS, R> *obj = memory.allocate<CountWhite<PAIRS, R> >();
         obj->setData(data.mono1);
         return obj;
     }
@@ -5822,14 +5823,14 @@ public:
     }
 };
 
-template<int WORLDS, typename R, class V> class PartialGoalParam: public PartialGoal {
+template<int PAIRS, typename R, class V> class PartialGoalParam: public PartialGoal {
 public:
-    TransformTempl<WORLDS, V>* goal;
+    TransformTempl<PAIRS, V>* goal;
 
-    PartialGoalParam<WORLDS, R, V>(): goal(NULL) {
+    PartialGoalParam<PAIRS, R, V>(): goal(NULL) {
     }
 
-    void setGoal(TransformTempl<WORLDS, V>* goal) {
+    void setGoal(TransformTempl<PAIRS, V>* goal) {
         this->goal = goal;
         goal->recalcAll();
     }
@@ -5843,36 +5844,36 @@ public:
     }
 };
 
-template<int WORLDS, typename R, class FORWARD, class BACKWARD> class TransformGoal: public PartialGoalParam<WORLDS, R, Mono<R> > {
-    PartialGoalParam<WORLDS, R, Mono<R> >* target;
+template<int PAIRS, typename R, class FORWARD, class BACKWARD> class TransformGoal: public PartialGoalParam<PAIRS, R, Mono<R> > {
+    PartialGoalParam<PAIRS, R, Mono<R> >* target;
 
 public:
-    void setTarget(PartialGoalParam<WORLDS, R, Mono<R> >* target) {
+    void setTarget(PartialGoalParam<PAIRS, R, Mono<R> >* target) {
         this->target = target;
-        TransformTempl<WORLDS, Mono<R> >* dest = target->goal;
+        TransformTempl<PAIRS, Mono<R> >* dest = target->goal;
         this->setGoal(this->createBackwardTrans(dest));
     }
 
     virtual bool foundIdentical(Item *src) {
-        TransformTempl<WORLDS, Mono<R> >* src2 = dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(src);
+        TransformTempl<PAIRS, Mono<R> >* src2 = dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(src);
         if (src2) {
             /*cout << "FOUND IDENTICAL " << typeid(*src2).name() << " " << typeid(*this).name() << endl;
             cout << src2->hash() << " " << this->hash() << " " << this->goal->hash() << endl;*/
-            TransformTempl<WORLDS, Mono<R> >* dest = createForwardTrans(src2);
+            TransformTempl<PAIRS, Mono<R> >* dest = createForwardTrans(src2);
             //cout << dest->hash() << " " << target->goal->hash() << endl;
             target->foundIdentical(dest);
         }
         return true;
     }
 
-    TransformTempl<WORLDS, Mono<R> >* createForwardTrans(TransformTempl<WORLDS, Mono<R> >* src) {
+    TransformTempl<PAIRS, Mono<R> >* createForwardTrans(TransformTempl<PAIRS, Mono<R> >* src) {
         FORWARD* trans = memory.allocate<FORWARD>();
         trans->setData(src);
         trans->recalcAll();
         return trans;
     }
 
-    TransformTempl<WORLDS, Mono<R> >* createBackwardTrans(TransformTempl<WORLDS, Mono<R> >* dest) {
+    TransformTempl<PAIRS, Mono<R> >* createBackwardTrans(TransformTempl<PAIRS, Mono<R> >* dest) {
         BACKWARD* trans = memory.allocate<BACKWARD>();
         trans->setData(dest);
         trans->recalcAll();
@@ -5880,14 +5881,14 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class Combiner: public PartialGoalParam<WORLDS, R, Image<R> > {
+template<int PAIRS, typename R> class Combiner: public PartialGoalParam<PAIRS, R, Image<R> > {
 protected:
-    TransformTempl<WORLDS, Mono<R> >* layers[COLORS + 3];
-    TransformTempl<WORLDS, Col>* mostPopularCol;
-    TransformTempl<WORLDS, Col>* secondPopularCol;
-    TransformTempl<WORLDS, Col>* thirdPopularCol;
+    TransformTempl<PAIRS, Mono<R> >* layers[COLORS + 3];
+    TransformTempl<PAIRS, Col>* mostPopularCol;
+    TransformTempl<PAIRS, Col>* secondPopularCol;
+    TransformTempl<PAIRS, Col>* thirdPopularCol;
 
-    TransformTempl<WORLDS, Col>* getColor(int color) const {
+    TransformTempl<PAIRS, Col>* getColor(int color) const {
         if (color == COLORS) {
             return mostPopularCol;
         }
@@ -5899,28 +5900,28 @@ protected:
         }
         Col* cl = memory.allocate<Col>();
         cl->v = color;
-        Source<WORLDS, Col>* col = memory.allocate<Source<WORLDS, Col> >();
+        Source<PAIRS, Col>* col = memory.allocate<Source<PAIRS, Col> >();
         col->setAllData(cl);
         return col;
     }
 
     bool isReady() const {
         //cout << this->goal << endl;
-        for (int world = 0; world < WORLDS; world++) {
-            uint16_t colors = this->goal->r[world].colors &~ 1;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            uint16_t colors = this->goal->r[pair].colors &~ 1;
             for (int col = 1; col < COLORS; col++) {
                 if (layers[col]) {
                     colors &=~ (((uint16_t)1) << col);
                 }
             }
             if (layers[COLORS]) {
-                colors &=~ (((uint16_t)1) << mostPopularCol->r[world].v);
+                colors &=~ (((uint16_t)1) << mostPopularCol->r[pair].v);
             }
             if (layers[COLORS + 1]) {
-                colors &=~ (((uint16_t)1) << secondPopularCol->r[world].v);
+                colors &=~ (((uint16_t)1) << secondPopularCol->r[pair].v);
             }
             if (layers[COLORS + 2]) {
-                colors &=~ (((uint16_t)1) << thirdPopularCol->r[world].v);
+                colors &=~ (((uint16_t)1) << thirdPopularCol->r[pair].v);
             }
             if (colors != (uint16_t)0) {
                 return false;
@@ -5929,7 +5930,7 @@ protected:
         return true;
     }
 
-    Combiner<WORLDS, R>():
+    Combiner<PAIRS, R>():
         mostPopularCol(NULL),
         secondPopularCol(NULL),
         thirdPopularCol(NULL) {
@@ -5938,7 +5939,7 @@ protected:
 
 public:
     virtual bool foundIdentical(Item *obj) {
-        TransformTempl<WORLDS, Image<R> >* trans = dynamic_cast<TransformTempl<WORLDS, Image<R> >*>(obj);
+        TransformTempl<PAIRS, Image<R> >* trans = dynamic_cast<TransformTempl<PAIRS, Image<R> >*>(obj);
         if (trans) {
             cout << "found1" <<endl;
             throw trans;
@@ -5946,58 +5947,58 @@ public:
         return true;
     }
 
-    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans)=0;
+    virtual void setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans)=0;
 };
 
 
 
-template<int WORLDS, typename R> class NegativeGoal:
-    public TransformGoal<WORLDS, R, Negative<WORLDS, R>, Negative<WORLDS, R> > {
+template<int PAIRS, typename R> class NegativeGoal:
+    public TransformGoal<PAIRS, R, Negative<PAIRS, R>, Negative<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class HorizontalFlipGoal:
-    public TransformGoal<WORLDS, R, HorizontalFlip<WORLDS, R>, HorizontalFlip<WORLDS, R> > {
+template<int PAIRS, typename R> class HorizontalFlipGoal:
+    public TransformGoal<PAIRS, R, HorizontalFlip<PAIRS, R>, HorizontalFlip<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class VerticalFlipGoal:
-    public TransformGoal<WORLDS, R, VerticalFlip<WORLDS, R>, VerticalFlip<WORLDS, R> > {
+template<int PAIRS, typename R> class VerticalFlipGoal:
+    public TransformGoal<PAIRS, R, VerticalFlip<PAIRS, R>, VerticalFlip<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class RotateLeftGoal:
-    public TransformGoal<WORLDS, R, RotateLeft<WORLDS, R>, RotateRight<WORLDS, R> > {
+template<int PAIRS, typename R> class RotateLeftGoal:
+    public TransformGoal<PAIRS, R, RotateLeft<PAIRS, R>, RotateRight<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class RotateRightGoal:
-    public TransformGoal<WORLDS, R, RotateRight<WORLDS, R>, RotateLeft<WORLDS, R> > {
+template<int PAIRS, typename R> class RotateRightGoal:
+    public TransformGoal<PAIRS, R, RotateRight<PAIRS, R>, RotateLeft<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class Rotate180Goal:
-    public TransformGoal<WORLDS, R, Rotate180<WORLDS, R>, Rotate180<WORLDS, R> > {
+template<int PAIRS, typename R> class Rotate180Goal:
+    public TransformGoal<PAIRS, R, Rotate180<PAIRS, R>, Rotate180<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class CycleDownGoal:
-    public TransformGoal<WORLDS, R, CycleDown<WORLDS, R>, CycleUp<WORLDS, R> > {
+template<int PAIRS, typename R> class CycleDownGoal:
+    public TransformGoal<PAIRS, R, CycleDown<PAIRS, R>, CycleUp<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class CycleUpGoal:
-    public TransformGoal<WORLDS, R, CycleUp<WORLDS, R>, CycleDown<WORLDS, R> > {
+template<int PAIRS, typename R> class CycleUpGoal:
+    public TransformGoal<PAIRS, R, CycleUp<PAIRS, R>, CycleDown<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class CycleLeftGoal:
-    public TransformGoal<WORLDS, R, CycleLeft<WORLDS, R>, CycleRight<WORLDS, R> > {
+template<int PAIRS, typename R> class CycleLeftGoal:
+    public TransformGoal<PAIRS, R, CycleLeft<PAIRS, R>, CycleRight<PAIRS, R> > {
 };
 
-template<int WORLDS, typename R> class CycleRightGoal:
-    public TransformGoal<WORLDS, R, CycleRight<WORLDS, R>, CycleLeft<WORLDS, R> > {
+template<int PAIRS, typename R> class CycleRightGoal:
+    public TransformGoal<PAIRS, R, CycleRight<PAIRS, R>, CycleLeft<PAIRS, R> > {
 };
 
 
-template<int WORLDS, typename R> class ColorChannelGoal: public PartialGoalParam<WORLDS, R, Mono<R> > {
-    Combiner<WORLDS, R>* combiner;
-    TransformTempl<WORLDS, Col>* col;
+template<int PAIRS, typename R> class ColorChannelGoal: public PartialGoalParam<PAIRS, R, Mono<R> > {
+    Combiner<PAIRS, R>* combiner;
+    TransformTempl<PAIRS, Col>* col;
     col_t colIn, colOut;
 public:
-    void setData(Combiner<WORLDS, R>* combiner, col_t colIn, col_t colOut, TransformTempl<WORLDS, Col>* col) {
+    void setData(Combiner<PAIRS, R>* combiner, col_t colIn, col_t colOut, TransformTempl<PAIRS, Col>* col) {
         this->combiner = combiner;
         this->colIn = colIn;
         this->colOut = colOut;
@@ -6021,12 +6022,12 @@ public:
         //cout << "FOUND IDENTICAL2 " << id << endl;
 
         //cout << typeid(*obj).name() << " " << combiner << endl;
-        combiner->setChannel(colOut, dynamic_cast<TransformTempl<WORLDS, Mono<R> >*>(obj));
+        combiner->setChannel(colOut, dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(obj));
         return true;
     }
 
-    TransformTempl<WORLDS, Mono<R> >* createBackwardTrans(TransformTempl<WORLDS, Image<R> >* dest) {
-        ColorChannel<WORLDS, R>* channel = memory.allocate<ColorChannel<WORLDS, R> >();
+    TransformTempl<PAIRS, Mono<R> >* createBackwardTrans(TransformTempl<PAIRS, Image<R> >* dest) {
+        ColorChannel<PAIRS, R>* channel = memory.allocate<ColorChannel<PAIRS, R> >();
         channel->setData(dest, col);
         channel->recalcAll();
 
@@ -6034,34 +6035,34 @@ public:
             return channel;
         }
 
-        Col * ncol = memory.allocate<Col>(WORLDS);
-        for (int world = 0; world < WORLDS; world++) {
-            ncol[world].v = colIn;
+        Col * ncol = memory.allocate<Col>(PAIRS);
+        for (int pair = 0; pair < PAIRS; pair++) {
+            ncol[pair].v = colIn;
         }
-        Source<WORLDS, Col>* s = memory.allocate<Source<WORLDS, Col> >();
+        Source<PAIRS, Col>* s = memory.allocate<Source<PAIRS, Col> >();
         s->setAllData(ncol);
 
-        ReplaceColorMono<WORLDS, R>* repl = memory.allocate<ReplaceColorMono<WORLDS, R> >();
+        ReplaceColorMono<PAIRS, R>* repl = memory.allocate<ReplaceColorMono<PAIRS, R> >();
         repl->setData(channel, s);
         repl->recalcAll();
         return repl;
     }
 };
 
-template<int WORLDS, typename R> class ColorChannelCombiner: public Combiner<WORLDS, R> {
-    BoundsImage<WORLDS, R>* bounds;
+template<int PAIRS, typename R> class ColorChannelCombiner: public Combiner<PAIRS, R> {
+    BoundsImage<PAIRS, R>* bounds;
 
 public:
-    ColorChannelCombiner<WORLDS, R>():
-        Combiner<WORLDS, R> () {
+    ColorChannelCombiner<PAIRS, R>():
+        Combiner<PAIRS, R> () {
     }
 
     void setColors(
-        TransformTempl<WORLDS, Col>* mostPopularCol,
-        TransformTempl<WORLDS, Col>* secondPopularCol,
-        TransformTempl<WORLDS, Col>* thirdPopularCol)
+        TransformTempl<PAIRS, Col>* mostPopularCol,
+        TransformTempl<PAIRS, Col>* secondPopularCol,
+        TransformTempl<PAIRS, Col>* thirdPopularCol)
     {
-        this->bounds = memory.allocate<BoundsImage<WORLDS, R> >();
+        this->bounds = memory.allocate<BoundsImage<PAIRS, R> >();
         bounds->setData(this->goal);
         bounds->recalcAll();
         this->mostPopularCol = mostPopularCol;
@@ -6069,7 +6070,7 @@ public:
         this->thirdPopularCol = thirdPopularCol;
     }
 
-    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
+    virtual void setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans) {
         if (this->layers[id]) {
             return;
         }
@@ -6083,19 +6084,19 @@ public:
 
         //cout << "bounds " <<endl;
         //bounds->print(0);
-        /*ConstImage<WORLDS, R> * ci=memory.allocate<ConstImage<WORLDS, R> >();
+        /*ConstImage<PAIRS, R> * ci=memory.allocate<ConstImage<PAIRS, R> >();
         ci->setData(bounds, getColor(0));
         ci->recalcAll();*/
-        TransformTempl<WORLDS, Image<R> >* combo = NULL;
+        TransformTempl<PAIRS, Image<R> >* combo = NULL;
         for (int col = 1; col < COLORS + 3; col++) {
             if (this->layers[col]) {
-                TransformTempl<WORLDS, Col>* color = this->getColor(col);
+                TransformTempl<PAIRS, Col>* color = this->getColor(col);
                 if (combo) {
-                    OverlayMono<WORLDS, R>* over = memory.allocate<OverlayMono<WORLDS, R> >();
+                    OverlayMono<PAIRS, R>* over = memory.allocate<OverlayMono<PAIRS, R> >();
                     over->setData(combo, this->layers[col], color);
                     combo = over;
                 } else {
-                    MonoToImage<WORLDS, R>* mti = memory.allocate<MonoToImage<WORLDS, R> >();
+                    MonoToImage<PAIRS, R>* mti = memory.allocate<MonoToImage<PAIRS, R> >();
                     mti->setData(this->layers[col], color);
                     combo = mti;
                 }
@@ -6113,10 +6114,10 @@ public:
             return;
         }
         cout << "COMBO" << endl;
-        /*for (int world = 0; world < WORLDS; world++) {
-            cout << "world " << world << endl;
-            combo->print(world);
-            this->goal->print(world);
+        /*for (int pair = 0; pair < PAIRS; pair++) {
+            cout << "pair " << pair << endl;
+            combo->print(pair);
+            this->goal->print(pair);
         }*/
         if (this->goal->matches(combo)) {
             cout << "found2" <<endl;
@@ -6129,21 +6130,21 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class OverlayCombiner: public Combiner<WORLDS, R> {
-    TransformTempl<WORLDS, Image<R> >* input;
-    TransformTempl<WORLDS, Image<R> >* output;
+template<int PAIRS, typename R> class OverlayCombiner: public Combiner<PAIRS, R> {
+    TransformTempl<PAIRS, Image<R> >* input;
+    TransformTempl<PAIRS, Image<R> >* output;
 
 public:
-    OverlayCombiner<WORLDS, R>():
-        Combiner<WORLDS, R> () {
+    OverlayCombiner<PAIRS, R>():
+        Combiner<PAIRS, R> () {
     }
 
     bool setData(
-        TransformTempl<WORLDS, Col>* mostPopularCol,
-        TransformTempl<WORLDS, Col>* secondPopularCol,
-        TransformTempl<WORLDS, Col>* thirdPopularCol,
-        TransformTempl<WORLDS, Image<R> >* input,
-        TransformTempl<WORLDS, Image<R> >* output
+        TransformTempl<PAIRS, Col>* mostPopularCol,
+        TransformTempl<PAIRS, Col>* secondPopularCol,
+        TransformTempl<PAIRS, Col>* thirdPopularCol,
+        TransformTempl<PAIRS, Image<R> >* input,
+        TransformTempl<PAIRS, Image<R> >* output
     ) {
         this->mostPopularCol = mostPopularCol;
         this->secondPopularCol = secondPopularCol;
@@ -6151,7 +6152,7 @@ public:
         this->input = input;
         this->output = output;
 
-        ImageDifference<WORLDS, R>* diff = memory.allocate<ImageDifference<WORLDS, R> >();
+        ImageDifference<PAIRS, R>* diff = memory.allocate<ImageDifference<PAIRS, R> >();
         diff->setData(output, input);
         diff->recalcAll();
         if (!diff->reversible) {
@@ -6168,7 +6169,7 @@ public:
         return true;
     }
 
-    virtual void setChannel(int id, TransformTempl<WORLDS, Mono<R> >* trans) {
+    virtual void setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans) {
         this->layers[id] = trans;
         if (!this->isReady()) {
             return;
@@ -6177,11 +6178,11 @@ public:
         trans->print(0);*/
         //trans->print(1);
 
-        TransformTempl<WORLDS, Image<R> >* combo = input;
+        TransformTempl<PAIRS, Image<R> >* combo = input;
         for (int col = 1; col < COLORS + 3; col++) {
             if (this->layers[col]) {
-                TransformTempl<WORLDS, Col>* color = this->getColor(col);
-                OverlayMono<WORLDS, R>* over = memory.allocate<OverlayMono<WORLDS, R> >();
+                TransformTempl<PAIRS, Col>* color = this->getColor(col);
+                OverlayMono<PAIRS, R>* over = memory.allocate<OverlayMono<PAIRS, R> >();
                 over->setData(combo, this->layers[col], color);
                 combo = over;
                 combo->recalcAll();
@@ -6189,19 +6190,19 @@ public:
         }
         if (combo->matches(output)) {
             cout << "COMBO" << endl;
-            /*for (int world = 0; world < WORLDS; world++) {
-                combo->print(world);
-                this->goal->print(world);
+            /*for (int pair = 0; pair < PAIRS; pair++) {
+                combo->print(pair);
+                this->goal->print(pair);
             }*/
             cout << "found3" <<endl;
             throw combo;
         } else {
             cout << "ERROR: unsuccessful combo" << endl;
             cout << combo->hash() << " " << output->hash() << endl;
-            for (int world = 0; world < WORLDS; world++) {
-                cout << "world " << world << endl;
-                combo->print(world);
-                output->print(world);
+            for (int pair = 0; pair < PAIRS; pair++) {
+                cout << "pair " << pair << endl;
+                combo->print(pair);
+                output->print(pair);
             }
             cout<< "<end>" << endl;
             cout << "input" << endl;
@@ -6223,13 +6224,13 @@ public:
     }
 };
 
-template<int WORLDS, typename R> class CropCombiner: public Item {
-    TransformTempl<WORLDS, Image<R> >* input;
-    TransformTempl<WORLDS, Image<R> >* output;
-    TransformTempl<WORLDS, RectList >* rects;
+template<int PAIRS, typename R> class CropCombiner: public Item {
+    TransformTempl<PAIRS, Image<R> >* input;
+    TransformTempl<PAIRS, Image<R> >* output;
+    TransformTempl<PAIRS, RectList >* rects;
 
 public:
-    CropCombiner<WORLDS, R>() {
+    CropCombiner<PAIRS, R>() {
     }
 
     virtual bool isGoal() {
@@ -6237,51 +6238,51 @@ public:
     }
 
     bool setDataAndAddGoals(
-        TransformTempl<WORLDS, Image<R> >* input,
-        TransformTempl<WORLDS, Image<R> >* output,
-        TransformTempl<WORLDS, RectList >* rects,
+        TransformTempl<PAIRS, Image<R> >* input,
+        TransformTempl<PAIRS, Image<R> >* output,
+        TransformTempl<PAIRS, RectList >* rects,
         HashSet &set
     ) {
         this->input = input;
         this->output = output;
         this->rects = rects;
 
-        ListItem<Rect>* pos[WORLDS];
-        int world;
-        for (world = 0; world < WORLDS; world++) {
-            pos[world] = rects->r[world].list;
+        ListItem<Rect>* pos[PAIRS];
+        int pair;
+        for (pair = 0; pair < PAIRS; pair++) {
+            pos[pair] = rects->r[pair].list;
         }
         int max = 0;
         MemState state = memory.save();
-        Source<WORLDS, Rect> *rect = memory.allocate<Source<WORLDS, Rect> >();
+        Source<PAIRS, Rect> *rect = memory.allocate<Source<PAIRS, Rect> >();
         do {
-            for (world = 0; world < WORLDS; world++) {
-                rect->setData(world, &pos[world]->val);
+            for (pair = 0; pair < PAIRS; pair++) {
+                rect->setData(pair, &pos[pair]->val);
             }
 
             set.addGoalAt(this, rect->hash());
 
-            for (world = 0; world < WORLDS; world++) {
-                pos[world] = pos[world]->next;
-                if (pos[world] != NULL) {
+            for (pair = 0; pair < PAIRS; pair++) {
+                pos[pair] = pos[pair]->next;
+                if (pos[pair] != NULL) {
                     break;
                 }
-                pos[world] = rects->r[world].list;
+                pos[pair] = rects->r[pair].list;
             }
             max++;
-        } while(world < WORLDS && max < 1000);
+        } while(pair < PAIRS && max < 1000);
         memory.restore(state);
 
         return true;
     }
 
     virtual bool matches(const Item *obj) const {
-        const TransformTempl<WORLDS, Rect>* rect = dynamic_cast<const TransformTempl<WORLDS, Rect>*>(obj);
+        const TransformTempl<PAIRS, Rect>* rect = dynamic_cast<const TransformTempl<PAIRS, Rect>*>(obj);
         if (rect == NULL) {
             return false;
         }
-        for (int world = 0; world < WORLDS; world++) {
-            if (!rects->r[world].contains(rect->r[world])) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (!rects->r[pair].contains(rect->r[pair])) {
                 return false;
             }
         }
@@ -6289,30 +6290,30 @@ public:
     }
 
     virtual bool foundIdentical(Item *obj) {
-        TransformTempl<WORLDS, Rect>* rect = dynamic_cast<TransformTempl<WORLDS, Rect>*>(obj);
+        TransformTempl<PAIRS, Rect>* rect = dynamic_cast<TransformTempl<PAIRS, Rect>*>(obj);
         if (rect == NULL) {
             return true;
         }
-        CropImage<WORLDS, R>* combo = memory.allocate<CropImage<WORLDS, R> >();
+        CropImage<PAIRS, R>* combo = memory.allocate<CropImage<PAIRS, R> >();
         combo->setData(input, rect);
         combo->recalcAll();
         if (combo->matches(output)) {
             cout << "COMBO" << endl;
-            /*for (int world = 0; world < WORLDS; world++) {
-                combo->print(world);
-                this->goal->print(world);
+            /*for (int pair = 0; pair < PAIRS; pair++) {
+                combo->print(pair);
+                this->goal->print(pair);
             }*/
             cout << "found4" <<endl;
             throw combo;
         } else {
             cout << "ERROR: unsuccessful combo 2" << endl;
             cout << combo->hash() << " " << output->hash() << endl;
-            for (int world = 0; world < WORLDS; world++) {
-                cout << "world " << world << endl;
-                input->print(world);
-                rect->print(world);
-                combo->print(world);
-                output->print(world);
+            for (int pair = 0; pair < PAIRS; pair++) {
+                cout << "pair " << pair << endl;
+                input->print(pair);
+                rect->print(pair);
+                combo->print(pair);
+                output->print(pair);
             }
             cout<< "<end>" << endl;
         }
@@ -6402,19 +6403,19 @@ template<typename R> R* randomBitmap(int width, const int height) {
     return bitmap;
 }
 
-template<int WORLDS, typename R> Image<R>* randomImage(int width1, const int height1) {
+template<int PAIRS, typename R> Image<R>* randomImage(int width1, const int height1) {
     int width = rand() % (width1 + 1);
     int height = rand() % (height1 + 1);
-    Image<R> *img = memory.allocate<Image<R> >(WORLDS);
+    Image<R> *img = memory.allocate<Image<R> >(PAIRS);
 
-    for (int world = 0; world < WORLDS; world++) {
+    for (int pair = 0; pair < PAIRS; pair++) {
         const int col1 = 1 + rand() % (COLORS - 3);
         const int col2 = col1 + 1 + rand() % (COLORS - 2 - col1);
         const int col3 = col2 + 1 + rand() % (COLORS - 1 - col2);
 
-        new (img + world) Image<R>();
-        img[world].prepare(width, height);
-        img[world].colors = 1 | (1 << col1) | (1 << col2) | (1 << col3);
+        new (img + pair) Image<R>();
+        img[pair].prepare(width, height);
+        img[pair].colors = 1 | (1 << col1) | (1 << col2) | (1 << col3);
 
         memory.allocate<R>(height);
         R* bitmaps[3] = {
@@ -6427,130 +6428,130 @@ template<int WORLDS, typename R> Image<R>* randomImage(int width1, const int hei
                 resetInPlace<R>(bitmaps[b], bitmaps[a], height);
             }
         }
-        img[world].createBackground();
+        img[pair].createBackground();
 
-        if (!img[world].verify()) {
-            cout << "error in random image, world " << world << endl;
-            img[world].printBitmaps();
+        if (!img[pair].verify()) {
+            cout << "error in random image, pair " << pair << endl;
+            img[pair].printBitmaps();
             throw "error in random image";
         }
     }
     return img;
 }
 
-template<int WORLDS> Num* randomNum() {
-    Num * num = memory.allocate<Num>(WORLDS);
-    for (int world = 0; world < WORLDS; world++) {
-        num[world].v = rand() % 30;
+template<int PAIRS> Num* randomNum() {
+    Num * num = memory.allocate<Num>(PAIRS);
+    for (int pair = 0; pair < PAIRS; pair++) {
+        num[pair].v = rand() % 30;
     }
     return num;
 }
 
-template<int WORLDS> Col* randomColor() {
-    Col * col = memory.allocate<Col>(WORLDS);
-    for (int world = 0; world < WORLDS; world++) {
-        col[world].v = rand() % (COLORS + 1) - 1;
+template<int PAIRS> Col* randomColor() {
+    Col * col = memory.allocate<Col>(PAIRS);
+    for (int pair = 0; pair < PAIRS; pair++) {
+        col[pair].v = rand() % (COLORS + 1) - 1;
     }
     return col;
 }
 
-template<int WORLDS, typename R> Mono<R>* randomMono(const int width1, const int height1) {
+template<int PAIRS, typename R> Mono<R>* randomMono(const int width1, const int height1) {
     int width = rand() % (width1 + 1);
     int height = rand() % (height1 + 1);
-    Mono<R> * mono = memory.allocate<Mono<R> >(WORLDS);
-    for (int world = 0; world < WORLDS; world++) {
+    Mono<R> * mono = memory.allocate<Mono<R> >(PAIRS);
+    for (int pair = 0; pair < PAIRS; pair++) {
         col_t col = rand() % (COLORS + 1) - 1;
-        new (mono + world) Mono<R>();
+        new (mono + pair) Mono<R>();
         if (rand() % 10 != 0) {
-            R* dest = mono[world].prepare(width, height, col);
+            R* dest = mono[pair].prepare(width, height, col);
             R* bitmap = randomBitmap<R>(width, height);
             memcpy(dest, bitmap, height * sizeof(R));
         } else {
-            mono[world].prepareEmpty(width, height, col);
+            mono[pair].prepareEmpty(width, height, col);
         }
 
-        if (!mono[world].verify()) {
-            cout << "error in random mono " << world << endl;
+        if (!mono[pair].verify()) {
+            cout << "error in random mono " << pair << endl;
             throw "error in random mono";
         }
     }
     return mono;
 }
 
-template<int WORLDS> Pos* randomPos(const int width, const int height) {
-    Pos *pos = memory.allocate<Pos>(WORLDS);
-    for (int world = 0; world < WORLDS; world++) {
-        pos[world].x = width ? rand() % width : 0;
-        pos[world].y = height ? rand() % height : 0;
+template<int PAIRS> Pos* randomPos(const int width, const int height) {
+    Pos *pos = memory.allocate<Pos>(PAIRS);
+    for (int pair = 0; pair < PAIRS; pair++) {
+        pos[pair].x = width ? rand() % width : 0;
+        pos[pair].y = height ? rand() % height : 0;
     }
     return pos;
 }
 
-template<int WORLDS> Rect* randomRect(const int width, const int height) {
-    Rect *r = memory.allocate<Rect>(WORLDS);
-    for (int world = 0; world < WORLDS; world++) {
-        r[world].x1 = width ? rand() % width : 0;
-        r[world].x2 = r[world].x1 + rand() % (width - r[world].x1 + 1);
-        r[world].y1 = height ? rand() % height : 0;
-        r[world].y2 = r[world].y1 + rand() % (height - r[world].y1 + 1);
+template<int PAIRS> Rect* randomRect(const int width, const int height) {
+    Rect *r = memory.allocate<Rect>(PAIRS);
+    for (int pair = 0; pair < PAIRS; pair++) {
+        r[pair].x1 = width ? rand() % width : 0;
+        r[pair].x2 = r[pair].x1 + rand() % (width - r[pair].x1 + 1);
+        r[pair].y1 = height ? rand() % height : 0;
+        r[pair].y2 = r[pair].y1 + rand() % (height - r[pair].y1 + 1);
     }
     return r;
 }
 
-template<int WORLDS> Bool* randomBool() {
-    Bool *b = memory.allocate<Bool>(WORLDS);
-    for (int world = 0; world < WORLDS; world++) {
-        b[world].v = (rand() & 1) == 1;
+template<int PAIRS> Bool* randomBool() {
+    Bool *b = memory.allocate<Bool>(PAIRS);
+    for (int pair = 0; pair < PAIRS; pair++) {
+        b[pair].v = (rand() & 1) == 1;
     }
     return b;
 }
 
 
-template<int WORLDS, typename R> struct TestData {
-    TransformTempl<WORLDS, Image<R> >* img1;
-    TransformTempl<WORLDS, Image<R> >* img2;
-    TransformTempl<WORLDS, Mono<R> >* mono1;
-    TransformTempl<WORLDS, Mono<R> >* mono2;
-    TransformTempl<WORLDS, Num>* n1;
-    TransformTempl<WORLDS, Num>* n2;
-    TransformTempl<WORLDS, Num>* n3;
-    TransformTempl<WORLDS, Col>* c1;
-    TransformTempl<WORLDS, Col>* c2;
-    TransformTempl<WORLDS, Pos>* p1;
-    TransformTempl<WORLDS, Pos>* p2;
-    TransformTempl<WORLDS, Rect>* r1;
-    TransformTempl<WORLDS, Rect>* r2;
-    TransformTempl<WORLDS, Bool>* b1;
-    TransformTempl<WORLDS, Bool>* b2;
-    TransformTempl<WORLDS, MonoList<R> >* monoList;
-    TransformTempl<WORLDS, RectList >* rectList;
+template<int PAIRS, typename R> struct TestData {
+    TransformTempl<PAIRS, Image<R> >* img1;
+    TransformTempl<PAIRS, Image<R> >* img2;
+    TransformTempl<PAIRS, Mono<R> >* mono1;
+    TransformTempl<PAIRS, Mono<R> >* mono2;
+    TransformTempl<PAIRS, Num>* n1;
+    TransformTempl<PAIRS, Num>* n2;
+    TransformTempl<PAIRS, Num>* n3;
+    TransformTempl<PAIRS, Col>* c1;
+    TransformTempl<PAIRS, Col>* c2;
+    TransformTempl<PAIRS, Pos>* p1;
+    TransformTempl<PAIRS, Pos>* p2;
+    TransformTempl<PAIRS, Rect>* r1;
+    TransformTempl<PAIRS, Rect>* r2;
+    TransformTempl<PAIRS, Bool>* b1;
+    TransformTempl<PAIRS, Bool>* b2;
+    TransformTempl<PAIRS, MonoList<R> >* monoList;
+    TransformTempl<PAIRS, RectList >* rectList;
 };
 
-template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<WORLDS, R> &data), const int width, const int height) {
+template<int PAIRS, class T, typename R>bool test(std::string descr, T* (*create)(TestData<PAIRS, R> &data), const int width, const int height) {
     cout << descr << endl;
 
-    TestData<WORLDS, R> d;
+    TestData<PAIRS, R> d;
 
     long lastHash = 0;
     bool hashDiffs = false;
     for (int i = 0; i < 5000; i++) {
-        Image<R>* limg1 = randomImage<WORLDS, R>(width, height);
-        d.img1 = memory.allocate<Source<WORLDS, Image<R> > >();
+        Image<R>* limg1 = randomImage<PAIRS, R>(width, height);
+        d.img1 = memory.allocate<Source<PAIRS, Image<R> > >();
         d.img1->setAllData(limg1);
-        Image<R>* limg2 = randomImage<WORLDS, R>(width, height);
-        d.img2 = memory.allocate<Source<WORLDS, Image<R> > >();
+        Image<R>* limg2 = randomImage<PAIRS, R>(width, height);
+        d.img2 = memory.allocate<Source<PAIRS, Image<R> > >();
         d.img2->setAllData(limg2);
-        Rect* lr1 = randomRect<WORLDS>(width, height);
-        d.r1 = memory.allocate<Source<WORLDS, Rect> >();
+        Rect* lr1 = randomRect<PAIRS>(width, height);
+        d.r1 = memory.allocate<Source<PAIRS, Rect> >();
         d.r1->setAllData(lr1);
-        Rect* lr2 = randomRect<WORLDS>(width, height);
-        d.r2 = memory.allocate<Source<WORLDS, Rect> >();
+        Rect* lr2 = randomRect<PAIRS>(width, height);
+        d.r2 = memory.allocate<Source<PAIRS, Rect> >();
         d.r2->setAllData(lr2);
-        Mono<R>* lmono1 = randomMono<WORLDS, R>(width, height);
-        d.mono1 = memory.allocate<Source<WORLDS, Mono<R> > >();
+        Mono<R>* lmono1 = randomMono<PAIRS, R>(width, height);
+        d.mono1 = memory.allocate<Source<PAIRS, Mono<R> > >();
         d.mono1->setAllData(lmono1);
-        Mono<R>* lmono2 = randomMono<WORLDS, R>(width, height);
-        d.mono2 = memory.allocate<Source<WORLDS, Mono<R> > >();
+        Mono<R>* lmono2 = randomMono<PAIRS, R>(width, height);
+        d.mono2 = memory.allocate<Source<PAIRS, Mono<R> > >();
         d.mono2->setAllData(lmono2);
         MonoList<R>* lmonoList = memory.allocate<MonoList<R> >();
         lmonoList->prepare();
@@ -6560,54 +6561,54 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         MonoRect<R> *mr2 = lmonoList->newItem();
         mr2->mono = *lmono2;
         mr2->rect = *lr2;
-        d.monoList = memory.allocate<Source<WORLDS, MonoList<R> > >();
+        d.monoList = memory.allocate<Source<PAIRS, MonoList<R> > >();
         d.monoList->setAllData(lmonoList);
 
-        Num *lnum1 = randomNum<WORLDS>();
-        d.n1 = memory.allocate<Source<WORLDS, Num> >();
+        Num *lnum1 = randomNum<PAIRS>();
+        d.n1 = memory.allocate<Source<PAIRS, Num> >();
         d.n1->setAllData(lnum1);
-        Num *lnum2 = randomNum<WORLDS>();
-        d.n2 = memory.allocate<Source<WORLDS, Num> >();
+        Num *lnum2 = randomNum<PAIRS>();
+        d.n2 = memory.allocate<Source<PAIRS, Num> >();
         d.n2->setAllData(lnum2);
-        Num *lnum3 = randomNum<WORLDS>();
-        d.n3 = memory.allocate<Source<WORLDS, Num> >();
+        Num *lnum3 = randomNum<PAIRS>();
+        d.n3 = memory.allocate<Source<PAIRS, Num> >();
         d.n3->setAllData(lnum3);
-        Col *lcol1 = randomColor<WORLDS>();
-        d.c1 = memory.allocate<Source<WORLDS, Col> >();
+        Col *lcol1 = randomColor<PAIRS>();
+        d.c1 = memory.allocate<Source<PAIRS, Col> >();
         d.c1->setAllData(lcol1);
-        Col *lcol2 = randomColor<WORLDS>();
-        d.c2 = memory.allocate<Source<WORLDS, Col> >();
+        Col *lcol2 = randomColor<PAIRS>();
+        d.c2 = memory.allocate<Source<PAIRS, Col> >();
         d.c2->setAllData(lcol2);
-        Pos *lpos1 = randomPos<WORLDS>(width, height);
-        d.p1 = memory.allocate<Source<WORLDS, Pos> >();
+        Pos *lpos1 = randomPos<PAIRS>(width, height);
+        d.p1 = memory.allocate<Source<PAIRS, Pos> >();
         d.p1->setAllData(lpos1);
-        Pos *lpos2 = randomPos<WORLDS>(width, height);
-        d.p2 = memory.allocate<Source<WORLDS, Pos> >();
+        Pos *lpos2 = randomPos<PAIRS>(width, height);
+        d.p2 = memory.allocate<Source<PAIRS, Pos> >();
         d.p2->setAllData(lpos2);
-        Bool* lb1 = randomBool<WORLDS>();
-        d.b1 = memory.allocate<Source<WORLDS, Bool> >();
+        Bool* lb1 = randomBool<PAIRS>();
+        d.b1 = memory.allocate<Source<PAIRS, Bool> >();
         d.b1->setAllData(lb1);
-        Bool* lb2 = randomBool<WORLDS>();
-        d.b2 = memory.allocate<Source<WORLDS, Bool> >();
+        Bool* lb2 = randomBool<PAIRS>();
+        d.b2 = memory.allocate<Source<PAIRS, Bool> >();
         d.b2->setAllData(lb2);
         RectList* lrectList = memory.allocate<RectList>();
         lrectList->prepare();
         *lrectList->newItem() = *lr1;
         *lrectList->newItem() = *lr2;
-        d.rectList = memory.allocate<Source<WORLDS, RectList> >();
+        d.rectList = memory.allocate<Source<PAIRS, RectList> >();
         d.rectList->setAllData(lrectList);
 
         T* oper = create(d);
-        for (int world = 0; world < WORLDS; world++) {
-            oper->Transform::recalcWithAncestors(world);
-            if (!oper->r[world].verify()) {
-                cout << "ERROR " << world << endl;
-                //oper->r[world].print();
+        for (int pair = 0; pair < PAIRS; pair++) {
+            oper->Transform::recalcWithAncestors(pair);
+            if (!oper->r[pair].verify()) {
+                cout << "ERROR " << pair << endl;
+                //oper->r[pair].print();
                 limg1->printBitmaps();
                 //cout << "aaa";
                 //limg2->printBitmaps();
                 //lmono1->print();
-                oper->r[world].print();
+                oper->r[pair].print();
                 throw "error in test";
             }
         }
@@ -6621,8 +6622,8 @@ template<int WORLDS, class T, typename R>bool test(std::string descr, T* (*creat
         }
 
         /*if (i == 5000) {
-            d.mono1->r[WORLDS-1].print();
-            oper->r[WORLDS-1].print();
+            d.mono1->r[PAIRS-1].print();
+            oper->r[PAIRS-1].print();
         }*/
     }
     if (!hashDiffs) {
@@ -6723,17 +6724,17 @@ template<class T>bool test1(std::string descr, T* (*create)(TestData<1, uint16_t
     return true;
 }
 
-#define TEST(Oper) test<WORLDS, Oper<WORLDS, R>, R>(#Oper, Oper<WORLDS, R>::create, width, height);
+#define TEST(Oper) test<PAIRS, Oper<PAIRS, R>, R>(#Oper, Oper<PAIRS, R>::create, width, height);
 //#define TEST(Oper) test1<Oper<1, uint16_t> >(#Oper, Oper<1, uint16_t>::create, width, height);
 #define TEST_FIG(Oper) {\
         cout << #Oper << endl; \
-        Oper<WORLDS, R> *oper = memory.allocate<Oper<WORLDS, R> >(); \
+        Oper<PAIRS, R> *oper = memory.allocate<Oper<PAIRS, R> >(); \
         oper->verify(); \
     }
 
-template<int WORLDS, typename R> void testAll(int width, const int height) {
+template<int PAIRS, typename R> void testAll(int width, const int height) {
     cout << endl << endl << "Tests for " << width << "x" << height <<
-        " worlds " << WORLDS << " size " << (sizeof(R) << 3) << endl;
+        " pairs " << PAIRS << " size " << (sizeof(R) << 3) << endl;
     TEST(OverlayImage)
     TEST(OverlayMono)
     TEST(OverlayOriginalColor)
@@ -7257,15 +7258,15 @@ public:
 
 #define forEach(V, var, queue) \
     bool var##_new = queue->firstInGeneration == NULL; \
-    for (TransformTempl<WORLDS, V>* var = queue->first; \
+    for (TransformTempl<PAIRS, V>* var = queue->first; \
         var && var != queue->lastInGeneration->next; \
         (var = var->next), \
           (var##_new |= (var == queue->firstInGeneration)), \
           checkTime())
 
 #define forAll(V, var, queue) \
-    const TransformTempl<WORLDS, V>* var##_last = queue->last; \
-    for (TransformTempl<WORLDS, V>* var = queue->first; \
+    const TransformTempl<PAIRS, V>* var##_last = queue->last; \
+    for (TransformTempl<PAIRS, V>* var = queue->first; \
         var && var != var##_last->next; \
         (var = var->next), \
         checkTime())
@@ -7292,7 +7293,7 @@ void saveDeb(const char* str) {
 #define newObject(Type, queue, V, ...) { /*saveDeb(#Type);*/ \
             checkTime(); /*cout << #Type << endl;*/ \
             const MemState save = memory.save(); \
-            Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
+            Type<PAIRS, R> *obj = memory.allocate<Type<PAIRS, R> >(); \
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
             if (!obj->isReasonable() || addObject<V>(queue, obj) != obj) { \
@@ -7303,7 +7304,7 @@ void saveDeb(const char* str) {
 #define newObjectSol(Type, queue, V, ...) { /*saveDeb(#Type);*/ \
             checkTime(); /*cout << #Type << endl;*/ \
             const MemState save = memory.save(); \
-            Type<WORLDS, R> *obj = memory.allocate<Type<WORLDS, R> >(); \
+            Type<PAIRS, R> *obj = memory.allocate<Type<PAIRS, R> >(); \
             obj->setData(__VA_ARGS__); \
             saveStat1(Type)\
             if (!obj->isReasonable() || !obj->couldBeSolution(output) || addObject<V>(queue, obj) != obj) { \
@@ -7312,14 +7313,14 @@ void saveDeb(const char* str) {
             saveStat2(Type); /*saveDeb(#Type " ok");*/ \
         }
 #define newObject2(obj, Type, queue, V, ...) \
-        TransformTempl<WORLDS, V> *obj;\
+        TransformTempl<PAIRS, V> *obj;\
         { /*saveDeb(#Type);*/\
             checkTime(); /*cout << #Type << endl;*/ \
             const MemState save = memory.save(); \
-            Type<WORLDS, R>* obj2 = memory.allocate<Type<WORLDS, R> >(); \
+            Type<PAIRS, R>* obj2 = memory.allocate<Type<PAIRS, R> >(); \
             obj2->setData(__VA_ARGS__); \
             saveStat1(Type)\
-            TransformTempl<WORLDS, V> *obj3 = addObject<V>(queue, obj2); \
+            TransformTempl<PAIRS, V> *obj3 = addObject<V>(queue, obj2); \
             obj = obj2;\
             if (obj3 != obj2) { \
                 memory.restore(save); \
@@ -7337,31 +7338,31 @@ void saveDeb(const char* str) {
 class NeedFullPicture {
 };
 
-template<int WORLDS, typename R> class TaskParameterized: public Task {
+template<int PAIRS, typename R> class TaskParameterized: public Task {
 public:
     std::string id;
     Image<R>** inputImages;
     Image<R>** outputImages;
     int inputSize;
-    Source<WORLDS, Image<R> >* input;
-    Source<WORLDS, Image<R> >* output;
+    Source<PAIRS, Image<R> >* input;
+    Source<PAIRS, Image<R> >* output;
     int testSize;
     Image<R>** testInput;
     Image<R>* foundSolution;
     Image<R>** testOutput;
 
-    Source<WORLDS, Num> * nums[11];
+    Source<PAIRS, Num> * nums[11];
 
     HashSet *set;
-    Queue<TransformTempl<WORLDS, Bool> > *boolQueue;
-    Queue<TransformTempl<WORLDS, Num> > *numQueue;
-    Queue<TransformTempl<WORLDS, Col> > *colQueue;
-    Queue<TransformTempl<WORLDS, Pos> > *posQueue;
-    Queue<TransformTempl<WORLDS, Rect> > *rectQueue;
-    Queue<TransformTempl<WORLDS, Mono<R> > > *monoQueue;
-    Queue<TransformTempl<WORLDS, Image<R> > > *imageQueue;
-    Queue<TransformTempl<WORLDS, MonoList<R> > > *monoListQueue;
-    Queue<TransformTempl<WORLDS, RectList > > *rectListQueue;
+    Queue<TransformTempl<PAIRS, Bool> > *boolQueue;
+    Queue<TransformTempl<PAIRS, Num> > *numQueue;
+    Queue<TransformTempl<PAIRS, Col> > *colQueue;
+    Queue<TransformTempl<PAIRS, Pos> > *posQueue;
+    Queue<TransformTempl<PAIRS, Rect> > *rectQueue;
+    Queue<TransformTempl<PAIRS, Mono<R> > > *monoQueue;
+    Queue<TransformTempl<PAIRS, Image<R> > > *imageQueue;
+    Queue<TransformTempl<PAIRS, MonoList<R> > > *monoListQueue;
+    Queue<TransformTempl<PAIRS, RectList > > *rectListQueue;
 
     int64_t end;
 
@@ -7430,15 +7431,15 @@ public:
         return images;
     }
 
-    Source<WORLDS, Image<R> >* makeSource(Image<R>** images) const {
-        Source<WORLDS, Image<R> > *source = memory.allocate<Source<WORLDS, Image<R> > >();
-        for (int i = 0; i < WORLDS; i++) {
+    Source<PAIRS, Image<R> >* makeSource(Image<R>** images) const {
+        Source<PAIRS, Image<R> > *source = memory.allocate<Source<PAIRS, Image<R> > >();
+        for (int i = 0; i < PAIRS; i++) {
             source->r[i] = *images[i];
         }
         return source;
     }
 
-    TaskParameterized<WORLDS, R>(std::string id, JsonArray* json, bool loadSolutions) {
+    TaskParameterized<PAIRS, R>(std::string id, JsonArray* json, bool loadSolutions) {
         this->id = id;
         // json->print();
         inputSize = json->getChildren()[0]->getChildren()[0]->getChildren().size();
@@ -7457,18 +7458,18 @@ public:
         this->bestOutputString = getOutputString();
     }
 
-    template<class T>TransformTempl<WORLDS, T>* addObject(Queue<TransformTempl<WORLDS, T> >* queue, TransformTempl<WORLDS, T> *obj) {
+    template<class T>TransformTempl<PAIRS, T>* addObject(Queue<TransformTempl<PAIRS, T> >* queue, TransformTempl<PAIRS, T> *obj) {
         obj->recalcAll();
-        TransformTempl<WORLDS, T>* obj2 = set->addIfAbsent<TransformTempl<WORLDS, T> >(obj);
+        TransformTempl<PAIRS, T>* obj2 = set->addIfAbsent<TransformTempl<PAIRS, T> >(obj);
         if (obj2 != obj) {
             return obj2;
         }
         #ifdef DEBUG
             if (!obj->verify()) {
                 cout << "ERROR for object " << typeid(*obj).name() << endl;
-                for (int world = 0; world < WORLDS; world++) {
-                    cout << "World " << world << endl;
-                    obj->print(world);
+                for (int pair = 0; pair < PAIRS; pair++) {
+                    cout << "Pair " << pair << endl;
+                    obj->print(pair);
                 }
                 throw "error";
             }
@@ -7477,9 +7478,9 @@ public:
         queue->add(obj);
         //obj->print(0);
         /*cout << "hash " << obj->hash() << endl;
-        for (int world = 0; world < WORLDS; world++) {
-            cout << "World " << world << endl;
-            obj->print(world);
+        for (int pair = 0; pair < PAIRS; pair++) {
+            cout << "Pair " << pair << endl;
+            obj->print(pair);
         }
         cout << endl;*/
 
@@ -7488,9 +7489,9 @@ public:
 
     uint16_t getUsedColors() const {
         uint16_t colors = 1;
-        for (int world = 0; world < WORLDS; world++) {
-            colors |= input->r[world].colors;
-            colors |= output->r[world].colors;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            colors |= input->r[pair].colors;
+            colors |= output->r[pair].colors;
         }
         for (int i = 0; i < testSize; i++) {
             colors |= testInput[i]->colors;
@@ -7498,10 +7499,10 @@ public:
         return colors;
     }
 
-    template<class T, typename V> Source<WORLDS, T>* addConstant(Queue<TransformTempl<WORLDS, T> > *queue, V value) {
+    template<class T, typename V> Source<PAIRS, T>* addConstant(Queue<TransformTempl<PAIRS, T> > *queue, V value) {
         T* b1 = memory.allocate<T>();
         b1->v = value;
-        Source<WORLDS, T>* b2 = memory.allocate<Source<WORLDS, T> >();
+        Source<PAIRS, T>* b2 = memory.allocate<Source<PAIRS, T> >();
         b2->setAllData(b1);
         if (queue) {
             addObject<T>(queue, b2);
@@ -7510,12 +7511,12 @@ public:
     }
 
     #define addMonoTransformer(T) {\
-            T<WORLDS, R>* mono = memory.allocate<T<WORLDS, R> >();\
+            T<PAIRS, R>* mono = memory.allocate<T<PAIRS, R> >();\
             mono->setTarget(goal);\
             set->addGoal(mono); \
         }
 
-    void addMonoGoal(PartialGoalParam<WORLDS, R, Mono<R> >* goal) {
+    void addMonoGoal(PartialGoalParam<PAIRS, R, Mono<R> >* goal) {
         set->addGoal(goal);
 
         addMonoTransformer(NegativeGoal);
@@ -7530,19 +7531,19 @@ public:
         addMonoTransformer(CycleRightGoal);
     }
 
-    bool isColorEverywhereDefined(TransformTempl<WORLDS, Col>* obj) {
+    bool isColorEverywhereDefined(TransformTempl<PAIRS, Col>* obj) {
         if (!obj) {
             return false;
         }
-        for (int world = 0; world < WORLDS; world++) {
-            if (obj->r[world].v <= 0) {
+        for (int pair = 0; pair < PAIRS; pair++) {
+            if (obj->r[pair].v <= 0) {
                 return false;
             }
         }
         return true;
     }
 
-    void addMonoListDerivatives(TransformTempl<WORLDS, MonoList<R> >* list) {
+    void addMonoListDerivatives(TransformTempl<PAIRS, MonoList<R> >* list) {
         newObject(MonoListSize, numQueue, Num, list);
         newObject(MonoListToRectList, rectListQueue, RectList, list);
         newObject(PickLargestMono, monoQueue, Mono<R>, list);
@@ -7556,7 +7557,7 @@ public:
 
     void addConstants() {
         //memory.print();
-        ColorChannelCombiner<WORLDS, R> *combiner = memory.allocate<ColorChannelCombiner<WORLDS, R> >();
+        ColorChannelCombiner<PAIRS, R> *combiner = memory.allocate<ColorChannelCombiner<PAIRS, R> >();
         combiner->setGoal(output);
         set->addGoal(combiner);
 
@@ -7594,7 +7595,7 @@ public:
                 rect.y1 = 0;
                 rect.x2 = a;
                 rect.y2 = b;
-                Source<WORLDS, Rect>* src = memory.allocate<Source<WORLDS, Rect> >();
+                Source<PAIRS, Rect>* src = memory.allocate<Source<PAIRS, Rect> >();
                 src->setAllData(&rect);
                 newObject(BlackMono, monoQueue, Mono<R>, src);
                 newObject(WhiteMono, monoQueue, Mono<R>, src);
@@ -7623,26 +7624,26 @@ public:
         newObject(RectPosPos, rectQueue, Rect, pos0_0, pos0_H1);
 
         uint16_t common = -1;
-        for (int world = 0; world < inputSize; world++) {
-            common &= inputImages[world]->colors;
+        for (int pair = 0; pair < inputSize; pair++) {
+            common &= inputImages[pair]->colors;
         }
-        for (int world = 0; world < testSize; world++) {
-            common &= testInput[world]->colors;
+        for (int pair = 0; pair < testSize; pair++) {
+            common &= testInput[pair]->colors;
         }
 
-        MostPopularColor<WORLDS, R> *mostPopularCol = memory.allocate<MostPopularColor<WORLDS, R> >();
+        MostPopularColor<PAIRS, R> *mostPopularCol = memory.allocate<MostPopularColor<PAIRS, R> >();
         mostPopularCol->constColors = common;
         mostPopularCol->setData(input);
         mostPopularCol->recalcAll();
         addObject<Col>(colQueue, mostPopularCol);
 
-        SecondPopularColor<WORLDS, R> *secondPopularCol = memory.allocate<SecondPopularColor<WORLDS, R> >();
+        SecondPopularColor<PAIRS, R> *secondPopularCol = memory.allocate<SecondPopularColor<PAIRS, R> >();
         secondPopularCol->constColors = common;
         secondPopularCol->setData(input);
         secondPopularCol->recalcAll();
         addObject<Col>(colQueue, secondPopularCol);
 
-        ThirdPopularColor<WORLDS, R> *thirdPopularCol = memory.allocate<ThirdPopularColor<WORLDS, R> >();
+        ThirdPopularColor<PAIRS, R> *thirdPopularCol = memory.allocate<ThirdPopularColor<PAIRS, R> >();
         thirdPopularCol->constColors = common;
         thirdPopularCol->setData(input);
         thirdPopularCol->recalcAll();
@@ -7656,11 +7657,11 @@ public:
             newObject(BoundsWhite, rectQueue, Rect, mostPopularChannel);
 
             if (isColorEverywhereDefined(mostPopularCol)) {
-                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                 goal->setData(combiner, COLORS, COLORS, mostPopularCol);
                 addMonoGoal(goal);
                 for (col_t col = -1; col < COLORS; col++) {
-                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal->setData(combiner, col, COLORS, mostPopularCol);
                     addMonoGoal(goal);
                 }
@@ -7673,11 +7674,11 @@ public:
             newObject(BoundsWhite, rectQueue, Rect, secondPopularChannel);
 
             if (isColorEverywhereDefined(secondPopularCol)) {
-                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                 goal->setData(combiner, COLORS + 1, COLORS + 1, secondPopularCol);
                 addMonoGoal(goal);
                 for (col_t col = -1; col < COLORS; col++) {
-                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal->setData(combiner, col, COLORS + 1, secondPopularCol);
                     addMonoGoal(goal);
                 }
@@ -7690,11 +7691,11 @@ public:
             newObject(BoundsWhite, rectQueue, Rect, thirdPopularChannel);
 
             if (isColorEverywhereDefined(thirdPopularCol)) {
-                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                 goal->setData(combiner, COLORS + 2, COLORS + 2, thirdPopularCol);
                 addMonoGoal(goal);
                 for (col_t col = -1; col < COLORS; col++) {
-                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal->setData(combiner, col, COLORS + 2, thirdPopularCol);
                     addMonoGoal(goal);
                 }
@@ -7705,9 +7706,9 @@ public:
         int outputHeight = output->r[0].height;
         bool sameAsInput = true;
         bool fixedSize = true;
-        for (int world = 0; world < WORLDS; world++) {
-            Image<R> *in = input->r + world;
-            Image<R> *out = output->r + world;
+        for (int pair = 0; pair < PAIRS; pair++) {
+            Image<R> *in = input->r + pair;
+            Image<R> *out = output->r + pair;
             int width = out->width;
             int height = out->height;
             if (width != outputWidth && height != outputHeight) {
@@ -7718,43 +7719,43 @@ public:
             }
         }
 
-        OverlayCombiner<WORLDS, R> *combiner2 = NULL;
+        OverlayCombiner<PAIRS, R> *combiner2 = NULL;
         if (sameAsInput) {
-            Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
+            Source<PAIRS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
             newObject2(empty, ConstImage, imageQueue, Image<R>, bounds, col);
             newObject(NotBackground, monoQueue, Mono<R>, empty);
 
             MemState state = memory.save();
-            combiner2 = memory.allocate<OverlayCombiner<WORLDS, R> >();
+            combiner2 = memory.allocate<OverlayCombiner<PAIRS, R> >();
             if (combiner2->setData(mostPopularCol, secondPopularCol, thirdPopularCol, input, output)) {
                 set->addGoal(combiner2);
 
                 if (isColorEverywhereDefined(mostPopularCol)) {
-                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal->setData(combiner2, COLORS, COLORS, mostPopularCol);
                     addMonoGoal(goal);
                     for (col_t col = -1; col < COLORS; col++) {
-                        ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                        ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                         goal->setData(combiner2, col, COLORS, mostPopularCol);
                         addMonoGoal(goal);
                     }
                 }
                 if (isColorEverywhereDefined(secondPopularCol)) {
-                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal->setData(combiner2, COLORS + 1, COLORS + 1, secondPopularCol);
                     addMonoGoal(goal);
                     for (col_t col = -1; col < COLORS; col++) {
-                        ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                        ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                         goal->setData(combiner2, col, COLORS + 1, secondPopularCol);
                         addMonoGoal(goal);
                     }
                 }
                 if (isColorEverywhereDefined(thirdPopularCol)) {
-                    ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal->setData(combiner2, COLORS + 2, COLORS + 2, thirdPopularCol);
                     addMonoGoal(goal);
                     for (col_t col = -1; col < COLORS; col++) {
-                        ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                        ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                         goal->setData(combiner2, col, COLORS + 2, thirdPopularCol);
                         addMonoGoal(goal);
                     }
@@ -7770,29 +7771,29 @@ public:
             rect.y1 = 0;
             rect.x2 = outputWidth;
             rect.y2 = outputHeight;
-            Source<WORLDS, Rect> *source = memory.allocate<Source<WORLDS, Rect> >();
+            Source<PAIRS, Rect> *source = memory.allocate<Source<PAIRS, Rect> >();
             source->setAllData(&rect);
             addObject<Rect>(rectQueue, source);
-            Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
+            Source<PAIRS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
             newObject2(empty, ConstImage, imageQueue, Image<R>, source, col);
             newObject(NotBackground, monoQueue, Mono<R>, empty);
         } //TODO same diff, same div
 
-        FindImage<WORLDS, R> *find = memory.allocate<FindImage<WORLDS, R> >();
+        FindImage<PAIRS, R> *find = memory.allocate<FindImage<PAIRS, R> >();
         find->setData(input, output);
         if (find->isReasonable()) {
             find->recalcAll();
 
             bool found = true;
-            for (int world = 0; world < WORLDS; world++) {
-                if (!find->r[world].size) {
+            for (int pair = 0; pair < PAIRS; pair++) {
+                if (!find->r[pair].size) {
                     found = false;
                     break;
                 }
             }
             if (found) {
                 cout << "attempt CropCombiner" << endl;
-                CropCombiner<WORLDS, R> *combiner3 = memory.allocate<CropCombiner<WORLDS, R> >();
+                CropCombiner<PAIRS, R> *combiner3 = memory.allocate<CropCombiner<PAIRS, R> >();
                 combiner3->setDataAndAddGoals(input, output, find, *set);
             }
         }
@@ -7800,29 +7801,29 @@ public:
         uint16_t colors = getUsedColors();
         for (col_t c = 0; c < COLORS; c++) {
             if (colors & 1) {
-                Source<WORLDS, Col> *col = addConstant<Col, col_t>(colQueue, c);
+                Source<PAIRS, Col> *col = addConstant<Col, col_t>(colQueue, c);
                 newObject(ConstImage, imageQueue, Image<R>, bounds, col);
                 newObject2(colorChannel, ColorChannel, monoQueue, Mono<R>, input, col);
                 newObject(TrimBlack, monoQueue, Mono<R>, colorChannel);
                 newObject(BoundsWhite, rectQueue, Rect, colorChannel);
 
-                ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                 goal->setData(combiner, c, c, col);
                 addMonoGoal(goal);
 
                 if (combiner2) {
-                    ColorChannelGoal<WORLDS, R>* goal2 = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                    ColorChannelGoal<PAIRS, R>* goal2 = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                     goal2->setData(combiner2, c, c, col);
                     addMonoGoal(goal2);
                 }
                 for (col_t col2 = -1; col2 < COLORS; col2++) {
                     if (col2 != c) {
-                        ColorChannelGoal<WORLDS, R>* goal = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                        ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                         goal->setData(combiner, col2, c, col);
                         addMonoGoal(goal);
 
                         if (combiner2) {
-                            ColorChannelGoal<WORLDS, R>* goal2 = memory.allocate<ColorChannelGoal<WORLDS, R> >();
+                            ColorChannelGoal<PAIRS, R>* goal2 = memory.allocate<ColorChannelGoal<PAIRS, R> >();
                             goal2->setData(combiner2, col2, c, col);
                             addMonoGoal(goal2);
                         }
@@ -7847,14 +7848,14 @@ public:
             newObject2(rects, FindRectsMono, rectListQueue, RectList, mono);
         }
 
-        addObject(monoQueue, memory.allocate<Square3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<EmptySquare3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<Diamond3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<Cross3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<Skew3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<Corners3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<Horizontal3x3<WORLDS, R> >());
-        addObject(monoQueue, memory.allocate<Vertical3x3<WORLDS, R> >());
+        addObject(monoQueue, memory.allocate<Square3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<EmptySquare3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<Diamond3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<Cross3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<Skew3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<Corners3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<Horizontal3x3<PAIRS, R> >());
+        addObject(monoQueue, memory.allocate<Vertical3x3<PAIRS, R> >());
 
         newObject2(stripesH, StripesH, monoQueue, Mono<R>, bounds, mostPopularCol);
         newObject2(stripesV, StripesV, monoQueue, Mono<R>, bounds, mostPopularCol);
@@ -8138,16 +8139,20 @@ public:
         try {
             end = clock() + maxTime;
             cout << "max time = " << double(maxTime) / CLOCKS_PER_SEC << " " << end << endl;
+            if (maxTime < 0 || end < 0) {
+                cout << "ERROR: bad time" << endl;
+                throw "bad time";
+            }
 
-            boolQueue = memory.allocate<Queue<TransformTempl<WORLDS, Bool> > >();
-            numQueue = memory.allocate<Queue<TransformTempl<WORLDS, Num> > >();
-            colQueue = memory.allocate<Queue<TransformTempl<WORLDS, Col> > >();
-            posQueue = memory.allocate<Queue<TransformTempl<WORLDS, Pos> > >();
-            rectQueue = memory.allocate<Queue<TransformTempl<WORLDS, Rect> > >();
-            monoQueue = memory.allocate<Queue<TransformTempl<WORLDS, Mono<R> > > >();
-            imageQueue = memory.allocate<Queue<TransformTempl<WORLDS, Image<R> > > >();
-            monoListQueue = memory.allocate<Queue<TransformTempl<WORLDS, MonoList<R> > > >();
-            rectListQueue = memory.allocate<Queue<TransformTempl<WORLDS, RectList > > >();
+            boolQueue = memory.allocate<Queue<TransformTempl<PAIRS, Bool> > >();
+            numQueue = memory.allocate<Queue<TransformTempl<PAIRS, Num> > >();
+            colQueue = memory.allocate<Queue<TransformTempl<PAIRS, Col> > >();
+            posQueue = memory.allocate<Queue<TransformTempl<PAIRS, Pos> > >();
+            rectQueue = memory.allocate<Queue<TransformTempl<PAIRS, Rect> > >();
+            monoQueue = memory.allocate<Queue<TransformTempl<PAIRS, Mono<R> > > >();
+            imageQueue = memory.allocate<Queue<TransformTempl<PAIRS, Image<R> > > >();
+            monoListQueue = memory.allocate<Queue<TransformTempl<PAIRS, MonoList<R> > > >();
+            rectListQueue = memory.allocate<Queue<TransformTempl<PAIRS, RectList > > >();
 
             set = memory.allocate<HashSet>();
             addConstants();
@@ -8158,47 +8163,49 @@ public:
 
             /*forEach(Image<R>, image, imageQueue) {
                 cout << "start " << typeid(*image).name() << endl;
-                for (int world = 0; world < WORLDS; world++) {
-                    image->print(world);
+                for (int pair = 0; pair < PAIRS; pair++) {
+                    image->print(pair);
                 }
                 cout << "hash " << image->hash() << endl;
             }
             forEach(Mono<R>, mono, monoQueue) {
                 cout << "start " << typeid(*mono).name() << endl;
-                for (int world = 0; world < WORLDS; world++) {
-                    mono->print(world);
+                for (int pair = 0; pair < PAIRS; pair++) {
+                    mono->print(pair);
                 }
                 cout << "hash " << mono->hash() << endl;
             }*/
 
             return false;
-        } catch(TransformTempl<WORLDS, Image<R> >*recipe) {
+        } catch(TransformTempl<PAIRS, Image<R> >*recipe) {
             foundSolution = memory.allocate<Image<R> >(testSize);
-            for (int world = 0; world < testSize; world++) {
-                //cout << "test input " << world << endl;
-                input->setData(0, testInput[world]);
+            for (int pair = 0; pair < testSize; pair++) {
+                //cout << "test input " << pair << endl;
+                input->setData(0, testInput[pair]);
                 //input->print(0);
                 recipe->recalcWithAncestors(0);
                 //recipe->printRecipe();
-                foundSolution[world] = recipe->r[0];
+                foundSolution[pair] = recipe->r[0];
             }
 
             this->bestOutputString = getOutputString();
 
-            for (int world = WORLDS; world < inputSize; world++) {
-                input->setData(0, inputImages[world]);
-                recipe->recalcWithAncestors(0);
-                bool match = recipe->r[0] == *outputImages[world];
-                cout << "world " << world << (match ? " matches" : " doesn't match") << endl;
-                if (!match) {
-                    throw NeedFullPicture();
+            if (PAIRS < min(inputSize, MAX_PAIRS)) {
+                for (int pair = PAIRS; pair < inputSize; pair++) {
+                    input->setData(0, inputImages[pair]);
+                    recipe->recalcWithAncestors(0);
+                    bool match = recipe->r[0] == *outputImages[pair];
+                    cout << "pair " << pair << (match ? " matches" : " doesn't match") << endl;
+                    if (!match) {
+                        throw NeedFullPicture();
+                    }
                 }
             }
 
             cout << "FOUND SOLUTION" << endl;
-            for (int world = 0; world < testSize; world++) {
-                cout << "world " << world << endl;
-                foundSolution[world].print();
+            for (int pair = 0; pair < testSize; pair++) {
+                cout << "pair " << pair << endl;
+                foundSolution[pair].print();
             }
             recipe->printRecipe();
             this->wasSolved = true;
@@ -8210,9 +8217,9 @@ public:
         if (testOutput) {
             bool ok = true;
             //cout << "cs " << testSize << " " << foundSolution << " " << testOutput << endl;
-            for (int world = 0; world < testSize; world++) {
-                //cout << world << " " << testOutput[world] << endl;
-                if (!(foundSolution[world] == *testOutput[world])) {
+            for (int pair = 0; pair < testSize; pair++) {
+                //cout << pair << " " << testOutput[pair] << endl;
+                if (!(foundSolution[pair] == *testOutput[pair])) {
                     ok = false;
                     break;
                 }
@@ -8242,8 +8249,8 @@ public:
     }
 
     virtual void print() const {
-        cout << "Task input_size=" << WORLDS << " test_size=" << testSize << " pixel_size=" << sizeof(R) << endl;
-        for (int i = 0; i < WORLDS; i++) {
+        cout << "Task input_size=" << PAIRS << " test_size=" << testSize << " pixel_size=" << sizeof(R) << endl;
+        for (int i = 0; i < PAIRS; i++) {
             cout << "Input " << i << endl;
             input->r[i].print();
             cout << endl;
@@ -8435,7 +8442,7 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
                 task = new TaskParameterized<7, uint64_t>(id, json, loadSolutions);
             }
             break;
-        default:
+        case 8:
             if (maxSize <= 7) {
                 task = new TaskParameterized<8, uint8_t>(id, json, loadSolutions);
             } else if (maxSize <= 15) {
@@ -8444,6 +8451,28 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
                 task = new TaskParameterized<8, uint32_t>(id, json, loadSolutions);
             } else {
                 task = new TaskParameterized<8, uint64_t>(id, json, loadSolutions);
+            }
+            break;
+        case 9:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<9, uint8_t>(id, json, loadSolutions);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<9, uint16_t>(id, json, loadSolutions);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<9, uint32_t>(id, json, loadSolutions);
+            } else {
+                task = new TaskParameterized<9, uint64_t>(id, json, loadSolutions);
+            }
+            break;
+        default:
+            if (maxSize <= 7) {
+                task = new TaskParameterized<10, uint8_t>(id, json, loadSolutions);
+            } else if (maxSize <= 15) {
+                task = new TaskParameterized<10, uint16_t>(id, json, loadSolutions);
+            } else if (maxSize <= 31) {
+                task = new TaskParameterized<10, uint32_t>(id, json, loadSolutions);
+            } else {
+                task = new TaskParameterized<10, uint64_t>(id, json, loadSolutions);
             }
             break;
     }
@@ -8475,7 +8504,7 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
                 memory.print();
                 memory.clear();
 
-                task = readTask(id, jsonStr, 7, true);
+                task = readTask(id, jsonStr, MAX_PAIRS, true);
                 task->bestOutputString = bestOutputString;
                 task->solve(maxTime * 3L);
             }
@@ -8562,7 +8591,7 @@ void testTask(std::string branch, std::string id) {
     std::string jsonStr = readFile(path);
 
     try {
-        Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC, false);
+        Task* task = solve(id, jsonStr, CLOCKS_PER_SEC * 3600L, false);
         cout << task->bestOutputString;
         if (task->wasSolved && task->confirmSolution()) {
             cout << "CONFIRMED" << endl;
@@ -8752,11 +8781,11 @@ int main() {
         //testTask("evaluation", "22a4bbc2"); // no generation
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
-        //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
+        //testTask("evaluation", "73ccf9c2"); //pair 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        testTask("training", "ba26e723"); //infinite loop?
-        //solveDir("../ARC/data/training", 20);
-        //solveDir("../ARC/data/evaluation", 20);
+        //testTask("training", "ba26e723"); //infinite loop?
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
