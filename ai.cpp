@@ -7370,8 +7370,12 @@ public:
     #endif
 
     void checkTime() {
-        if (clock() > end) {
-            throw "End of time";
+        static int32_t counter = 100000;
+        if ((--counter) > 0) {
+            counter = 100000;
+            if (clock() > end) {
+                throw "End of time";
+            }
         }
     }
 
@@ -8558,7 +8562,7 @@ void testTask(std::string branch, std::string id) {
     std::string jsonStr = readFile(path);
 
     try {
-        Task* task = solve(id, jsonStr, 10 * CLOCKS_PER_SEC, false);
+        Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC, false);
         cout << task->bestOutputString;
         if (task->wasSolved && task->confirmSolution()) {
             cout << "CONFIRMED" << endl;
@@ -8750,8 +8754,9 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        testTask("training", "ba26e723"); //infinite loop?
+        //solveDir("../ARC/data/training", 20);
+        //solveDir("../ARC/data/evaluation", 20);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
