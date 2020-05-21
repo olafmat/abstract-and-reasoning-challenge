@@ -194,7 +194,7 @@ public:
 
     template<class T2> T2* addIfAbsent(T2 *item) {
         long hash = item->hash();
-        int ptr = (hash ^ (hash >> this->bits)) & mask;
+        int ptr = ((hash << 2) ^ (hash >> (this->bits - 2))) & mask;
         bool rolled = false;
         bool important = false;
         while (true) {
@@ -232,7 +232,7 @@ public:
     }
 
     template<class T2> T2* addGoalAt(T2 *item, long hash) {
-        int ptr = (hash ^ (hash >> this->bits)) & mask;
+        int ptr = ((hash << 2) ^ (hash >> (this->bits - 2))) & mask;
         bool rolled = false;
         while (true) {
             if (!table[ptr]) {
@@ -8327,6 +8327,10 @@ std::string readFile(std::string path) {
     std::ifstream t(path);
     std::string json((std::istreambuf_iterator<char>(t)),
                      std::istreambuf_iterator<char>());
+    if (json == "") {
+        cout << "ERROR: File " << path << " not found" << endl;
+        throw "file not found";
+    }
     return json;
 }
 
@@ -8554,10 +8558,10 @@ void testTask(std::string branch, std::string id) {
     std::string jsonStr = readFile(path);
 
     try {
-        Task* task = solve(id, jsonStr, 360 * CLOCKS_PER_SEC, false);
+        Task* task = solve(id, jsonStr, 10 * CLOCKS_PER_SEC, false);
         cout << task->bestOutputString;
         if (task->wasSolved && task->confirmSolution()) {
-            cout << "confirmed" << endl;
+            cout << "CONFIRMED" << endl;
         }
         delete task;
         //memory.clear();
@@ -8706,6 +8710,30 @@ int main() {
         testTask("evaluation", "af22c60d"); //with translation
         */
 
+        //examples from https://www.kaggle.com/zaharch/arc-c-approach
+        /*testTask("training", "3bdb4ada"); //LATER: grid in grid
+        testTask("training", "63613498"); //HARD: color sharing between shapes
+        testTask("training", "a5f85a15"); //modulo2 column
+        testTask("training", "bda2d7a6"); //LATER: separate coloring harder case
+        testTask("evaluation", "0692e18c"); //works - zoom-in with reversed colors
+        testTask("evaluation", "1da012fc"); //HARD: color sharing between shapes
+        testTask("evaluation", "45737921"); //property of adjacent color
+        testTask("evaluation", "62ab2642"); //smallest and biggest shape property
+        testTask("training", "1caeab9d"); //LATER: shapes moving
+        testTask("training", "ba97ae07"); //LATER: need 3 props?
+        testTask("training", "d037b0a7"); //neighbor up one prop
+        testTask("evaluation", "f823c43c"); //denoising
+        testTask("training", "aedd82e4"); //works - single point shape
+        testTask("evaluation", "0a2355a6"); //count holes inside
+        testTask("training", "694f12f3"); //shape size, ordered per grid
+        testTask("training", "b230c067"); //frequency of appearance of a shape
+        testTask("training", "9565186b"); //works - LATER: lvl1 is not enough, need to go into lvl2
+        testTask("training", "150deff5"); //HARD: fit two shapes into a complex shape
+        testTask("training", "1e0a9b12"); //LATER: cells moving down
+        testTask("training", "22eb0ac0"); //color to the left/right
+        testTask("training", "25ff71a9"); //works - LATER: shapes moving one down
+        */
+
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
         //testTask("evaluation", "22a4bbc2");
@@ -8714,7 +8742,7 @@ int main() {
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
         //testTask("training", "3af2c5a8"); //unsuccessful combo
-        testOperations();
+        //testOperations();
         //testHash();
         //testSolving();
         //testTask("evaluation", "22a4bbc2"); // no generation
@@ -8722,8 +8750,8 @@ int main() {
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //world 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
