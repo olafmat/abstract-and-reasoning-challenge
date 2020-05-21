@@ -1028,11 +1028,54 @@ template<typename R> struct Image: public Bitmap<R> {
         }
     }
 
+    void getPopularColors(col_t *res, uint16_t constColors) const {
+        int maxCount[3] = {0};
+        res[0] = res[1] = res[2] = 0;
+        forColors(this) {
+            col_t current = currentColor;
+            if ((constColors >> current) & 1) {
+                continue;
+            }
+            int count = 0;
+            for (int y = 0; y < imgHeight; y++) {
+                R row = bitmap[y];
+                while(row != (R)0) {
+                    count++;
+                    row &= row - 1;
+                }
+            }
+            int i;
+            for (i = 2; i >= 0; i--) {
+                if (count > maxCount[i]) {
+                    if (i < 2) {
+                        res[i + 1] = res[i];
+                        maxCount[i + 1] = maxCount[i];
+                    }
+                } else {
+                    break;
+                }
+            }
+            if (i < 2) {
+                res[i + 1] = current;
+                maxCount[i + 1] = count;
+            }
+        }
+    }
+
     void decomposeColors(const R** bitmaps) const {
         memset(bitmaps, 0, sizeof(R*) * COLORS);
         forColors(this) {
             bitmaps[currentColor] = bitmap;
         }
+    }
+
+    col_t getColorAt(int x, int y) const {
+        forColors(this) {
+            if ((bitmap[y] >> x) & 1) {
+                return currentColor;
+            }
+        }
+        return -1;
     }
 
     void print(bool oneLine = false) const {
@@ -3458,15 +3501,7 @@ public:
     virtual void recalc(const int pair) {
         const Image<R>* c1 = this->s1->r;
         const Pos* c2 = this->s2->r;
-        int x = c2->x;
-        int y = c2->y;
-        this->r[pair].v = -1;
-        forColors(c1) {
-            if ((bitmap[y] >> x) & 1) {
-                this->r[pair].v = currentColor;
-                break;
-            }
-        }
+        this->r[pair].v = c1->getColorAt(c2->x, c2->y);
     }
 
     static GetColorAt<PAIRS, R>* create(TestData<PAIRS, R> &data) {
@@ -4486,26 +4521,9 @@ public:
 
     virtual void recalc(const int pair) {
         const Image<R> *img = &this->s1->r[pair];
-        int maxCount = 0;
-        col_t col = 0;
-        forColors(img) {
-            if ((constColors >> currentColor) & 1) {
-                continue;
-            }
-            int count = 0;
-            for (int y = 0; y < imgHeight; y++) {
-                R row = bitmap[y];
-                while(row != (R)0) {
-                    count++;
-                    row &= row - 1;
-                }
-            }
-            if (count > maxCount) {
-                maxCount = count;
-                col = currentColor;
-            }
-        }
-        this->r[pair].v = col;
+        col_t cols[3];
+        img->getPopularColors(cols, constColors);
+        this->r[pair].v = cols[0];
     }
 
     static MostPopularColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
@@ -4526,31 +4544,9 @@ public:
 
     virtual void recalc(const int pair) {
         const Image<R> *img = &this->s1->r[pair];
-        int maxCount = 0, maxCount2 = 0;
-        col_t col = 0, col2 = 0;
-        forColors(img) {
-            if ((constColors >> currentColor) & 1) {
-                continue;
-            }
-            int count = 0;
-            for (int y = 0; y < imgHeight; y++) {
-                R row = bitmap[y];
-                while(row != (R)0) {
-                    count++;
-                    row &= row - 1;
-                }
-            }
-            if (count > maxCount) {
-                maxCount2 = maxCount;
-                col2 = col;
-                maxCount = count;
-                col = currentColor;
-            } else if (count > maxCount2) {
-                maxCount2 = count;
-                col2 = currentColor;
-            }
-        }
-        this->r[pair].v = col2;
+        col_t cols[3];
+        img->getPopularColors(cols, constColors);
+        this->r[pair].v = cols[1];
     }
 
     static SecondPopularColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
@@ -4571,38 +4567,9 @@ public:
 
     virtual void recalc(const int pair) {
         const Image<R> *img = &this->s1->r[pair];
-        int maxCount = 0, maxCount2 = 0, maxCount3 = 0;
-        col_t col = 0, col2 = 0, col3 = 0;
-        forColors(img) {
-            if ((constColors >> currentColor) & 1) {
-                continue;
-            }
-            int count = 0;
-            for (int y = 0; y < imgHeight; y++) {
-                R row = bitmap[y];
-                while(row != (R)0) {
-                    count++;
-                    row &= row - 1;
-                }
-            }
-            if (count > maxCount) {
-                maxCount3 = maxCount2;
-                col3 = col2;
-                maxCount2 = maxCount;
-                col2 = col;
-                maxCount = count;
-                col = currentColor;
-            } else if (count > maxCount2) {
-                maxCount3 = maxCount2;
-                col3 = col2;
-                maxCount2 = count;
-                col2 = currentColor;
-            } else if (count > maxCount3) {
-                maxCount3 = count;
-                col3 = currentColor;
-            }
-        }
-        this->r[pair].v = col3;
+        col_t cols[3];
+        img->getPopularColors(cols, constColors);
+        this->r[pair].v = cols[2];
     }
 
     static ThirdPopularColor<PAIRS, R>* create(TestData<PAIRS, R> &data) {
@@ -6352,20 +6319,57 @@ public:
     }
 };
 
-template<typename R>struct Grid {
+template<typename R> struct Grid {
     int width;
     int height;
     col_t** grid;
 
-    Grid(Image<R>* img) {
+    uint32_t encodeNeighbors(int x, int y) const {
+        const col_t* prow = grid[y - 1];
+        const col_t* crow = grid[y];
+        const col_t* nrow = grid[y + 1];
+        return
+            (((uint32_t) prow[x - 1])      ) | (((uint32_t) prow[x]) <<  4) | (((uint32_t) prow[x + 1]) <<  8) |
+            (((uint32_t) crow[x - 1]) << 12) |                                (((uint32_t) crow[x + 1]) << 16) |
+            (((uint32_t) nrow[x - 1]) << 20) | (((uint32_t) nrow[x]) << 24) | (((uint32_t) nrow[x + 1]) << 28);
+    }
+
+    Grid(Image<R>* img,
+        col_t mostPopularCol,
+        col_t secondPopularCol,
+        col_t thirdPopularCol) {
         this->width = img->width;
         this->height = img->height;
         const int width2 = img->width + 2;
         const int height2 = img->height + 2;
+
         grid = memory.allocate<col_t*>(height2);
         for (int y = 0; y < height2; y++) {
             col_t* row = memory.allocate<col_t>(width2);
-            row[0] = row[width + 1] =
+            if (y == 0 || y == height + 1) {
+                for (int x = 1; x <= width; x++) {
+                    row[x] = BORDER;
+                }
+            } else {
+                if (img != NULL) {
+                    for (int x = 1; x <= width; x++) {
+                        col_t c = img->getColorAt(x - 1, y - 1);
+                        if (mostPopularCol > 0 && c == mostPopularCol) {
+                            c = MOST_POPULAR_COLOR;
+                        } else if (secondPopularCol > 0 && c == secondPopularCol) {
+                            c = SECOND_POPULAR_COLOR;
+                        } else if (thirdPopularCol > 0 && c == thirdPopularCol) {
+                            c = THIRD_POPULAR_COLOR;
+                        }
+                        row[x] = c;
+                    }
+                } else {
+                    for (int x = 1; x <= width; x++) {
+                        row[x] = EMPTY_CELL;
+                    }
+                }
+            }
+            row[0] = row[width + 1] = BORDER;
             grid[y] = row;
         }
     }
@@ -6376,6 +6380,11 @@ template<int PAIRS, typename R> class TaskParameterized;
 template<int PAIRS, typename R> class CellularAutomata {
     TaskParameterized<PAIRS, R>* task;
 
+    static uint32_t encodeMask(uint32_t neighbors) {
+        const uint32_t n1 = (neighbors >> 1) & neighbors;
+        const uint32_t n2 = ((n1 >> 2) & n1) & 0x11111111;
+        return n2 * 15;
+    }
 public:
     bool setTask(TaskParameterized<PAIRS, R>* task) {
         this->task = task;
@@ -6390,6 +6399,9 @@ public:
 
     void index() {
         for (int pair = 0; pair < task->inputSize; pair++) {
+            Image<R> *inputImg = task->inputImages[pair];
+            Image<R> *outputImg = task->inputImages[pair];
+            //Grid *input = new Grid(inputImg, constColors);
         }
     }
 };
