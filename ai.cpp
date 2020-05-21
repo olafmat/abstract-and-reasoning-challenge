@@ -19,7 +19,18 @@
 
 using namespace std;
 
-#define COLORS 10
+typedef int8_t col_t;
+typedef int8_t num_t;
+#pragma pack(1)
+
+#define COLORS ((col_t)10)
+#define MOST_POPULAR_COLOR ((col_t)10)
+#define SECOND_POPULAR_COLOR ((col_t)11)
+#define THIRD_POPULAR_COLOR ((col_t)12)
+#define LAST_POPULAR_COLOR THIRD_POPULAR_COLOR
+#define BORDER ((col_t)14)
+#define EMPTY_CELL ((col_t)15)
+
 #define MAX_SIZE 64 /*30*/
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
@@ -28,10 +39,6 @@ using namespace std;
 //#define RECIPE_STATS
 //#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
-
-typedef int8_t col_t;
-typedef int8_t num_t;
-#pragma pack(1)
 
 struct MemState {
     uint64_t cur;
@@ -1091,7 +1098,7 @@ template<typename R> struct Image: public Bitmap<R> {
     long hash() const {
         long res = 5892659853985L + (((int)this->height) << 12) + (((int)this->width) << 6) + (((int)colors) << 4);
         R* bitmap = bitmaps;
-        for(int col = 0; col < COLORS; col++) {
+        for(col_t col = 0; col < COLORS; col++) {
             if ((colors >> col) & 1) {
                 res = res * 997 + this->hashR(bitmap);
                 bitmap += this->height;
@@ -2038,7 +2045,7 @@ public:
         c1.decomposeColors(c1Bitmaps);
         uint16_t colors = 0;
         uint16_t mask = 1;
-        for (int c = 0; c < COLORS; c++) {
+        for (col_t c = 0; c < COLORS; c++) {
             R* b = NULL;
             if (c == c3 && c1Bitmaps[c2]) {
                 if (c1Bitmaps[c3]) {
@@ -5907,19 +5914,19 @@ public:
 
 template<int PAIRS, typename R> class Combiner: public PartialGoalParam<PAIRS, R, Image<R> > {
 protected:
-    TransformTempl<PAIRS, Mono<R> >* layers[COLORS + 3];
+    TransformTempl<PAIRS, Mono<R> >* layers[LAST_POPULAR_COLOR + 1];
     TransformTempl<PAIRS, Col>* mostPopularCol;
     TransformTempl<PAIRS, Col>* secondPopularCol;
     TransformTempl<PAIRS, Col>* thirdPopularCol;
 
-    TransformTempl<PAIRS, Col>* getColor(int color) const {
-        if (color == COLORS) {
+    TransformTempl<PAIRS, Col>* getColor(col_t color) const {
+        if (color == MOST_POPULAR_COLOR) {
             return mostPopularCol;
         }
-        if (color == COLORS + 1) {
+        if (color == SECOND_POPULAR_COLOR) {
             return secondPopularCol;
         }
-        if (color == COLORS + 2) {
+        if (color == THIRD_POPULAR_COLOR) {
             return thirdPopularCol;
         }
         Col* cl = memory.allocate<Col>();
@@ -5938,13 +5945,13 @@ protected:
                     colors &=~ (((uint16_t)1) << col);
                 }
             }
-            if (layers[COLORS]) {
+            if (layers[MOST_POPULAR_COLOR]) {
                 colors &=~ (((uint16_t)1) << mostPopularCol->r[pair].v);
             }
-            if (layers[COLORS + 1]) {
+            if (layers[SECOND_POPULAR_COLOR]) {
                 colors &=~ (((uint16_t)1) << secondPopularCol->r[pair].v);
             }
-            if (layers[COLORS + 2]) {
+            if (layers[THIRD_POPULAR_COLOR]) {
                 colors &=~ (((uint16_t)1) << thirdPopularCol->r[pair].v);
             }
             if (colors != (uint16_t)0) {
@@ -5958,7 +5965,7 @@ protected:
         mostPopularCol(NULL),
         secondPopularCol(NULL),
         thirdPopularCol(NULL) {
-        memset(layers, 0, sizeof(layers[0]) * (COLORS + 3));
+        memset(layers, 0, sizeof(layers[0]) * (LAST_POPULAR_COLOR + 1));
     }
 
 public:
@@ -6055,7 +6062,7 @@ public:
         channel->setData(dest, col);
         channel->recalcAll();
 
-        if (colOut >= COLORS || colIn == colOut) {
+        if (colOut >= MOST_POPULAR_COLOR || colIn == colOut) {
             return channel;
         }
 
@@ -6112,7 +6119,7 @@ public:
         ci->setData(bounds, getColor(0));
         ci->recalcAll();*/
         TransformTempl<PAIRS, Image<R> >* combo = NULL;
-        for (int col = 1; col < COLORS + 3; col++) {
+        for (col_t col = 1; col <= LAST_POPULAR_COLOR; col++) {
             if (this->layers[col]) {
                 TransformTempl<PAIRS, Col>* color = this->getColor(col);
                 if (combo) {
@@ -6203,7 +6210,7 @@ public:
         //trans->print(1);
 
         TransformTempl<PAIRS, Image<R> >* combo = input;
-        for (int col = 1; col < COLORS + 3; col++) {
+        for (col_t col = 1; col <= LAST_POPULAR_COLOR; col++) {
             if (this->layers[col]) {
                 TransformTempl<PAIRS, Col>* color = this->getColor(col);
                 OverlayMono<PAIRS, R>* over = memory.allocate<OverlayMono<PAIRS, R> >();
@@ -6231,7 +6238,7 @@ public:
             cout<< "<end>" << endl;
             cout << "input" << endl;
             input->print(0);
-            for (int col = 1; col < COLORS + 3; col++) {
+            for (col_t col = 1; col <= LAST_POPULAR_COLOR; col++) {
                 if (this->layers[col]) {
                     cout << "layer " << col << endl;
                     this->layers[col]->print(0);
@@ -6342,6 +6349,48 @@ public:
             cout<< "<end>" << endl;
         }
         return true;
+    }
+};
+
+template<typename R>struct Grid {
+    int width;
+    int height;
+    col_t** grid;
+
+    Grid(Image<R>* img) {
+        this->width = img->width;
+        this->height = img->height;
+        const int width2 = img->width + 2;
+        const int height2 = img->height + 2;
+        grid = memory.allocate<col_t*>(height2);
+        for (int y = 0; y < height2; y++) {
+            col_t* row = memory.allocate<col_t>(width2);
+            row[0] = row[width + 1] =
+            grid[y] = row;
+        }
+    }
+};
+
+template<int PAIRS, typename R> class TaskParameterized;
+
+template<int PAIRS, typename R> class CellularAutomata {
+    TaskParameterized<PAIRS, R>* task;
+
+public:
+    bool setTask(TaskParameterized<PAIRS, R>* task) {
+        this->task = task;
+        for (int pair = 0; pair < task->inputSize; pair++) {
+            if (task->input[pair].width != task->output[pair].width ||
+                task->input[pair].height != task->output[pair].height) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void index() {
+        for (int pair = 0; pair < task->inputSize; pair++) {
+        }
     }
 };
 
@@ -7682,11 +7731,11 @@ public:
 
             if (isColorEverywhereDefined(mostPopularCol)) {
                 ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                goal->setData(combiner, COLORS, COLORS, mostPopularCol);
+                goal->setData(combiner, MOST_POPULAR_COLOR, MOST_POPULAR_COLOR, mostPopularCol);
                 addMonoGoal(goal);
                 for (col_t col = -1; col < COLORS; col++) {
                     ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                    goal->setData(combiner, col, COLORS, mostPopularCol);
+                    goal->setData(combiner, col, MOST_POPULAR_COLOR, mostPopularCol);
                     addMonoGoal(goal);
                 }
             }
@@ -7699,11 +7748,11 @@ public:
 
             if (isColorEverywhereDefined(secondPopularCol)) {
                 ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                goal->setData(combiner, COLORS + 1, COLORS + 1, secondPopularCol);
+                goal->setData(combiner, SECOND_POPULAR_COLOR, SECOND_POPULAR_COLOR, secondPopularCol);
                 addMonoGoal(goal);
                 for (col_t col = -1; col < COLORS; col++) {
                     ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                    goal->setData(combiner, col, COLORS + 1, secondPopularCol);
+                    goal->setData(combiner, col, SECOND_POPULAR_COLOR, secondPopularCol);
                     addMonoGoal(goal);
                 }
             }
@@ -7716,11 +7765,11 @@ public:
 
             if (isColorEverywhereDefined(thirdPopularCol)) {
                 ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                goal->setData(combiner, COLORS + 2, COLORS + 2, thirdPopularCol);
+                goal->setData(combiner, THIRD_POPULAR_COLOR, THIRD_POPULAR_COLOR, thirdPopularCol);
                 addMonoGoal(goal);
                 for (col_t col = -1; col < COLORS; col++) {
                     ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                    goal->setData(combiner, col, COLORS + 2, thirdPopularCol);
+                    goal->setData(combiner, col, THIRD_POPULAR_COLOR, thirdPopularCol);
                     addMonoGoal(goal);
                 }
             }
@@ -7756,31 +7805,31 @@ public:
 
                 if (isColorEverywhereDefined(mostPopularCol)) {
                     ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                    goal->setData(combiner2, COLORS, COLORS, mostPopularCol);
+                    goal->setData(combiner2, MOST_POPULAR_COLOR, MOST_POPULAR_COLOR, mostPopularCol);
                     addMonoGoal(goal);
                     for (col_t col = -1; col < COLORS; col++) {
                         ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                        goal->setData(combiner2, col, COLORS, mostPopularCol);
+                        goal->setData(combiner2, col, MOST_POPULAR_COLOR, mostPopularCol);
                         addMonoGoal(goal);
                     }
                 }
                 if (isColorEverywhereDefined(secondPopularCol)) {
                     ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                    goal->setData(combiner2, COLORS + 1, COLORS + 1, secondPopularCol);
+                    goal->setData(combiner2, SECOND_POPULAR_COLOR, SECOND_POPULAR_COLOR, secondPopularCol);
                     addMonoGoal(goal);
                     for (col_t col = -1; col < COLORS; col++) {
                         ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                        goal->setData(combiner2, col, COLORS + 1, secondPopularCol);
+                        goal->setData(combiner2, col, SECOND_POPULAR_COLOR, secondPopularCol);
                         addMonoGoal(goal);
                     }
                 }
                 if (isColorEverywhereDefined(thirdPopularCol)) {
                     ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                    goal->setData(combiner2, COLORS + 2, COLORS + 2, thirdPopularCol);
+                    goal->setData(combiner2, THIRD_POPULAR_COLOR, THIRD_POPULAR_COLOR, thirdPopularCol);
                     addMonoGoal(goal);
                     for (col_t col = -1; col < COLORS; col++) {
                         ColorChannelGoal<PAIRS, R>* goal = memory.allocate<ColorChannelGoal<PAIRS, R> >();
-                        goal->setData(combiner2, col, COLORS + 2, thirdPopularCol);
+                        goal->setData(combiner2, col, THIRD_POPULAR_COLOR, thirdPopularCol);
                         addMonoGoal(goal);
                     }
                 }
