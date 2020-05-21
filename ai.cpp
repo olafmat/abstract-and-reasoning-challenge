@@ -26,6 +26,7 @@ using namespace std;
 //#define SKIP_IDLE_PASS
 //#define DEBUG
 //#define RECIPE_STATS
+//#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
 
 typedef int8_t col_t;
@@ -170,7 +171,15 @@ public:
 };
 
 class Hasheable: public Item {
+
 public:
+    #ifdef HASH_CACHE
+    long hashCache;
+
+    Hasheable(): hashCache(0L) {
+    }
+    #endif
+
     virtual long hash() const=0;
 };
 
@@ -194,7 +203,15 @@ public:
     }
 
     template<class T2> T2* addIfAbsent(T2 *item) {
+        #ifdef HASH_CACHE
+        long hash = item->hashCache;
+        if (hash == 0L) {
+            item->hashCache = hash = item->hash();
+        }
+        #else
         long hash = item->hash();
+        #endif
+
         int ptr = ((hash << 2) ^ (hash >> (this->bits - 2))) & mask;
         bool rolled = false;
         bool important = false;
@@ -228,7 +245,14 @@ public:
     }
 
     template<class T2> T2* addGoal(T2 *item) {
+        #ifdef HASH_CACHE
+        long hash = item->hashCache;
+        if (hash == 0L) {
+            item->hashCache = hash = item->hash();
+        }
+        #else
         long hash = item->hash();
+        #endif
         return addGoalAt(item, hash);
     }
 
