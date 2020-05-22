@@ -8069,6 +8069,7 @@ public:
 
     void generate() {
         checkTime();
+
         boolQueue->newGeneration();
         numQueue->newGeneration();
         colQueue->newGeneration();
@@ -8362,7 +8363,12 @@ public:
             addConstants();
             for (int g = 0; ; g++) {
                 cout << "Generation " << g << endl;
+                MemState initialState = memory.save();
                 generate();
+                MemState endState = memory.save();
+                if (initialState.cur == endState.cur) {
+                    break;
+                }
             }
 
             /*forEach(Image<R>, image, imageQueue) {
@@ -9040,8 +9046,8 @@ int main() {
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
