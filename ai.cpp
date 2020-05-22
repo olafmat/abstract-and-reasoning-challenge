@@ -32,10 +32,11 @@ typedef int8_t num_t;
 #define EMPTY_CELL ((col_t)15)
 
 #define MAX_SIZE 64 /*30*/
+#define MIN_PAIRS 2
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
-//#define DEBUG
+#define DEBUG
 //#define RECIPE_STATS
 //#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
@@ -5324,11 +5325,11 @@ public:
                     while (x2 < width && ((row >> x2) & (R)1) != (R)0) {
                         x2++;
                     }
-                    if (x2 - x1 <= 1) {
+                    /*if (x2 - x1 <= 1) {
                         x = x2;
                         continue;
-                    }
-                    const R mask = (((R)1) << x1) | (((R)1) << x2);
+                    }*/
+                    const R mask = (((R)1) << x1) | (((R)1) << (x2 - 1));
                     if (y1 > 0 && (bitmap[y1 - 1] & mask) != (R)0) {
                         x = x2;
                         continue;
@@ -5338,7 +5339,7 @@ public:
                         y2++;
                     }
                     const R range = rangeMask<R>(x1, x2);
-                    if (y2 - y1 <= 1 || (bitmap[y2 - 1] & range) != range) {
+                    if (/*y2 - y1 <= 1 || */(bitmap[y2 - 1] & range) != range) {
                         x = x2;
                         continue;
                     }
@@ -6324,6 +6325,17 @@ struct Grid {
     int height;
     col_t** grid;
 
+    void print() const {
+        static const char* symb = "0123456789ABC?#.";
+        cout << "Grid " << width << "x" << height << endl;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                cout << symb[grid[y][x]];
+            }
+            cout << endl;
+        }
+    }
+
     uint32_t encodeNeighbors(int x, int y) const {
         const col_t* prow = grid[y - 1];
         const col_t* crow = grid[y];
@@ -6420,9 +6432,9 @@ public:
         int pos = 0;
         const uint16_t constColors = task->getCommonColors();
         for (int pair = 0; pair < task->inputSize; pair++) {
-            Image<R> *inputImg = task->inputImages[pair];
+            /*Image<R> *inputImg = task->inputImages[pair];
             Grid *input = memory.allocate<Grid>();
-            input->setData(inputImg, constColors);
+            input->setData(inputImg, constColors);*/
 
             Image<R> *outputImg = task->outputImages[pair];
             Grid *output = memory.allocate<Grid>();
@@ -6729,32 +6741,37 @@ template<int PAIRS, class T, typename R>bool test(std::string descr, T* (*create
     long lastHash = 0;
     bool hashDiffs = false;
     for (int i = 0; i < 5000; i++) {
-        Image<R>* limg1 = randomImage<PAIRS, R>(width, height);
+        int width1 = rand() % (width + 1);
+        int height1 = rand() % (height + 1);
+        Image<R>* limg1 = randomImage<PAIRS, R>(width1, height1);
         d.img1 = memory.allocate<Source<PAIRS, Image<R> > >();
         d.img1->setAllData(limg1);
-        Image<R>* limg2 = randomImage<PAIRS, R>(width, height);
+        Image<R>* limg2 = randomImage<PAIRS, R>(width1, height1);
         d.img2 = memory.allocate<Source<PAIRS, Image<R> > >();
         d.img2->setAllData(limg2);
-        Rect* lr1 = randomRect<PAIRS>(width, height);
+        Rect* lr1 = randomRect<PAIRS>(width1, height1);
         d.r1 = memory.allocate<Source<PAIRS, Rect> >();
         d.r1->setAllData(lr1);
-        Rect* lr2 = randomRect<PAIRS>(width, height);
+        Rect* lr2 = randomRect<PAIRS>(width1, height1);
         d.r2 = memory.allocate<Source<PAIRS, Rect> >();
         d.r2->setAllData(lr2);
-        Mono<R>* lmono1 = randomMono<PAIRS, R>(width, height);
+        Mono<R>* lmono1 = randomMono<PAIRS, R>(width1, height1);
         d.mono1 = memory.allocate<Source<PAIRS, Mono<R> > >();
         d.mono1->setAllData(lmono1);
-        Mono<R>* lmono2 = randomMono<PAIRS, R>(width, height);
+        Mono<R>* lmono2 = randomMono<PAIRS, R>(width1, height1);
         d.mono2 = memory.allocate<Source<PAIRS, Mono<R> > >();
         d.mono2->setAllData(lmono2);
+
         MonoList<R>* lmonoList = memory.allocate<MonoList<R> >();
         lmonoList->prepare();
-        MonoRect<R> *mr1 = lmonoList->newItem();
-        mr1->mono = *lmono1;
-        mr1->rect = *lr1;
-        MonoRect<R> *mr2 = lmonoList->newItem();
-        mr2->mono = *lmono2;
-        mr2->rect = *lr2;
+        int monoListSize = rand() % 10;
+        for (int i = 0; i < monoListSize; i++) {
+            MonoRect<R> *mr1 = lmonoList->newItem();
+            Mono<R>* lmono = randomMono<PAIRS, R>(width1, height1);
+            mr1->mono = *lmono;
+            Rect* lr = randomRect<PAIRS>(width, height);
+            mr1->rect = *lr;
+        }
         d.monoList = memory.allocate<Source<PAIRS, MonoList<R> > >();
         d.monoList->setAllData(lmonoList);
 
@@ -6785,10 +6802,13 @@ template<int PAIRS, class T, typename R>bool test(std::string descr, T* (*create
         Bool* lb2 = randomBool<PAIRS>();
         d.b2 = memory.allocate<Source<PAIRS, Bool> >();
         d.b2->setAllData(lb2);
+
         RectList* lrectList = memory.allocate<RectList>();
         lrectList->prepare();
-        *lrectList->newItem() = *lr1;
-        *lrectList->newItem() = *lr2;
+        int rectListSize = rand() % 10;
+        for (int i = 0; i < rectListSize; i++) {
+            *lrectList->newItem() = *randomRect<PAIRS>(width, height);
+        }
         d.rectList = memory.allocate<Source<PAIRS, RectList> >();
         d.rectList->setAllData(lrectList);
 
@@ -6820,8 +6840,8 @@ template<int PAIRS, class T, typename R>bool test(std::string descr, T* (*create
             oper->r[PAIRS-1].print();
         }*/
     }
-    if (!hashDiffs) {
-        cout << "ERROR constant hash" << endl;
+    if (!hashDiffs /*&& (width > 1 || height > 1)*/) {
+        cout << "ERROR constant hash " << width << "x" << height << endl;
         //throw "error in test";
     }
     return true;
@@ -8744,7 +8764,7 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
 
 Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData) {
     cout << id << endl;
-    Task * task = readTask(id, jsonStr, 2, true);
+    Task * task = readTask(id, jsonStr, MIN_PAIRS, true);
     #ifdef SKIP_IDLE_PASS
     if (!knownData) {
     #endif
@@ -8860,6 +8880,7 @@ void testTask(std::string branch, std::string id) {
 void testOperations() {
     testAll<2, uint8_t>(0, 0);
     testAll<2, uint8_t>(1, 1);
+    testAll<2, uint8_t>(2, 2);
     testAll<2, uint8_t>(5, 11);
     testAll<3, uint8_t>(6, 10);
     testAll<3, uint8_t>(8, 8);
@@ -9035,7 +9056,7 @@ int main() {
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
         //testTask("training", "3af2c5a8"); //unsuccessful combo
-        //testOperations();
+        testOperations();
         //testHash();
         //testSolving();
         //testQueues();
@@ -9046,8 +9067,8 @@ int main() {
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
