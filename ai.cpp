@@ -6319,7 +6319,7 @@ public:
     }
 };
 
-template<typename R> struct Grid {
+struct Grid {
     int width;
     int height;
     col_t** grid;
@@ -6334,10 +6334,11 @@ template<typename R> struct Grid {
             (((uint32_t) nrow[x - 1]) << 20) | (((uint32_t) nrow[x]) << 24) | (((uint32_t) nrow[x + 1]) << 28);
     }
 
-    Grid(Image<R>* img,
-        col_t mostPopularCol,
-        col_t secondPopularCol,
-        col_t thirdPopularCol) {
+    template<typename R> void setData(Image<R>* img,
+        uint16_t constColors) {
+        col_t cols[3];
+        img->getPopularColors(cols, constColors);
+
         this->width = img->width;
         this->height = img->height;
         const int width2 = img->width + 2;
@@ -6354,11 +6355,11 @@ template<typename R> struct Grid {
                 if (img != NULL) {
                     for (int x = 1; x <= width; x++) {
                         col_t c = img->getColorAt(x - 1, y - 1);
-                        if (mostPopularCol > 0 && c == mostPopularCol) {
+                        if (cols[0] > 0 && c == cols[0]) {
                             c = MOST_POPULAR_COLOR;
-                        } else if (secondPopularCol > 0 && c == secondPopularCol) {
+                        } else if (cols[1] > 0 && c == cols[1]) {
                             c = SECOND_POPULAR_COLOR;
-                        } else if (thirdPopularCol > 0 && c == thirdPopularCol) {
+                        } else if (cols[2] > 0 && c == cols[2]) {
                             c = THIRD_POPULAR_COLOR;
                         }
                         row[x] = c;
@@ -6377,13 +6378,21 @@ template<typename R> struct Grid {
 
 template<int PAIRS, typename R> class TaskParameterized;
 
+struct Place {
+    uint32_t neighbors;
+    col_t center;
+};
+
 template<int PAIRS, typename R> class CellularAutomata {
     TaskParameterized<PAIRS, R>* task;
+
+    Place *lookupTable;
+    int size;
 
     static uint32_t encodeMask(uint32_t neighbors) {
         const uint32_t n1 = (neighbors >> 1) & neighbors;
         const uint32_t n2 = ((n1 >> 2) & n1) & 0x11111111;
-        return n2 * 15;
+        return ~(n2 * 15);
     }
 public:
     bool setTask(TaskParameterized<PAIRS, R>* task) {
@@ -6397,11 +6406,100 @@ public:
         return true;
     }
 
-    void index() {
+    void learn() {
+        int area = 0;
+        for (int pair = 0; pair < task->inputSize; pair++) {
+            Image<R> *outputImg = task->outputImages[pair];
+            area += outputImg->width * outputImg->height;
+        }
+        this->lookupTable = memory.allocate<Place>(area);
+        this->size = area;
+
+        MemState memState = memory.save();
+
+        int pos = 0;
+        const uint16_t constColors = task->getCommonColors();
         for (int pair = 0; pair < task->inputSize; pair++) {
             Image<R> *inputImg = task->inputImages[pair];
-            Image<R> *outputImg = task->inputImages[pair];
-            //Grid *input = new Grid(inputImg, constColors);
+            Grid *input = memory.allocate<Grid>();
+            input->setData(inputImg, constColors);
+
+            Image<R> *outputImg = task->outputImages[pair];
+            Grid *output = memory.allocate<Grid>();
+            output->setData(outputImg, constColors);
+
+            for (int y = 1; y <= output->height; y++) {
+                for (int x = 1; x <= output->width; x++) {
+                    lookupTable[pos].neighbors = output->encodeNeighbors(x, y);
+                    lookupTable[pos].center = output->grid[y][x];
+                }
+            }
+        }
+
+        memory.restore(memState);
+    }
+
+    col_t lookup(const uint32_t neighbors) const {
+        const uint32_t mask = encodeMask(neighbors);
+        col_t res = EMPTY_CELL;
+        for (int i = 0; i < size; i++) {
+            if ((lookupTable[i].neighbors & mask) == neighbors) {
+                col_t c = lookupTable[i].center;
+                if (res == EMPTY_CELL) {
+                    res = c;
+                } else if (res != c) {
+                    return EMPTY_CELL;
+                }
+             }
+        }
+        return res;
+    }
+
+    void predict(Grid *input) {
+        struct Position {
+            int x;
+            int y;
+        };
+
+        const int width = input->width;
+        const int height = input->height;
+        const int width2 = width + 2;
+        const int height2 = height + 2;
+
+        const int queueCapacity = width * height + 1;
+        Position * queue = memory.allocate<Position>(queueCapacity);
+        int start = 0;
+        int end = 0;
+
+        const int queuedSize = width2 * height2;
+        bool * queued = memory.allocate<bool>(queuedSize);
+        memset(queued, 0, sizeof(bool) * queuedSize);
+
+        //for (int y = 1; y <= height; y++) {
+           // for (int x = 1; x <= width; x++) {
+
+        while (start != end) {
+            int x = queue[start].x;
+            int y = queue[start].y;
+            start = (start + 1) % queueCapacity;
+            queued[y * width2 + x] = false;
+            if (input->grid[y][x] == EMPTY_CELL) {
+                uint32_t neighbors = input->encodeNeighbors(x, y);
+                col_t prediction = lookup(neighbors);
+                if (prediction != EMPTY_CELL) {
+                    input->grid[y][x] = prediction;
+                    for (int y1 = y - 1; y1 <= y + 1; y1++) {
+                        for (int x1 = x - 1; x1 <= y + 1; x1++) {
+                            if (input->grid[y1][x1] == EMPTY_CELL && !queued[y1 * width2 + x1]) {
+                                queue[end].x = x1;
+                                queue[end].y = y1;
+                                end = (end + 1) % queueCapacity;
+                                queued[y1 * width2 + x1] = true;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 };
@@ -7456,9 +7554,9 @@ public:
     #endif
 
     void checkTime() {
-        static int32_t counter = 100000;
-        if ((--counter) > 0) {
-            counter = 100000;
+        static int32_t counter = 10000;
+        if ((--counter) <= 0) {
+            counter = 10000;
             if (clock() > end) {
                 throw "End of time";
             }
@@ -7640,6 +7738,17 @@ public:
         newObject(PickSmallestMono, monoQueue, Mono<R>, list);
     }
 
+    uint16_t getCommonColors() const {
+        uint16_t common = -1;
+        for (int pair = 0; pair < inputSize; pair++) {
+            common &= inputImages[pair]->colors;
+        }
+        for (int pair = 0; pair < testSize; pair++) {
+            common &= testInput[pair]->colors;
+        }
+        return common;
+    }
+
     void addConstants() {
         //memory.print();
         ColorChannelCombiner<PAIRS, R> *combiner = memory.allocate<ColorChannelCombiner<PAIRS, R> >();
@@ -7708,13 +7817,7 @@ public:
         newObject(RectPosPos, rectQueue, Rect, pos0_H1, posW1_H1);
         newObject(RectPosPos, rectQueue, Rect, pos0_0, pos0_H1);
 
-        uint16_t common = -1;
-        for (int pair = 0; pair < inputSize; pair++) {
-            common &= inputImages[pair]->colors;
-        }
-        for (int pair = 0; pair < testSize; pair++) {
-            common &= testInput[pair]->colors;
-        }
+        uint16_t common = getCommonColors();
 
         MostPopularColor<PAIRS, R> *mostPopularCol = memory.allocate<MostPopularColor<PAIRS, R> >();
         mostPopularCol->constColors = common;
@@ -8869,8 +8972,8 @@ int main() {
         //testTask("evaluation", "73ccf9c2"); //pair 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
