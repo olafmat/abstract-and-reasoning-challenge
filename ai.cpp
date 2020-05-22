@@ -6475,8 +6475,18 @@ public:
         bool * queued = memory.allocate<bool>(queuedSize);
         memset(queued, 0, sizeof(bool) * queuedSize);
 
-        //for (int y = 1; y <= height; y++) {
-           // for (int x = 1; x <= width; x++) {
+        int cntEmpty = 0;
+        for (int y = 1; y <= height; y++) {
+            for (int x = 1; x <= width; x++) {
+                if (input->grid[y][x] == EMPTY_CELL) {
+                    queue[end].x = x;
+                    queue[end].y = y;
+                    end = (end + 1) % queueCapacity;
+                    queued[y * width2 + x] = true;
+                    cntEmpty++;
+                }
+            }
+        }
 
         while (start != end) {
             int x = queue[start].x;
@@ -6488,8 +6498,9 @@ public:
                 col_t prediction = lookup(neighbors);
                 if (prediction != EMPTY_CELL) {
                     input->grid[y][x] = prediction;
+                    cntEmpty--;
                     for (int y1 = y - 1; y1 <= y + 1; y1++) {
-                        for (int x1 = x - 1; x1 <= y + 1; x1++) {
+                        for (int x1 = x - 1; x1 <= x + 1; x1++) {
                             if (input->grid[y1][x1] == EMPTY_CELL && !queued[y1 * width2 + x1]) {
                                 queue[end].x = x1;
                                 queue[end].y = y1;
@@ -7386,6 +7397,7 @@ public:
     Queue():
         first(NULL),
         last(NULL),
+        firstInGeneration(NULL),
         lastInGeneration(NULL) {
         #ifdef DEBUG
             size = 0;
@@ -7440,7 +7452,7 @@ public:
 };
 
 #define forEach(V, var, queue) \
-    bool var##_new = queue->firstInGeneration == NULL; \
+    bool var##_new = queue->first == queue->firstInGeneration; \
     for (TransformTempl<PAIRS, V>* var = queue->first; \
         var && var != queue->lastInGeneration->next; \
         (var = var->next), \
@@ -8325,6 +8337,10 @@ public:
 
     virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
         try {
+            const int64_t maxMaxTime = CLOCKS_PER_SEC * (int64_t)1200;
+            if (maxTime > maxMaxTime) {
+                maxTime = maxMaxTime;
+            }
             end = clock() + maxTime;
             cout << "max time = " << double(maxTime) / CLOCKS_PER_SEC << " " << end << endl;
             if (maxTime < 0 || end < 0) {
@@ -8398,6 +8414,50 @@ public:
             recipe->printRecipe();
             this->wasSolved = true;
             return true;
+        }
+    }
+
+    void testQueues() {
+        end = clock() + CLOCKS_PER_SEC;
+        boolQueue = memory.allocate<Queue<TransformTempl<PAIRS, Bool> > >();
+        numQueue = memory.allocate<Queue<TransformTempl<PAIRS, Num> > >();
+        colQueue = memory.allocate<Queue<TransformTempl<PAIRS, Col> > >();
+        posQueue = memory.allocate<Queue<TransformTempl<PAIRS, Pos> > >();
+        rectQueue = memory.allocate<Queue<TransformTempl<PAIRS, Rect> > >();
+        monoQueue = memory.allocate<Queue<TransformTempl<PAIRS, Mono<R> > > >();
+        imageQueue = memory.allocate<Queue<TransformTempl<PAIRS, Image<R> > > >();
+        monoListQueue = memory.allocate<Queue<TransformTempl<PAIRS, MonoList<R> > > >();
+        rectListQueue = memory.allocate<Queue<TransformTempl<PAIRS, RectList > > >();
+
+        set = memory.allocate<HashSet>();
+
+        int size = 0;
+        forAll(Mono<R>, mono, monoQueue) {
+            size++;
+        }
+        cout << "size " << size << endl;
+
+        addConstants();
+        size = 0;
+        forAll(Num, num, numQueue) {
+            size++;
+        }
+        cout << "size " << size << endl;
+
+
+        for (int generation = 0; generation < 6; generation++) {
+            cout << "Generation " << generation << " " << clock() - end << endl;
+            numQueue->newGeneration();
+            forEach(Num, num1, numQueue) {
+                cout << (int)num1->r[0] << " " << num1_new << endl;
+                if (generation != 3) {
+                    forEach(Num, num2, numQueue) {
+                        if (num1_new || num2_new) {
+                            newObject(Plus, numQueue, Num, num1, num2);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -8869,6 +8929,12 @@ void testSolving() {
     delete task;
 }
 
+void testQueues() {
+    std::string json = "{\"test\": [{\"input\": [[1, 1], [1, 0]]}], \"train\": [{\"input\": [[0, 1, 0, 1, 1], [2, 2, 0, 1, 2]], \"output\": [[0, 0, 0, 0, 0], [0, 1, 0, 1, 1]]}]}";
+    TaskParameterized<1, uint8_t> *task = (TaskParameterized<1, uint8_t> *)readTask("test", json, 7, false);
+    task->testQueues();
+}
+
 void handler(int sig) {
     void *array[10];
     size_t size;
@@ -8966,12 +9032,14 @@ int main() {
         //testOperations();
         //testHash();
         //testSolving();
+        //testQueues();
         //testTask("evaluation", "22a4bbc2"); // no generation
         //testTask("evaluation", "25094a63"); // no generation
         //testTask("evaluation", "2546ccf6"); // no generation
         //testTask("evaluation", "73ccf9c2"); //pair 2 matches but the result not
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
+        //testTask("training", "017c7c7b");
         solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
