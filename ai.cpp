@@ -176,6 +176,8 @@ public:
     virtual bool isGoal()=0;
 
     virtual bool foundIdentical(Item *obj)=0;
+
+    virtual char getResultType() const=0;
 };
 
 class Hasheable: public Item {
@@ -334,6 +336,8 @@ struct Bool: public Value {
     inline bool operator == (const Bool &obj) const {
         return obj.v == v;
     }
+
+    static const char type = 'B';
 };
 
 struct Num: public Value {
@@ -358,6 +362,8 @@ struct Num: public Value {
     inline bool operator == (const Num &obj) const {
         return obj.v == v;
     }
+
+    static const char type = 'N';
 };
 
 struct Col: public Value {
@@ -382,6 +388,9 @@ struct Col: public Value {
     inline bool operator == (const Col &obj) const {
         return obj.v == v;
     }
+
+
+    static const char type = 'C';
 };
 
 struct Pos: public Value {
@@ -402,6 +411,9 @@ struct Pos: public Value {
     inline bool operator == (const Pos &obj) const {
         return obj.x == x && obj.y == y;
     }
+
+
+    static const char type = 'P';
 };
 
 struct Rect: public Value {
@@ -439,7 +451,7 @@ struct Rect: public Value {
         return (y2 - y1) * (x2 - x1);
     }
 
-    static Rect empty() {
+    static const Rect empty() {
         Rect rect;
         rect.x1 = 0;
         rect.y1 = 0;
@@ -447,6 +459,8 @@ struct Rect: public Value {
         rect.y2 = 0;
         return rect;
     }
+
+    static const char type = 'R';
 };
 
 Rect intersection(const Rect a, const Rect b) {
@@ -823,7 +837,7 @@ template<typename R> struct Mono: public Bitmap<R> {
         return bitmap;
     }
 
-    static Mono<R> empty() {
+    static const Mono<R> empty() {
         Mono<R> mono;
         mono.bitmap = NULL;
         mono.width = 0;
@@ -878,6 +892,8 @@ template<typename R> struct Mono: public Bitmap<R> {
         const R* bitmap2 = obj.bitmap ? obj.bitmap : zeroMask<R>();
         return !memcmp(bitmap1, bitmap2, int(this->height) * sizeof(R));
     }
+
+    static const char type = 'M';
 };
 
 template<typename R> struct MonoRect: public Value {
@@ -911,6 +927,9 @@ template<typename R> struct MonoRect: public Value {
     bool operator == (const MonoRect<R> &obj) const {
         return (obj.mono == mono) && (obj.rect == rect);
     }
+
+
+    static const char type = 'W';
 };
 
 static struct ColorTables {
@@ -1178,7 +1197,7 @@ template<typename R> struct Image: public Bitmap<R> {
         return true;
     }
 
-    static Image<R> empty() {
+    static const Image<R> empty() {
         Image<R> img;
         img.bitmaps = memory.allocate<R>(0);
         img.width = 0;
@@ -1186,6 +1205,8 @@ template<typename R> struct Image: public Bitmap<R> {
         img.colors = 0;
         return img;
     }
+
+    static const char type = 'I';
 };
 
 
@@ -1286,9 +1307,11 @@ template <class T> struct List: public Value {
 };
 
 struct RectList: public List<Rect> {
+    static const char type = 'r';
 };
 
 template<typename R> struct MonoList: public List<MonoRect<R> > {
+    static const char type = 'm';
 };
 
 
@@ -1408,16 +1431,24 @@ public:
     };
 
     virtual bool matches(const Item *obj) const {
-        const TransformTempl<PAIRS, V>* obj2 = dynamic_cast<const TransformTempl<PAIRS, V>*>(obj);
-        if (!obj2) {
+        if (obj->getResultType() != V::type) {
             return false;
         }
+        const TransformTempl<PAIRS, V>* obj2 = (const TransformTempl<PAIRS, V>*)obj;
+        /*const TransformTempl<PAIRS, V>* obj2 = dynamic_cast<const TransformTempl<PAIRS, V>*>(obj);
+        if (!obj2) {
+            return false;
+        }*/
         for (int w = 0; w < PAIRS; w++) {
             if (!(r[w] == obj2->r[w])) {
                 return false;
             }
         }
         return true;
+    }
+
+    virtual char getResultType() const {
+        return V::type;
     }
 
     virtual ~TransformTempl() {};
@@ -5857,6 +5888,10 @@ public:
     virtual bool matches(const Item *obj) const {
         return goal->matches(obj);
     }
+
+    virtual char getResultType() const {
+        return V::type;
+    }
 };
 
 template<int PAIRS, typename R, class FORWARD, class BACKWARD> class TransformGoal: public PartialGoalParam<PAIRS, R, Mono<R> > {
@@ -5870,15 +5905,19 @@ public:
     }
 
     virtual bool foundIdentical(Item *src) {
-        TransformTempl<PAIRS, Mono<R> >* src2 = dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(src);
-        if (src2) {
+        if (src->getResultType() != Mono<R>::type) {
+            return false;
+        }
+        TransformTempl<PAIRS, Mono<R> >* src2 = (TransformTempl<PAIRS, Mono<R> >*)src;
+        //TransformTempl<PAIRS, Mono<R> >* src2 = dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(src);
+        //if (src2) {
             /*cout << "FOUND IDENTICAL " << typeid(*src2).name() << " " << typeid(*this).name() << endl;
             cout << src2->hash() << " " << this->hash() << " " << this->goal->hash() << endl;*/
             TransformTempl<PAIRS, Mono<R> >* dest = createForwardTrans(src2);
             //cout << dest->hash() << " " << target->goal->hash() << endl;
             return target->foundIdentical(dest);
-        }
-        return false;
+        //}
+        //return false;
     }
 
     TransformTempl<PAIRS, Mono<R> >* createForwardTrans(TransformTempl<PAIRS, Mono<R> >* src) {
@@ -5954,12 +5993,16 @@ protected:
 
 public:
     virtual bool foundIdentical(Item *obj) {
-        TransformTempl<PAIRS, Image<R> >* trans = dynamic_cast<TransformTempl<PAIRS, Image<R> >*>(obj);
-        if (trans) {
+        if (obj->getResultType() != Image<R>::type) {
+            return false;
+        }
+        TransformTempl<PAIRS, Image<R> >* trans = (TransformTempl<PAIRS, Image<R> >*)obj;
+        //TransformTempl<PAIRS, Image<R> >* trans = dynamic_cast<TransformTempl<PAIRS, Image<R> >*>(obj);
+        //if (trans) {
             cout << "found1" <<endl;
             throw trans;
-        }
-        return false;
+        //}
+        //return false;
     }
 
     virtual bool setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans)=0;
@@ -6037,7 +6080,11 @@ public:
         //cout << "FOUND IDENTICAL2 " << id << endl;
 
         //cout << typeid(*obj).name() << " " << combiner << endl;
-        return combiner->setChannel(colOut, dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(obj));
+        if (obj->getResultType() != Mono<R>::type) {
+            return false;
+        }
+        return combiner->setChannel(colOut, (TransformTempl<PAIRS, Mono<R> >*)obj);
+        //return combiner->setChannel(colOut, dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(obj));
     }
 
     TransformTempl<PAIRS, Mono<R> >* createBackwardTrans(TransformTempl<PAIRS, Image<R> >* dest) {
@@ -6252,6 +6299,10 @@ public:
     CropCombiner<PAIRS, R>() {
     }
 
+    virtual char getResultType() const {
+        return '!';
+    }
+
     virtual bool isGoal() {
         return true;
     }
@@ -6296,10 +6347,14 @@ public:
     }
 
     virtual bool matches(const Item *obj) const {
-        const TransformTempl<PAIRS, Rect>* rect = dynamic_cast<const TransformTempl<PAIRS, Rect>*>(obj);
-        if (rect == NULL) {
+        if (obj->getResultType() != Rect::type) {
             return false;
         }
+        const TransformTempl<PAIRS, Rect>* rect = (const TransformTempl<PAIRS, Rect>*)obj;
+        /*const TransformTempl<PAIRS, Rect>* rect = dynamic_cast<const TransformTempl<PAIRS, Rect>*>(obj);
+        if (rect == NULL) {
+            return false;
+        }*/
         for (int pair = 0; pair < PAIRS; pair++) {
             if (!rects->r[pair].contains(rect->r[pair])) {
                 return false;
@@ -6309,10 +6364,14 @@ public:
     }
 
     virtual bool foundIdentical(Item *obj) {
-        TransformTempl<PAIRS, Rect>* rect = dynamic_cast<TransformTempl<PAIRS, Rect>*>(obj);
-        if (rect == NULL) {
-            return true;
+        if (obj->getResultType() != Rect::type) {
+            return false;
         }
+        TransformTempl<PAIRS, Rect>* rect = (TransformTempl<PAIRS, Rect>*)obj;
+        /*TransformTempl<PAIRS, Rect>* rect = dynamic_cast<const TransformTempl<PAIRS, Rect>*>(obj);
+        if (rect == NULL) {
+            return false;
+        }*/
         CropImage<PAIRS, R>* combo = memory.allocate<CropImage<PAIRS, R> >();
         combo->setData(input, rect);
         combo->recalcAll();
