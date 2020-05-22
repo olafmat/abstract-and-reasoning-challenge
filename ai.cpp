@@ -36,8 +36,8 @@ typedef int8_t num_t;
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
-//#define DEBUG
-//#define RECIPE_STATS
+#define DEBUG
+#define RECIPE_STATS
 //#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
 
@@ -1345,9 +1345,8 @@ public:
     virtual void recalcWithAncestors(int pair, std::set<Transform*> &calculated)=0;
 
     void recalcWithAncestors(int pair) {
-        std::set<Transform*> *calculated = new std::set<Transform*>();
-        recalcWithAncestors(pair, *calculated);
-        delete calculated;
+        std::set<Transform*> calculated;
+        recalcWithAncestors(pair, calculated);
     }
 
     virtual void print(int pair) const=0;
@@ -7674,6 +7673,12 @@ public:
         }
     }
 
+    virtual ~TaskParameterized() {
+        #ifdef DEBUG
+            statistics.clear();
+        #endif
+    }
+
     Image<R>* readImage(std::vector<JsonNode*> &json) const {
         const int height = json.size();
         const int width = height > 0 ? json[0]->getChildren().size() : 0;
@@ -9146,12 +9151,13 @@ int main() {
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 60);
+        solveDir("../ARC/data/evaluation", 60);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
             printRecipeStats();
+            recipeStats.clear();
         #endif
 
         int64_t end = clock();
