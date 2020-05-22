@@ -36,7 +36,7 @@ typedef int8_t num_t;
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
-#define DEBUG
+//#define DEBUG
 //#define RECIPE_STATS
 //#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
@@ -221,8 +221,9 @@ public:
         #endif
 
         int ptr = ((hash << 2) ^ (hash >> (this->bits - 2))) & mask;
+        int finalPtr = (ptr + 1000) % length;
+        //cout << "adding " << typeid(*item).name() << " " << hash << " " << ptr << endl;
         bool rolled = false;
-        bool important = false;
         while (true) {
             if (!table[ptr]) {
                 table[ptr] = item;
@@ -231,16 +232,25 @@ public:
                     memory.print();
                     throw "hashset overflow 1";
                 }
+                //cout << "added  " << typeid(*item).name() << " " << hash << " " << ptr << endl;
+                //item->print(0);
+                //item->print(1);
                 return item;
             }
             if (table[ptr]->matches(item)) {
-                if (table[ptr]->foundIdentical(item)) {
-                    important = true;
-                } else if (!important) {
+                if (table[ptr]->isGoal()) {
+                   table[ptr]->foundIdentical(item);
+                } else {
+                    //cout << "delete " << typeid(*item).name() << " " << hash << " " << ptr << endl;
                     return (T2*)table[ptr];
                 }
             }
             ptr++;
+            if (ptr == finalPtr) {
+                cout << "ERROR: too long series in hashtable " << typeid(*item).name() << endl;
+                memory.print();
+                throw "too long series in hashtable";
+            }
             if (ptr >= length) {
                 if (rolled) {
                     memory.print();
@@ -430,7 +440,7 @@ struct Rect: public Value {
     }
 
     static Rect empty() {
-        static Rect rect;
+        Rect rect;
         rect.x1 = 0;
         rect.y1 = 0;
         rect.x2 = 0;
@@ -814,7 +824,7 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 
     static Mono<R> empty() {
-        static Mono<R> mono;
+        Mono<R> mono;
         mono.bitmap = NULL;
         mono.width = 0;
         mono.height = 0;
@@ -857,7 +867,7 @@ template<typename R> struct Mono: public Bitmap<R> {
     }
 
     long hash() const {
-        return 74925956328L + (this->height << 16) + (this->width << 8) + this->hashR(bitmap) + 56385 * color;
+        return 74925956328L + (long(this->height) << 16) + (long(this->width) << 8) + this->hashR(bitmap) + 56385L * color;
     }
 
     bool operator == (const Mono<R> &obj) const {
@@ -866,7 +876,7 @@ template<typename R> struct Mono: public Bitmap<R> {
         }
         const R* bitmap1 = this->bitmap ? this->bitmap : zeroMask<R>();
         const R* bitmap2 = obj.bitmap ? obj.bitmap : zeroMask<R>();
-        return !memcmp(bitmap1, bitmap2, this->height * sizeof(R));
+        return !memcmp(bitmap1, bitmap2, int(this->height) * sizeof(R));
     }
 };
 
@@ -1158,10 +1168,10 @@ template<typename R> struct Image: public Bitmap<R> {
             return false;
         }
         if (this->colors == img.colors) {
-            return !memcmp(this->bitmaps, img.bitmaps, colorTables.count[this->colors] * this->height * sizeof(R));
+            return !memcmp(this->bitmaps, img.bitmaps, colorTables.count[this->colors] * int(this->height) * sizeof(R));
         }
         forColors2(this, &img) {
-            if (memcmp(isBitmap1 ? bitmap1 : zeroMask<R>(), isBitmap2 ? bitmap2 : zeroMask<R>(), this->height * sizeof(R))) {
+            if (memcmp(isBitmap1 ? bitmap1 : zeroMask<R>(), isBitmap2 ? bitmap2 : zeroMask<R>(), int(this->height) * sizeof(R))) {
                 return false;
             }
         }
@@ -1169,7 +1179,7 @@ template<typename R> struct Image: public Bitmap<R> {
     }
 
     static Image<R> empty() {
-        static Image<R> img;
+        Image<R> img;
         img.bitmaps = memory.allocate<R>(0);
         img.width = 0;
         img.height = 0;
@@ -1493,6 +1503,12 @@ public:
             s1->recalcWithAncestors(pair, calculated);
             s2->recalcWithAncestors(pair, calculated);
             this->recalc(pair);
+
+            /*cout << "recalc " << typeid(*this).name() << endl;
+            s1->print(pair);
+            s2->print(pair);
+            this->print(pair);
+            cout << "end" << endl;*/
         }
     }
 
@@ -5860,9 +5876,9 @@ public:
             cout << src2->hash() << " " << this->hash() << " " << this->goal->hash() << endl;*/
             TransformTempl<PAIRS, Mono<R> >* dest = createForwardTrans(src2);
             //cout << dest->hash() << " " << target->goal->hash() << endl;
-            target->foundIdentical(dest);
+            return target->foundIdentical(dest);
         }
-        return true;
+        return false;
     }
 
     TransformTempl<PAIRS, Mono<R> >* createForwardTrans(TransformTempl<PAIRS, Mono<R> >* src) {
@@ -5943,10 +5959,10 @@ public:
             cout << "found1" <<endl;
             throw trans;
         }
-        return true;
+        return false;
     }
 
-    virtual void setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans)=0;
+    virtual bool setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans)=0;
 };
 
 
@@ -6021,8 +6037,7 @@ public:
         //cout << "FOUND IDENTICAL2 " << id << endl;
 
         //cout << typeid(*obj).name() << " " << combiner << endl;
-        combiner->setChannel(colOut, dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(obj));
-        return true;
+        return combiner->setChannel(colOut, dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(obj));
     }
 
     TransformTempl<PAIRS, Mono<R> >* createBackwardTrans(TransformTempl<PAIRS, Image<R> >* dest) {
@@ -6069,14 +6084,14 @@ public:
         this->thirdPopularCol = thirdPopularCol;
     }
 
-    virtual void setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans) {
+    virtual bool setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans) {
         if (this->layers[id]) {
-            return;
+            return false;
         }
         //cout << "setChannel " << id << " " << this->mostPopularCol <<  " " << this->secondPopularCol << endl;
         this->layers[id] = trans;
         if (!this->isReady()) {
-            return;
+            return true;
         }
         //trans->print(0);
         //trans->print(1);
@@ -6110,7 +6125,7 @@ public:
             }
         }
         if (!combo) {
-            return;
+            return true;
         }
         cout << "COMBO" << endl;
         /*for (int pair = 0; pair < PAIRS; pair++) {
@@ -6126,6 +6141,7 @@ public:
             this->goal->print(0);
             combo->print(0);
         }
+        return true;
     }
 };
 
@@ -6168,10 +6184,13 @@ public:
         return true;
     }
 
-    virtual void setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans) {
+    virtual bool setChannel(int id, TransformTempl<PAIRS, Mono<R> >* trans) {
+        if (this->layers[id]) {
+            return false;
+        }
         this->layers[id] = trans;
         if (!this->isReady()) {
-            return;
+            return true;
         }
         /*cout << "delivered channel " << id << endl;
         trans->print(0);*/
@@ -6220,6 +6239,7 @@ public:
             output->print(0);
             cout<< "<end>" << endl;
         }
+        return true;
     }
 };
 
@@ -9056,7 +9076,7 @@ int main() {
         //testTask("evaluation", "a8610ef7"); //color 8???
         //testTask("training", "a5f85a15"); //unsuccessful combo
         //testTask("training", "3af2c5a8"); //unsuccessful combo
-        testOperations();
+        //testOperations();
         //testHash();
         //testSolving();
         //testQueues();
@@ -9067,8 +9087,8 @@ int main() {
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
