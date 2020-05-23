@@ -1,3 +1,3 @@
 clear
 clear
-g++ -g -rdynamic *.cpp
+g++ -g -rdynamic ai.cpp

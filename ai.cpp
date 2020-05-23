@@ -7533,20 +7533,13 @@ public:
         wasSolved(false) {
     }
 
-    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
-        return false;
-    }
+    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20, const std::string* pastSolution = NULL)=0;
 
-    virtual bool confirmSolution() const {
-        return false;
-    }
+    virtual bool confirmSolution() const=0;
 
-    virtual void print() const {
-    }
+    virtual void print() const=0;
 
-    virtual std::string getOutputString() const {
-        return "";
-    }
+    virtual std::string* getOutputStringArray() const=0;
 
     virtual ~Task() {
     }
@@ -7757,7 +7750,6 @@ public:
         } else {
             testOutput = NULL;
         }
-        this->bestOutputString = getOutputString();
     }
 
     template<class T>TransformTempl<PAIRS, T>* addObject(Queue<TransformTempl<PAIRS, T> >* queue, TransformTempl<PAIRS, T> *obj) {
@@ -8443,7 +8435,7 @@ public:
         printQueues();
     }
 
-    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20) {
+    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20, const std::string* pastSolution = NULL) {
         try {
             const int64_t maxMaxTime = CLOCKS_PER_SEC * (int64_t)1200;
             if (maxTime > maxMaxTime) {
@@ -8455,6 +8447,8 @@ public:
                 cout << "ERROR: bad time" << endl;
                 throw "bad time";
             }
+
+            this->bestOutputString = getOutputString(pastSolution);
 
             boolQueue = memory.allocate<Queue<TransformTempl<PAIRS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<PAIRS, Num> > >();
@@ -8505,8 +8499,6 @@ public:
                 foundSolution[pair] = recipe->r[0];
             }
 
-            this->bestOutputString = getOutputString();
-
             if (PAIRS < min(inputSize, MAX_PAIRS)) {
                 for (int pair = PAIRS; pair < inputSize; pair++) {
                     input->setData(0, inputImages[pair]);
@@ -8526,6 +8518,7 @@ public:
             }
             recipe->printRecipe();
             this->wasSolved = true;
+            this->bestOutputString = getOutputString(pastSolution);
             return true;
         }
     }
@@ -8631,35 +8624,55 @@ public:
         }
     }
 
-    virtual std::string getOutputString() const {
-        std::string res = "";
+    virtual std::string getOutputImageString(const Image<R>& img) const {
+        if (img.height > 0) {
+            std::string res = "|";
+            const R* bitmaps[COLORS];
+            img.decomposeColors(bitmaps);
+            for (int y = 0; y < img.height; y++) {
+                for (int x = 0; x < img.width; x++) {
+                    const R mask = ((R)1) << x;
+                    for (int c = 0; c < COLORS; c++) {
+                        const R* bitmap = bitmaps[c];
+                        if (bitmap && (bitmap[y] & mask) != (R)0) {
+                            res += (char)('0' + c);
+                            break;
+                        }
+                    }
+                }
+                res += "|";
+            }
+            return res;
+        } else {
+            return "|0|";
+        }
+    }
+
+    virtual std::string* getOutputStringArray() const {
+        std::string * arr = new std::string[testSize];
+        for (int i = 0; i < testSize; i++) {
+            arr[i] = getOutputImageString(foundSolution[i]);
+        }
+        return arr;
+    }
+
+    std::string getOutputString(const std::string* pastSolution = NULL) const {
+        std::string res;
         for (int i = 0; i < testSize; i++) {
             res += id + "_";
             res += (char)('0' + i);
-            res += ",|";
+            res += ",";
             if (foundSolution) {
-                const Image<R>& img = foundSolution[i];
-                if (img.height > 0) {
-                    const R* bitmaps[COLORS];
-                    img.decomposeColors(bitmaps);
-                    for (int y = 0; y < img.height; y++) {
-                        for (int x = 0; x < img.width; x++) {
-                            const R mask = ((R)1) << x;
-                            for (int c = 0; c < COLORS; c++) {
-                                const R* bitmap = bitmaps[c];
-                                if (bitmap && (bitmap[y] & mask) != (R)0) {
-                                    res += (char)('0' + c);
-                                    break;
-                                }
-                            }
-                        }
-                        res += "|";
-                    }
-                } else {
-                    res += "0|";
+                res += getOutputImageString(foundSolution[i]);
+            };
+            if (pastSolution) {
+                if (foundSolution) {
+                    res += " ";
                 }
-            } else {
-                res += "0|";
+                res += pastSolution[i];
+            };
+            if (!foundSolution && !pastSolution) {
+                res += "|0|";
             }
             res += "\n";
         }
@@ -8849,28 +8862,37 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
     }
 #endif
 
+bool rejectedConfirmed;
 Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData) {
     cout << id << endl;
+    rejectedConfirmed = false;
     Task * task = readTask(id, jsonStr, MIN_PAIRS, true);
     #ifdef SKIP_IDLE_PASS
     if (!knownData) {
     #endif
+        const std::string* pastSolution = NULL;
         try {
             try {
                 task->solve(maxTime);
             } catch(NeedFullPicture ex) {
                 cout << "Some outputs doesn't match, trying again for all inputs" << endl;
-                const std::string bestOutputString = task->bestOutputString;
+                if (task->confirmSolution()) {
+                    cout << "The rejected solution was ok" << endl;
+                    rejectedConfirmed = true;
+                }
+                pastSolution = task->getOutputStringArray();
                 delete task;
                 memory.print();
                 memory.clear();
 
                 task = readTask(id, jsonStr, MAX_PAIRS, true);
-                task->bestOutputString = bestOutputString;
-                task->solve(maxTime * 3L);
+                task->solve(maxTime * 3L, pastSolution);
             }
         } catch(char const *ex) {
             cerr << ex << endl;
+        }
+        if (pastSolution != NULL) {
+            delete[] pastSolution;
         }
     #ifdef SKIP_IDLE_PASS
     }
@@ -8921,6 +8943,9 @@ std::string solveDir(std::string path, int64_t maxTime) {
             if (task->confirmSolution()) {
                 confirmed++;
                 cout << "CONFIRMED" << endl;
+            } else if (rejectedConfirmed) {
+                confirmed++;
+                cout << "REJECTED SOLUTION CONFIRMED" << endl;
             }
         }
 
@@ -9134,6 +9159,7 @@ int main() {
         testTask("training", "22eb0ac0"); //color to the left/right
         testTask("training", "25ff71a9"); //works - LATER: shapes moving one down
         */
+        //testTask("evaluation", "69889d6e"); //for cellular automata
 
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
