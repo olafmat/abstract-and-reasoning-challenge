@@ -36,8 +36,8 @@ typedef int8_t num_t;
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
-#define DEBUG
-#define RECIPE_STATS
+//#define DEBUG
+//#define RECIPE_STATS
 //#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
 
@@ -5889,7 +5889,7 @@ public:
     }
 
     virtual char getResultType() const {
-        return V::type;
+        return 'G';
     }
 };
 
