@@ -5231,20 +5231,23 @@ public:
 template<int PAIRS, typename R> class FractalImageMono: public Transform2<PAIRS, Image<R>, Image<R>, Mono<R> > {
 public:
     virtual bool isReasonable() const {
+        static const int max = (sizeof(R) << 3);
         const Image<R>* c1 = this->s1->r;
         const Mono<R>* c2 = this->s2->r;
         for (int pair = 0; pair < PAIRS; pair++) {
-            const int c1Width = c1[pair].width;
-            const int c1Height = c1[pair].height;
-            const int c2Width = c2[pair].width;
-            const int c2Height = c2[pair].height;
+            const int c1Width = c1->width;
+            const int c1Height = c1->height;
+            const int c2Width = c2->width;
+            const int c2Height = c2->height;
             const int width = c1Width * c2Width;
             const int height = c1Height * c2Height;
-            if (width < 1 || width > (sizeof(R) << 3) ||
-                height < 1 || height > (sizeof(R) << 3) ||
-                !c2[pair].bitmap) {
+            if (width < 1 || width > max ||
+                height < 1 || height > max ||
+                !c2->bitmap) {
                 return false;
             }
+            c1++;
+            c2++;
         }
         return true;
     }
