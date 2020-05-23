@@ -8209,18 +8209,18 @@ public:
                     }
                 }*/
             //}
-            forEach(Mono<R>, mono, monoQueue) {
-                bool img12_new = img1_new || mono_new;
-                if (img12_new) {
+            //forEach(Mono<R>, mono, monoQueue) {
+                //bool img12_new = img1_new || mono_new;
+                //if (img12_new) {
                     //newObjectSol(OverlayOriginalColor, imageQueue, Image<R>, img1, mono);
-                    newObjectSol(FractalImageMono, imageQueue, Image<R>, img1, mono);
-                }
+                    //newObjectSol(FractalImageMono, imageQueue, Image<R>, img1, mono);
+                //}
                 /*too many forEach(Col, col, colQueue) {
                     if (img12_new || col_new) {
                         newObjectSol(OverlayMono, imageQueue, Image<R>, img1, mono, col);
                     }
                 }*/
-            }
+            //}
             forEach(Col, col, colQueue) {
                 if (img1_new || col_new) {
                     newObject(ColorChannel, monoQueue, Mono<R>, img1, col);
@@ -9154,8 +9154,8 @@ int main() {
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
-        solveDir("../ARC/data/training", 60);
-        solveDir("../ARC/data/evaluation", 60);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
