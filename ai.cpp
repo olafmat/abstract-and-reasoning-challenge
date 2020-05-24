@@ -175,7 +175,7 @@ public:
 
     virtual bool isGoal()=0;
 
-    virtual bool foundIdentical(Item *obj)=0;
+    virtual bool foundCandidate(Item *obj)=0;
 
     virtual char getResultType() const=0;
 };
@@ -239,13 +239,11 @@ public:
                 //item->print(1);
                 return item;
             }
-            if (table[ptr]->matches(item)) {
-                if (table[ptr]->isGoal()) {
-                   table[ptr]->foundIdentical(item);
-                } else {
-                    //cout << "delete " << typeid(*item).name() << " " << hash << " " << ptr << endl;
-                    return (T2*)table[ptr];
-                }
+            if (table[ptr]->isGoal()) {
+               table[ptr]->foundCandidate(item);
+            } else /*if (table[ptr]->matches(item))*/ {
+                //cout << "delete " << typeid(*item).name() << " " << hash << " " << ptr << endl;
+                return (T2*)table[ptr];
             }
             ptr++;
             if (ptr == finalPtr) {
@@ -289,9 +287,9 @@ public:
                 }
                 return item;
             }
-            if (!table[ptr]->isGoal() && item->matches(table[ptr])) {
+            if (!table[ptr]->isGoal()) {
                 //cout << typeid(*table[ptr]).name() << endl;
-                item->foundIdentical(table[ptr]);
+                item->foundCandidate(table[ptr]);
             }
             ptr++;
             if (ptr >= length) {
@@ -1353,7 +1351,7 @@ public:
 
     virtual void printRecipe(std::string indent = "")=0;
 
-    virtual bool foundIdentical(Item *obj) {
+    virtual bool foundCandidate(Item *obj) {
         return false;
     }
 
@@ -5864,7 +5862,7 @@ public:
 
 class PartialGoal: public Hasheable {
 public:
-    virtual bool foundIdentical(Item *obj)=0;
+    virtual bool foundCandidate(Item *obj)=0;
 
     virtual bool isGoal() {
         return true;
@@ -5898,16 +5896,21 @@ public:
 
 template<int PAIRS, typename R, class FORWARD, class BACKWARD> class TransformGoal: public PartialGoalParam<PAIRS, R, Mono<R> > {
     PartialGoalParam<PAIRS, R, Mono<R> >* target;
+    bool found;
 
 public:
     void setTarget(PartialGoalParam<PAIRS, R, Mono<R> >* target) {
         this->target = target;
+        this->found = false;
         TransformTempl<PAIRS, Mono<R> >* dest = target->goal;
         this->setGoal(this->createBackwardTrans(dest));
     }
 
-    virtual bool foundIdentical(Item *src) {
-        if (src->getResultType() != Mono<R>::type) {
+    virtual bool foundCandidate(Item *src) {
+        if (this->found || src->getResultType() != Mono<R>::type) {
+            return false;
+        }
+        if (!this->matches(src)) {
             return false;
         }
         TransformTempl<PAIRS, Mono<R> >* src2 = (TransformTempl<PAIRS, Mono<R> >*)src;
@@ -5917,7 +5920,11 @@ public:
             cout << src2->hash() << " " << this->hash() << " " << this->goal->hash() << endl;*/
             TransformTempl<PAIRS, Mono<R> >* dest = createForwardTrans(src2);
             //cout << dest->hash() << " " << target->goal->hash() << endl;
-            return target->foundIdentical(dest);
+            bool found = target->foundCandidate(dest);
+            if (found) {
+                this->found = true;
+            }
+            return found;
         //}
         //return false;
     }
@@ -5994,10 +6001,14 @@ protected:
     }
 
 public:
-    virtual bool foundIdentical(Item *obj) {
+    virtual bool foundCandidate(Item *obj) {
         if (obj->getResultType() != Image<R>::type) {
             return false;
         }
+        if (!this->matches(obj)) {
+            return false;
+        }
+
         TransformTempl<PAIRS, Image<R> >* trans = (TransformTempl<PAIRS, Image<R> >*)obj;
         //TransformTempl<PAIRS, Image<R> >* trans = dynamic_cast<TransformTempl<PAIRS, Image<R> >*>(obj);
         //if (trans) {
@@ -6057,12 +6068,14 @@ template<int PAIRS, typename R> class ColorChannelGoal: public PartialGoalParam<
     Combiner<PAIRS, R>* combiner;
     TransformTempl<PAIRS, Col>* col;
     col_t colIn, colOut;
+    bool found;
 public:
     void setData(Combiner<PAIRS, R>* combiner, col_t colIn, col_t colOut, TransformTempl<PAIRS, Col>* col) {
         this->combiner = combiner;
         this->colIn = colIn;
         this->colOut = colOut;
         this->col = col;
+        this->found = false;
         this->setGoal(this->createBackwardTrans(combiner->goal));
         /*cout << "goal set " << colIn << " " << colOut << " " << this << " " << endl;
         col->print(0);
@@ -6072,7 +6085,7 @@ public:
         cout << "end goal" << endl;*/
     }
 
-    virtual bool foundIdentical(Item *obj) {
+    virtual bool foundCandidate(Item *obj) {
         /*cout << "identical " << id << endl;
         cout << "goal hash " << this->goal->hash() << endl;
         this->goal->print(0);
@@ -6082,10 +6095,17 @@ public:
         //cout << "FOUND IDENTICAL2 " << id << endl;
 
         //cout << typeid(*obj).name() << " " << combiner << endl;
-        if (obj->getResultType() != Mono<R>::type) {
+        if (found || obj->getResultType() != Mono<R>::type) {
             return false;
         }
-        return combiner->setChannel(colOut, (TransformTempl<PAIRS, Mono<R> >*)obj);
+        if (!this->matches(obj)) {
+            return false;
+        }
+        bool found = combiner->setChannel(colOut, (TransformTempl<PAIRS, Mono<R> >*)obj);
+        if (found) {
+            this->found = true;
+        }
+        return found;
         //return combiner->setChannel(colOut, dynamic_cast<TransformTempl<PAIRS, Mono<R> >*>(obj));
     }
 
@@ -6365,8 +6385,8 @@ public:
         return true;
     }
 
-    virtual bool foundIdentical(Item *obj) {
-        if (obj->getResultType() != Rect::type) {
+    virtual bool foundCandidate(Item *obj) {
+        if (!matches(obj)) {
             return false;
         }
         TransformTempl<PAIRS, Rect>* rect = (TransformTempl<PAIRS, Rect>*)obj;
