@@ -32,7 +32,7 @@ typedef int8_t num_t;
 #define EMPTY_CELL ((col_t)15)
 
 #define MAX_SIZE 64 /*30*/
-#define MIN_PAIRS 2
+#define MIN_PAIRS 1
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
@@ -241,7 +241,7 @@ public:
             }
             if (table[ptr]->isGoal()) {
                table[ptr]->foundCandidate(item);
-            } else /*if (table[ptr]->matches(item))*/ {
+            } else if (table[ptr]->matches(item)) {
                 //cout << "delete " << typeid(*item).name() << " " << hash << " " << ptr << endl;
                 return (T2*)table[ptr];
             }
@@ -287,7 +287,8 @@ public:
                 }
                 return item;
             }
-            if (!table[ptr]->isGoal()) {
+            if (!table[ptr]->isGoal() && item->matches(table[ptr])) {
+            //if (!table[ptr]->isGoal()) {
                 //cout << typeid(*table[ptr]).name() << endl;
                 item->foundCandidate(table[ptr]);
             }
@@ -1699,7 +1700,9 @@ template<typename R> void overlayMono(Image<R> &res, const Image<R> &c1, const M
                     trimWidth<R>(b, width, height);
                 }
             } else {
-                //cout << "col2 " << (int)cur << " " << bitmap << " " << bitmap2 << endl;
+                //cout << "col2 " << (int)cur << " " << bitmap << " " << c2.bitmap << " " << bitmap2 << " " << (int)height<< endl;
+                //printBitmap<R>(bitmap, width, height);
+                //printBitmap<R>(bitmap2, width, height);
                 andNotMask<R>(b, bitmap, bitmap2, height, height);
             }
             if (height < c1Height) {
@@ -9200,6 +9203,7 @@ int main() {
         //testTask("training", "1f85a75f"); //not cleaning lists
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
+        //testTask("evaluation", "5783df64"); //npe in ColorChannelCombiner::setChannel
         solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
