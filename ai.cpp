@@ -8656,11 +8656,11 @@ public:
             << (result > 2 ? 1 : 0) << ","
             << inputSize << ","
             << testSize << ","
-            << (int)inputImages[0]->width << ","
-            << (int)inputImages[0]->height << ","
-            << (int)colorTables.count[inputImages[0]->colors] << ","
-            << (int)outputImages[0]->width << ","
-            << (int)outputImages[0]->height << ","
+            << (int)inputImages[0]->width << "," //<=15
+            << (int)inputImages[0]->height << ","//<=15
+            << (int)colorTables.count[inputImages[0]->colors] << ","//<=6
+            << (int)outputImages[0]->width << ","//<=13
+            << (int)outputImages[0]->height << ","//<=16
             << (int)testInput[0]->width << ","
             << (int)testInput[0]->height << ","
             << ((int)inputImages[0]->width == (int)inputImages[0]->height ? 1 : 0) << ","
@@ -9254,7 +9254,6 @@ int main() {
     }
 }
 //TODO
-//multithreading
 //local reasoning
 //try to send figures when no other idea
 //carpet repair
