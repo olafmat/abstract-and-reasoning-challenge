@@ -37,7 +37,7 @@ typedef int8_t num_t;
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
 //#define DEBUG
-//#define RECIPE_STATS
+#define RECIPE_STATS
 //#define HASH_CACHE
 #define DEB cout << __LINE__ << endl
 
@@ -7562,6 +7562,8 @@ public:
 
     virtual void print() const=0;
 
+    virtual void printTaskStats(int result) const=0;
+
     virtual std::string* getOutputStringArray() const=0;
 
     virtual ~Task() {
@@ -8246,19 +8248,19 @@ public:
                     }
                 }*/
             }
-            forEach(Pos, pos, posQueue) {
+            /*forEach(Pos, pos, posQueue) {
                 if (img1_new || pos_new) {
                     newObject(GetColorAt, colQueue, Col, img1, pos);
                 }
-            }
+            }*/
         }
         forEach(Mono<R>, mono, monoQueue) {
             if (mono_new) {
                 //newObjectSol(MonoToImageOriginalColor, imageQueue, Image<R>, mono);
-                newObject(OriginalColor, colQueue, Col, mono);//T
+                //newObject(OriginalColor, colQueue, Col, mono);//T
                 newObject(BoundsWhite, rectQueue, Rect, mono);//T
                 newObject(BoundsMono, rectQueue, Rect, mono);
-                newObject(CountWhite, numQueue, Num, mono);
+                //newObject(CountWhite, numQueue, Num, mono);
                 newObject(Negative, monoQueue, Mono<R>, mono);
                 newObject(Dilation, monoQueue, Mono<R>, mono);
                 newObject(Dilation2, monoQueue, Mono<R>, mono);
@@ -8276,18 +8278,18 @@ public:
                 newObject(MoveUp, monoQueue, Mono<R>, mono);
                 newObject(MoveLeft, monoQueue, Mono<R>, mono);
                 newObject(MoveRight, monoQueue, Mono<R>, mono);
-                newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
-                newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
+                //newObject(MoveDownEnlarge, monoQueue, Mono<R>, mono);
+                //newObject(MoveRightEnlarge, monoQueue, Mono<R>, mono);
                 newObject(LineDown, monoQueue, Mono<R>, mono);
                 newObject(LineRightDown, monoQueue, Mono<R>, mono);
                 newObject(IsolatedHV, monoQueue, Mono<R>, mono);
                 newObject(Isolated, monoQueue, Mono<R>, mono);
                 newObject(BaloonsUp, monoQueue, Mono<R>, mono);
                 newObject(FindSquare3x3, monoQueue, Mono<R>, mono);
-                newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
-                newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
+                //newObject(FindEmptySquare3x3, monoQueue, Mono<R>, mono);
+                //newObject(FindDiamond3x3, monoQueue, Mono<R>, mono);
                 newObject(FindCross3x3, monoQueue, Mono<R>, mono);
-                newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
+                //newObject(FindSkew3x3, monoQueue, Mono<R>, mono);
                 newObject(CompleteSquare2x2, monoQueue, Mono<R>, mono);
                 newObject(TrimBlack, monoQueue, Mono<R>, mono);
                 newObject(JoinHorizontal, monoQueue, Mono<R>, mono);
@@ -8321,10 +8323,10 @@ public:
             }
         }
         forEach(Pos, pos, posQueue) {
-            if (pos_new) {
+            /*if (pos_new) {
                 newObject(PosX, numQueue, Num, pos);
                 newObject(PosY, numQueue, Num, pos);
-            }
+            }*/
             forEach(Pos, pos2, posQueue) {
                 if (pos_new || pos2_new) {
                     newObject(RectPosPos, rectQueue, Rect, pos, pos2);
@@ -8335,12 +8337,12 @@ public:
             if (rect_new) {
                 newObject(RectWidth, numQueue, Num, rect);
                 newObject(RectHeight, numQueue, Num, rect);
-                newObject(RectX1, numQueue, Num, rect);
+                /*newObject(RectX1, numQueue, Num, rect);
                 newObject(RectY1, numQueue, Num, rect);
                 newObject(RectX2, numQueue, Num, rect);
                 newObject(RectY2, numQueue, Num, rect);
                 newObject(RectX2M1, numQueue, Num, rect);
-                newObject(RectY2M1, numQueue, Num, rect);
+                newObject(RectY2M1, numQueue, Num, rect);*/
                 newObject(EnlargeRectByOne, rectQueue, Rect, rect);
                 newObject(ShrinkRectByOne, rectQueue, Rect, rect);
                 newObject(CornerTL, posQueue, Pos, rect);//TD
@@ -8370,32 +8372,32 @@ public:
                 if (num1_new || num2_new) {
                     newObject(PosXY, posQueue, Pos, num1, num2);
                     newObject(Minus, numQueue, Num, num1, num2);
-                    newObject(Plus, numQueue, Num, num1, num2);
-                    newObject(Divide, numQueue, Num, num1, num2);
-                    newObject(Multiply, numQueue, Num, num1, num2);
-                    newObject(Reminder, numQueue, Num, num1, num2);
-                    newObject(Min, numQueue, Num, num1, num2);
-                    newObject(Max, numQueue, Num, num1, num2);
+                    //newObject(Plus, numQueue, Num, num1, num2);
+                    //newObject(Divide, numQueue, Num, num1, num2);
+                    //newObject(Multiply, numQueue, Num, num1, num2);
+                    //newObject(Reminder, numQueue, Num, num1, num2);
+                    //newObject(Min, numQueue, Num, num1, num2);
+                    //newObject(Max, numQueue, Num, num1, num2);
                     newObject(Divisible, boolQueue, Bool, num1, num2);
-                    newObject(Greater, boolQueue, Bool, num1, num2);
-                    newObject(Smaller, boolQueue, Bool, num1, num2);
-                    newObject(SmallerOrEquals, boolQueue, Bool, num1, num2);
-                    newObject(GreaterOrEquals, boolQueue, Bool, num1, num2);
-                    newObject(Equals, boolQueue, Bool, num1, num2);
-                    newObject(NotEquals, boolQueue, Bool, num1, num2);
+                    //newObject(Greater, boolQueue, Bool, num1, num2);
+                    //newObject(Smaller, boolQueue, Bool, num1, num2);
+                    //newObject(SmallerOrEquals, boolQueue, Bool, num1, num2);
+                    //newObject(GreaterOrEquals, boolQueue, Bool, num1, num2);
+                    //newObject(Equals, boolQueue, Bool, num1, num2);
+                    //newObject(NotEquals, boolQueue, Bool, num1, num2);
                 }
             }
         }
-        forEach(Col, col1, colQueue) {
+        /*forEach(Col, col1, colQueue) {
             forEach(Col, col2, colQueue) {
                 if (col1_new || col2_new) {
                     newObject(EqualsCol, boolQueue, Bool, col1, col2);
                     newObject(NotEqualsCol, boolQueue, Bool, col1, col2);
                 }
             }
-        }
+        }*/
         forEach(Bool, bool1, boolQueue) {
-            if (bool1_new) {
+            /*if (bool1_new) {
                 newObject(Not, boolQueue, Bool, bool1);
             }
             forEach(Bool, bool2, boolQueue) {
@@ -8419,7 +8421,7 @@ public:
                         newObject(IfElseCol, colQueue, Col, bool1, col1, col2);
                     }
                 }
-            }
+            }*/
             forEach(Mono<R>, mono1, monoQueue) {
                 forEach(Mono<R>, mono2, monoQueue) {
                     if (bool1_new || mono1_new || mono2_new) {
@@ -8427,28 +8429,28 @@ public:
                     }
                 }
             }
-            forEach(Image<R>, image1, imageQueue) {
+            /*forEach(Image<R>, image1, imageQueue) {
                 forEach(Image<R>, image2, imageQueue) {
                     if (image1_new || image1_new || image2_new) {
                         newObject(IfElseImage, imageQueue, Image<R>, bool1, image1, image2);
                     }
                 }
-            }
+            }*/
         }
         forEach(RectList, rectList, rectListQueue) {
             if (rectList_new) {
-                newObject(RectListSize, numQueue, Num, rectList);
+                /*newObject(RectListSize, numQueue, Num, rectList);
                 newObject(PickLargestRect, rectQueue, Rect, rectList);
                 newObject(PickLeftRect, rectQueue, Rect, rectList);
                 newObject(PickRightRect, rectQueue, Rect, rectList);
                 newObject(PickTopRect, rectQueue, Rect, rectList);
-                newObject(PickBottomRect, rectQueue, Rect, rectList);
+                newObject(PickBottomRect, rectQueue, Rect, rectList);*/
                 newObject(PickSmallestRect, rectQueue, Rect, rectList);
-                newObject(KeepSquaresRect, rectListQueue, RectList, rectList);
+                /*newObject(KeepSquaresRect, rectListQueue, RectList, rectList);
                 newObject(KeepNotPointsRect, rectListQueue, RectList, rectList);
                 newObject(KeepHorizontalLinesRect, rectListQueue, RectList, rectList);
                 newObject(KeepVerticalLinesRect, rectListQueue, RectList, rectList);
-                newObject(InflateRects, rectListQueue, RectList, rectList);
+                newObject(InflateRects, rectListQueue, RectList, rectList);*/
                 //not implemented newObject(FillRects, monoQueue, Mono<R>, rectList);
                 //not implemented newObject(OutlineRects, monoQueue, Mono<R>, rectList);
                 //not implemented newObject(MarkCornersOfRects, monoQueue, Mono<R>, rectList);
@@ -8646,6 +8648,26 @@ public:
             }
         }
     }
+
+    virtual void printTaskStats(int result) const {
+        cout << "STAT," << id << ","
+            << (result > 0 ? 1 : 0) << ","
+            << (result > 1 ? 1 : 0) << ","
+            << (result > 2 ? 1 : 0) << ","
+            << inputSize << ","
+            << testSize << ","
+            << (int)inputImages[0]->width << ","
+            << (int)inputImages[0]->height << ","
+            << (int)colorTables.count[inputImages[0]->colors] << ","
+            << (int)outputImages[0]->width << ","
+            << (int)outputImages[0]->height << ","
+            << (int)testInput[0]->width << ","
+            << (int)testInput[0]->height << ","
+            << ((int)inputImages[0]->width == (int)inputImages[0]->height ? 1 : 0) << ","
+            << ((int)inputImages[0]->width == (int)outputImages[0]->width && (int)inputImages[0]->height == (int)outputImages[0]->height ? 1 : 0) << ","
+            << ((int)inputImages[0]->width == (int)testInput[0]->width && (int)inputImages[0]->height == (int)testInput[0]->height ? 1 : 0) << endl;
+    }
+
 
     virtual std::string getOutputImageString(const Image<R>& img) const {
         if (img.height > 0) {
@@ -8966,10 +8988,16 @@ std::string solveDir(std::string path, int64_t maxTime) {
             if (task->confirmSolution()) {
                 confirmed++;
                 cout << "CONFIRMED" << endl;
+                task->printTaskStats(3);
             } else if (rejectedConfirmed) {
                 confirmed++;
                 cout << "REJECTED SOLUTION CONFIRMED" << endl;
+                task->printTaskStats(2);
+            } else {
+                task->printTaskStats(1);
             }
+        } else {
+            task->printTaskStats(0);
         }
 
         output += task->bestOutputString;
