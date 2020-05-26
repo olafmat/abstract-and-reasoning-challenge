@@ -2546,6 +2546,7 @@ public:
 
     virtual void recalc(const int pair) {
         const Mono<R> &c1 = this->s1->r[pair];
+        //c1.print(pair);
         const num_t width = c1.width;
         const int height = c1.height;
         const R* c1Bitmap = c1.bitmap;
@@ -2554,6 +2555,8 @@ public:
         } else {
             R *res = this->r[pair].prepare(c1);
             for (int y = 0; y < height; y++) {
+                //cout << c1Bitmap << " " << res << " " << y << " " << height << endl;
+                //cout << " " << c1Bitmap[y] << endl;
                 res[y] = reverseBits<R>(c1Bitmap[y], width);
             }
         }
@@ -6455,7 +6458,11 @@ struct Grid {
         uint16_t constColors) {
         col_t cols[3];
         img->getPopularColors(cols, constColors);
+        setData<R>(img, cols);
+    }
 
+    template<typename R> void setData(Image<R>* img,
+        col_t cols[3]) {
         this->width = img->width;
         this->height = img->height;
         const int width2 = img->width + 2;
@@ -6492,6 +6499,121 @@ struct Grid {
         }
     }
 };
+
+template<int PAIRS, typename R> class CarpetPatching: public Transform1<PAIRS, Image<R>, Image<R> >  {
+public:
+    virtual void recalc(const int pair) {
+        const Image<R> &c1 = this->s1->r[pair];
+        const int width = c1.width;
+        const int height = c1.height;
+        const int width2 = width >> 1;
+        const int height2 = height >> 1;
+        Image<R> &res = this->r[pair];
+        res.prepare(c1);
+        //cout << "start " << pair << endl;
+        //c1.print();
+        //cout << width << " " <<sizeof(R) << endl;
+
+        col_t grid[MAX_SIZE][MAX_SIZE];
+        for (int y = 0; y < height; y++) {
+            col_t* row = grid[y];
+            for (int x = 0; x < width; x++) {
+                col_t c = c1.getColorAt(x, y);
+                row[x] = c;
+            }
+        }
+
+        col_t rules[MAX_SIZE][MAX_SIZE];
+        bool ok = false;
+        int bestQx, bestQy;
+        for (int qy = 1; qy <= height2 + 1 && !ok; qy++) {
+            if (qy > height2) {
+                qy = height;
+            }
+            for (int qx = 1; qx <= width2 + 1 && !ok; qx++) {
+                if (qx > width2) {
+                    qx = width;
+                    if (qy > height2) {
+                        continue;
+                    }
+                }
+                ok = true;
+                for (int y = 0; y < qy && ok; y++) {
+                    for (int x = 0; x < qx && ok; x++) {
+                        col_t col = 0;
+                        for (int y2 = y; y2 < height && ok; y2 += qy) {
+                            for (int x2 = x; x2 < width; x2 += qx) {
+                                col_t c = grid[y2][x2];
+                                if (c) {
+                                    //cout << "y2=" << y2 << " x2=" << x2 << " c=" << (int)c << " cols[c]=" << (int)cols[c]
+                                      //  << " qx=" << qx << " qy=" << qy << " x=" << x << " y=" << y << endl;
+                                    if (!col) {
+                                        col = c;
+                                    } else if (col != c) {
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        rules[y][x] = col;
+                    }
+                }
+                if (ok) {
+                    bestQx = qx;
+                    bestQy = qy;
+                }
+            }
+        }
+        //cout << ok << " " << bestQx << "x" << bestQy << endl;
+
+        if (ok) {
+            uint16_t colors = 0;
+            for (int y = 0; y < bestQy; y++) {
+                for (int x = 0; x < bestQx; x++) {
+                    colors |= (1 << rules[y][x]);
+                }
+            }
+            R* layers[COLORS];
+            for (int c = 0; c < COLORS; c++) {
+                if (colors & (1 << c)) {
+                    layers[c] = memory.allocate<R>(height);
+                    memset(layers[c], 0, sizeof(R) * height);
+                } else {
+                    layers[c] = NULL;
+                }
+            }
+
+            for (int y = 0; y < height; y++) {
+                R mask = 1;
+                col_t *rules2 = rules[y % bestQy];
+                for (int x = 0; x < width; x++) {
+                    col_t c = rules2[x % bestQx];
+                    //cout << x << " " << y << " " << (int)c << endl;
+                    layers[c][y] |= mask;
+                    mask <<= 1;
+                }
+            }
+
+            res.colors = colors;
+        } else {
+            res.colors = 1;
+            memory.allocate<R>(height);
+            res.createBackground();
+        }
+        //c1.print();
+        //res.print();
+    }
+
+    static CarpetPatching<PAIRS, R>* create(TestData<PAIRS, R> &data) {
+        CarpetPatching<PAIRS, R> *obj = memory.allocate<CarpetPatching<PAIRS, R> >();
+        obj->setData(data.img1);
+        return obj;
+    }
+
+    virtual ~CarpetPatching() {};
+};
+
 
 template<int PAIRS, typename R> class TaskParameterized;
 
@@ -7203,6 +7325,7 @@ template<int PAIRS, typename R> void testAll(int width, const int height) {
     TEST(KeepVerticalLinesRect)
     TEST(InflateRects)
     TEST(ImageDifference)
+    TEST(CarpetPatching)
     TEST(FindImage)
     TEST(IfElseNum)
     TEST(IfElseCol)
@@ -8049,6 +8172,10 @@ public:
             Source<PAIRS, Col> *col = addConstant<Col, col_t>(colQueue, 0);
             newObject2(empty, ConstImage, imageQueue, Image<R>, bounds, col);
             newObject(NotBackground, monoQueue, Mono<R>, empty);
+            newObject2(carpet, CarpetPatching, imageQueue, Image<R>, input);
+            newObject2(carpetDiff, ImageDifference, imageQueue, Image<R>, input, carpet);
+            newObject2(carpetDiff2, NotBackground, monoQueue, Mono<R>, carpetDiff);
+            newObject(BoundsWhite, rectQueue, Rect, carpetDiff2);
 
             MemState state = memory.save();
             combiner2 = memory.allocate<OverlayCombiner<PAIRS, R> >();
@@ -8488,7 +8615,9 @@ public:
             }
         }
 
+        #ifdef DEBUG
         printQueues();
+        #endif
     }
 
     virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20, const std::string* pastSolution = NULL) {
@@ -8498,7 +8627,9 @@ public:
                 maxTime = maxMaxTime;
             }
             end = clock() + maxTime;
-            cout << "max time = " << double(maxTime) / CLOCKS_PER_SEC << " " << end << endl;
+            #ifdef DEBUG
+                cout << "max time = " << double(maxTime) / CLOCKS_PER_SEC << " " << end << endl;
+            #endif
             if (maxTime < 0 || end < 0) {
                 cout << "ERROR: bad time" << endl;
                 throw "bad time";
@@ -8628,7 +8759,9 @@ public:
             bool ok = true;
             //cout << "cs " << testSize << " " << foundSolution << " " << testOutput << endl;
             for (int pair = 0; pair < testSize; pair++) {
-                //cout << pair << " " << testOutput[pair] << endl;
+                //cout << pair << endl;
+                //foundSolution[pair].print();
+                //testOutput[pair]->print();
                 if (!(foundSolution[pair] == *testOutput[pair])) {
                     ok = false;
                     break;
@@ -9059,7 +9192,7 @@ void testTask(std::string branch, std::string id) {
     std::string jsonStr = readFile(path);
 
     try {
-        Task* task = solve(id, jsonStr, CLOCKS_PER_SEC * 3600L, false);
+        Task* task = solve(id, jsonStr, CLOCKS_PER_SEC * 10L, false);
         cout << task->bestOutputString;
         if (task->wasSolved && task->confirmSolution()) {
             cout << "CONFIRMED" << endl;
@@ -9187,21 +9320,21 @@ int main() {
 
         //carpet patching:
         /*testTask("training", "05269061");
-        testTask("training", "0dfd9992");
-        testTask("training", "29ec7d0e");
+        testTask("training", "0dfd9992");//ok
+        testTask("training", "29ec7d0e");//ok
         testTask("training", "3631a71a");
-        testTask("training", "484b58aa");
-        testTask("training", "c3f564a4");
+        testTask("training", "484b58aa");//ok
+        testTask("training", "c3f564a4");//ok
         testTask("training", "dc0a314f"); // more complicated
         testTask("training", "e26a3af2");
         testTask("training", "ff805c23");
         testTask("evaluation", "0934a4d8");
         testTask("evaluation", "903d1b4a");
         testTask("evaluation", "929ab4e9");
-        testTask("evaluation", "c663677b");
-        testTask("evaluation", "ca8f78db");
+        testTask("evaluation", "c663677b");//ok
+        testTask("evaluation", "ca8f78db");//ok
         testTask("evaluation", "de493100");
-        testTask("evaluation", "e66aafb8");
+        testTask("evaluation", "e66aafb8");//ok
         testTask("evaluation", "e95e3d8e");
         testTask("evaluation", "ea959feb");
         testTask("evaluation", "f4081712");
@@ -9263,6 +9396,9 @@ int main() {
         //testTask("training", "ba26e723"); //infinite loop?
         //testTask("training", "017c7c7b");
         //testTask("evaluation", "5783df64"); //npe in ColorChannelCombiner::setChannel
+        //testTask("training", "36fdfd69"); //error
+        //testTask("training", "0dfd9992"); //error in carpet
+        //testTask("training", "d8c310e9"); //should be easy carpet patching??
         solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
@@ -9287,5 +9423,5 @@ int main() {
 //TODO
 //local reasoning
 //try to send figures when no other idea
-//carpet repair
+
 
