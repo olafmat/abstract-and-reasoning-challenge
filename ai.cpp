@@ -9857,7 +9857,6 @@ int main() {
     }
 }
 //TODO
-//local reasoning
 //try to send figures when no other idea
 
 
