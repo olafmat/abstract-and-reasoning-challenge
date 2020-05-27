@@ -32,7 +32,7 @@ typedef int8_t num_t;
 #define EMPTY_CELL ((col_t)15)
 
 #define MAX_SIZE 64 /*30*/
-#define MIN_PAIRS 2
+#define MIN_PAIRS 1
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
 //#define SKIP_IDLE_PASS
@@ -6432,12 +6432,13 @@ struct Grid {
     int width;
     int height;
     col_t** grid;
+    col_t cols[3];
 
     void print() const {
         static const char* symb = "0123456789ABC?#.";
         cout << "Grid " << width << "x" << height << endl;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
+        for (int y = 1; y <= height; y++) {
+            for (int x = 1; x <= width; x++) {
                 cout << symb[grid[y][x]];
             }
             cout << endl;
@@ -6467,6 +6468,7 @@ struct Grid {
         this->height = img->height;
         const int width2 = img->width + 2;
         const int height2 = img->height + 2;
+        memcpy(this->cols, cols, sizeof(this->cols));
 
         grid = memory.allocate<col_t*>(height2);
         for (int y = 0; y < height2; y++) {
@@ -6498,7 +6500,22 @@ struct Grid {
             grid[y] = row;
         }
     }
+
+    col_t decodeColor(col_t col) const {
+        if (col == MOST_POPULAR_COLOR) {
+            return cols[0];
+        } else if (col == SECOND_POPULAR_COLOR) {
+            return cols[1];
+        } else if (col == THIRD_POPULAR_COLOR) {
+            return cols[2];
+        } else if (col == EMPTY_CELL) {
+            return 0;
+        }
+        return col;
+    }
 };
+
+template<int PAIRS, typename R> class TaskParameterized;
 
 template<int PAIRS, typename R> class CarpetPatching: public Transform1<PAIRS, Image<R>, Image<R> >  {
 public:
@@ -6614,8 +6631,139 @@ public:
     virtual ~CarpetPatching() {};
 };
 
+template<int PAIRS, typename R> Image<R>* rulesModulo(TaskParameterized<PAIRS, R>* task, bool usePopularColors) {
+    const int pairs = task->inputSize;
+    MemState memState = memory.save();
+    Grid** input = memory.allocate<Grid*>(pairs);
+    Grid** output = memory.allocate<Grid*>(pairs);
 
-template<int PAIRS, typename R> class TaskParameterized;
+    const uint16_t constColors = usePopularColors ? task->getCommonColors() : -1;
+    int maxHeight = 20;
+    int maxWidth = 20;
+    for (int pair = 0; pair < pairs; pair++) {
+        Image<R> *inputImg = task->inputImages[pair];
+        Grid *inputGrid = memory.allocate<Grid>();
+        inputGrid->setData(inputImg, constColors);
+        input[pair] = inputGrid;
+
+        Image<R> *outputImg = task->outputImages[pair];
+        Grid *outputGrid = memory.allocate<Grid>();
+        outputGrid->setData(outputImg, inputGrid->cols);
+        output[pair] = outputGrid;
+
+        if (inputImg->width < maxWidth) {
+            maxWidth = inputImg->width;
+        }
+        if (inputImg->height < maxHeight) {
+            maxHeight = inputImg->height;
+        }
+
+        /*cout << "pair " << pair << endl;
+        input[pair]->print();
+        output[pair]->print();*/
+    }
+
+    bool ok = false;
+    col_t rules[MAX_SIZE + 1][MAX_SIZE + 1][16];
+    int bestMode = 0, bestQx = -1, bestQy = -1;
+    for (int mode = 0; mode < 4 && !ok; mode++) {
+        for (int qy = 1; qy <= maxHeight && !ok; qy++) {
+            for (int qx = 1; qx <= maxWidth && !ok; qx++) {
+                ok = true;
+                for (int y = 0; y < qy && ok; y++) {
+                    for (int x = 0; x < qx && ok; x++) {
+                        memset(rules[y][x], EMPTY_CELL, sizeof(col_t[COLORS]));
+                        for (int pair = 0; pair < pairs && ok; pair++) {
+                            Grid *inp = input[pair];
+                            Grid *out = output[pair];
+                            const int width = inp->width;
+                            const int height = inp->height;
+                            for (int y2 = y + 1; y2 <= height && ok; y2 += qy) {
+                                int y3 = (mode & 2) ? height + 1 - y2 : y2;
+                                for (int x2 = x + 1; x2 <= width; x2 += qx) {
+                                    int x3 = (mode & 1) ? width + 1 - x2 : x2;
+                                    col_t c = out->grid[y3][x3];
+                                    //if (qy == 6 && qx == 6 && y == 0 && x == 1)
+                                      //  cout << y2 << " " << x2 << " " << pair << " " << x2 << " " <<y2 << " " <<(int)inp->grid[y2][x2] << " " << (int)c << endl;
+                                    col_t *col = &rules[y][x][inp->grid[y3][x3]];
+                                    if (*col == EMPTY_CELL) {
+                                        *col = c;
+                                    } else if (*col != c) {
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (ok) {
+                    bestQx = qx;
+                    bestQy = qy;
+                    bestMode = mode;
+                }
+            }
+        }
+    }
+    memory.restore(memState);
+    //cout << ok << " " << bestMode << " " << bestQx << "x" << bestQy << endl;
+
+    if (!ok) {
+        return NULL;
+    }
+
+    Image<R> * res = memory.allocate<Image<R> >(task->testSize);
+    for (int pair = 0; pair < task->testSize; pair++) {
+        Image<R> *inputImg = task->testInput[pair];
+        Grid *inp = memory.allocate<Grid>();
+        inp->setData(inputImg, constColors);
+        const int width = inp->width;
+        const int height = inp->height;
+
+        res[pair].prepare(width, height);
+
+        uint16_t colors = 0;
+        for (int y = 0; y < height; y++) {
+            int yq = (bestMode & 2) ? (height - 1 - y) % bestQy : y % bestQy;
+            for (int x = 0; x < width; x++) {
+                int xq = (bestMode & 1) ? (width - 1 - x) % bestQx : x % bestQx;
+                colors |= (1 << inp->decodeColor(rules[yq][xq][inp->grid[y + 1][x + 1]]));
+            }
+        }
+        R* layers[COLORS];
+        for (int c = 0; c < COLORS; c++) {
+            if (colors & (1 << c)) {
+                layers[c] = memory.allocate<R>(height);
+                memset(layers[c], 0, sizeof(R) * height);
+            } else {
+                layers[c] = NULL;
+            }
+        }
+
+        for (int y = 0; y < height; y++) {
+            R mask = 1;
+            int yq = (bestMode & 2) ? (height - 1 - y) % bestQy : y % bestQy;
+            for (int x = 0; x < width; x++) {
+                int xq = (bestMode & 1) ? (width - 1 - x) % bestQx : x % bestQx;
+                col_t c = inp->decodeColor(rules[yq][xq][inp->grid[y + 1][x + 1]]);
+                //if ( y == 0 && x == 1)
+                    //cout << x << " " << y << " " << (xq) << " " << yq << " " << (int)inp->grid[y + 1][x + 1]
+                      //<< " " << (int)rules[yq][xq][inp->grid[y + 1][x + 1]] << " " << (int)c << endl;
+                layers[c][y] |= mask;
+                mask <<= 1;
+            }
+        }
+
+        res[pair].colors = colors;
+        /*cout << "test " << pair << " " << (int)inp->cols[0]  << (int)inp->cols[1]  << (int)inp->cols[2] <<endl;
+        task->testInput[pair]->print();
+        inp->print();
+        task->testOutput[pair]->print();
+        res[pair].print();*/
+    }
+    return res;
+}
+
 
 struct Place {
     uint32_t neighbors;
@@ -7680,7 +7828,13 @@ public:
         wasSolved(false) {
     }
 
-    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20, const std::string* pastSolution = NULL)=0;
+    virtual bool solve(
+        int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20,
+        const std::string* rulesSolution = NULL,
+        const std::string* pastSolution = NULL
+    )=0;
+
+    virtual bool solveByRules()=0;
 
     virtual bool confirmSolution() const=0;
 
@@ -8620,7 +8774,37 @@ public:
         #endif
     }
 
-    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20, const std::string* pastSolution = NULL) {
+    virtual bool solveByRules() {
+        for (int pair = 0; pair < inputSize; pair++) {
+            Image<R> *in = inputImages[pair];
+            Image<R> *out = outputImages[pair];
+            num_t width = out->width;
+            num_t height = out->height;
+            if (width != in->width || height != in->height) {
+                //cout << width << " " << (int)in->width << " " << height << " " << (int)in->height << endl;
+                return false;
+            }
+        }
+
+        Image<R>* res = rulesModulo<PAIRS, R>(this, true);
+        if (res != NULL) {
+            foundSolution = res;
+            cout << "RulesModulo (true)" << endl;
+            return true;
+        } else {
+            res = rulesModulo<PAIRS, R>(this, false);
+            if (res != NULL) {
+                foundSolution = res;
+                cout << "RulesModulo (false)" << endl;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20,
+        const std::string* rulesSolution = NULL,
+        const std::string* pastSolution = NULL) {
         try {
             const int64_t maxMaxTime = CLOCKS_PER_SEC * (int64_t)1200;
             if (maxTime > maxMaxTime) {
@@ -8635,7 +8819,7 @@ public:
                 throw "bad time";
             }
 
-            this->bestOutputString = getOutputString(pastSolution);
+            this->bestOutputString = getOutputString(rulesSolution, pastSolution);
 
             boolQueue = memory.allocate<Queue<TransformTempl<PAIRS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<PAIRS, Num> > >();
@@ -8697,17 +8881,17 @@ public:
                     }
                 }
             }
-
-            cout << "FOUND SOLUTION" << endl;
-            for (int pair = 0; pair < testSize; pair++) {
-                cout << "pair " << pair << endl;
-                foundSolution[pair].print();
-            }
             recipe->printRecipe();
-            this->wasSolved = true;
-            this->bestOutputString = getOutputString(pastSolution);
-            return true;
         }
+
+        cout << "FOUND SOLUTION" << endl;
+        for (int pair = 0; pair < testSize; pair++) {
+            cout << "pair " << pair << endl;
+            foundSolution[pair].print();
+        }
+        this->wasSolved = true;
+        this->bestOutputString = getOutputString(rulesSolution, pastSolution);
+        return true;
     }
 
     void testQueues() {
@@ -8865,22 +9049,34 @@ public:
         return arr;
     }
 
-    std::string getOutputString(const std::string* pastSolution = NULL) const {
+    std::string getOutputString(
+        const std::string* rulesSolution = NULL,
+        const std::string* pastSolution = NULL) const {
         std::string res;
         for (int i = 0; i < testSize; i++) {
             res += id + "_";
             res += (char)('0' + i);
             res += ",";
+            bool was = false;
             if (foundSolution) {
                 res += getOutputImageString(foundSolution[i]);
+                was = true;
             };
             if (pastSolution) {
-                if (foundSolution) {
+                if (was) {
                     res += " ";
                 }
                 res += pastSolution[i];
+                was = true;
             };
-            if (!foundSolution && !pastSolution) {
+            if (rulesSolution) {
+                if (was) {
+                    res += " ";
+                }
+                res += rulesSolution[i];
+                was = true;
+            };
+            if (!was) {
                 res += "|0|";
             }
             res += "\n";
@@ -9072,17 +9268,27 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
 #endif
 
 bool rejectedConfirmed;
+bool rulesConfirmed;
 Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData) {
     cout << id << endl;
     rejectedConfirmed = false;
+    rulesConfirmed = false;
     Task * task = readTask(id, jsonStr, MIN_PAIRS, true);
     #ifdef SKIP_IDLE_PASS
     if (!knownData) {
     #endif
+        const std::string* rulesSolution = NULL;
         const std::string* pastSolution = NULL;
         try {
             try {
-                task->solve(maxTime);
+                if (task->solveByRules()) {
+                    rulesSolution = task->getOutputStringArray();
+                    if (task->confirmSolution()) {
+                        cout << "The rules solution was ok" << endl;
+                        rulesConfirmed = true;
+                    }
+                }
+                task->solve(maxTime, rulesSolution);
             } catch(NeedFullPicture ex) {
                 cout << "Some outputs doesn't match, trying again for all inputs" << endl;
                 if (task->confirmSolution()) {
@@ -9095,10 +9301,13 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
                 memory.clear();
 
                 task = readTask(id, jsonStr, MAX_PAIRS, true);
-                task->solve(maxTime * 3L, pastSolution);
+                task->solve(maxTime * 3L, rulesSolution, pastSolution);
             }
         } catch(char const *ex) {
             cerr << ex << endl;
+        }
+        if (rulesSolution != NULL) {
+            delete[] rulesSolution;
         }
         if (pastSolution != NULL) {
             delete[] pastSolution;
@@ -9149,7 +9358,11 @@ std::string solveDir(std::string path, int64_t maxTime) {
         Task * task = solve(id, jsonStr, (end - cl) / ((int64_t) cntFiles + 3), knownData);
         if (task->wasSolved) {
             solved++;
-            if (task->confirmSolution()) {
+            if (rulesConfirmed) {
+                confirmed++;
+                cout << "RULES SOLUTION CONFIRMED" << endl;
+                task->printTaskStats(3);
+            } else if (task->confirmSolution()) {
                 confirmed++;
                 cout << "CONFIRMED" << endl;
                 task->printTaskStats(3);
@@ -9192,7 +9405,7 @@ void testTask(std::string branch, std::string id) {
     std::string jsonStr = readFile(path);
 
     try {
-        Task* task = solve(id, jsonStr, CLOCKS_PER_SEC * 10L, false);
+        Task* task = solve(id, jsonStr, CLOCKS_PER_SEC * 2L, false);
         cout << task->bestOutputString;
         if (task->wasSolved && task->confirmSolution()) {
             cout << "CONFIRMED" << endl;
@@ -9399,6 +9612,25 @@ int main() {
         //testTask("training", "36fdfd69"); //error
         //testTask("training", "0dfd9992"); //error in carpet
         //testTask("training", "d8c310e9"); //should be easy carpet patching??
+        //testTask("training", "0d3d703e"); //error
+        //testTask("training", "2204b7a8");
+        /*testTask("training", "321b1fc6");
+        testTask("training", "3345333e");
+        testTask("training", "3bdb4ada");
+        testTask("training", "4347f46a");
+        testTask("training", "60b61512");*/
+        /*testTask("training", "63613498");
+        testTask("training", "7e0986d6");
+        testTask("training", "a5f85a15");
+        testTask("training", "aabf363d");
+        testTask("training", "b230c067");*/
+        /*testTask("training", "0d3d703e"); //ok
+        testTask("training", "b1948b0a"); //ok
+        testTask("training", "ba26e723"); //bad sol
+        testTask("training", "c8f0f002"); //ok
+        testTask("training", "d406998b"); //ok
+        testTask("evaluation", "332efdb3");*/ //ok
+
         solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
