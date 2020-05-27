@@ -35,6 +35,8 @@ typedef int8_t num_t;
 #define MIN_PAIRS 1
 #define MAX_PAIRS 10
 #define MAX_LIST_LENGTH 4096
+//#define SMALL_ONLY
+#define USE_AUTOMATA
 //#define SKIP_IDLE_PASS
 //#define DEBUG
 //#define RECIPE_STATS
@@ -6799,16 +6801,12 @@ public:
             area += outputImg->width * outputImg->height;
         }
         this->lookupTable = memory.allocate<Place>(area);
-        this->size = area;
 
         MemState memState = memory.save();
 
         int pos = 0;
         this->constColors = task->getCommonColors();
         for (int pair = 0; pair < task->inputSize; pair++) {
-            /*Image<R> *inputImg = task->inputImages[pair];
-            Grid *input = memory.allocate<Grid>();
-            input->setData(inputImg, constColors);*/
 
             Image<R> *outputImg = task->outputImages[pair];
             Grid *output = memory.allocate<Grid>();
@@ -6818,15 +6816,51 @@ public:
                 for (int x = 1; x <= output->width; x++) {
                     lookupTable[pos].neighbors = output->encodeNeighbors(x, y);
                     lookupTable[pos].center = output->grid[y][x];
+                    pos++;
                 }
             }
         }
+        this->size = pos;
 
         memory.restore(memState);
     }
 
     col_t lookup(const uint32_t neighbors) const {
         const uint32_t mask = encodeMask(neighbors);
+        uint32_t maskI = 15;
+        for (int i = 0; i < 8; i++) {
+            if ((mask & maskI) != 0) {
+                uint32_t maskJ = maskI << 4;
+                for (int j = i + 1; j < 8; j++) {
+                    if ((mask & maskJ) != 0) {
+                        col_t c = lookup(neighbors, maskI | maskJ);
+                        if (c < 0) {
+                            cout << "ERROR CELL " << i << " " << j << " " << c << endl;
+                        }
+                        if (c != EMPTY_CELL) {
+                            return c;
+                        }
+                    }
+                    maskJ <<= 4;
+                }
+            }
+            maskI <<= 4;
+        }
+        maskI = 15;
+        for (int i = 0; i < 8; i++) {
+            if ((mask & maskI) != 0) {
+                col_t c = lookup(neighbors, maskI);
+                if (c != EMPTY_CELL) {
+                    return c;
+                }
+            }
+            maskI <<= 4;
+        }
+        return lookup(neighbors, mask);
+    }
+
+    col_t lookup(uint32_t neighbors, const uint32_t mask) const {
+        neighbors &= mask;
         col_t res = EMPTY_CELL;
         for (int i = 0; i < size; i++) {
             if ((lookupTable[i].neighbors & mask) == neighbors) {
@@ -6859,7 +6893,8 @@ public:
         int cntEmpty = 0;
         for (int y = 1; y <= height; y++) {
             for (int x = 1; x <= width; x++) {
-                if (input->grid[y][x] == EMPTY_CELL) {
+                if (input->grid[y][x] == 0) {
+                    input->grid[y][x] = EMPTY_CELL;
                     queue[end].x = x;
                     queue[end].y = y;
                     end = (end + 1) % queueCapacity;
@@ -6869,6 +6904,7 @@ public:
             }
         }
 
+    
         while (start != end) {
             int x = queue[start].x;
             int y = queue[start].y;
@@ -6877,6 +6913,7 @@ public:
             if (input->grid[y][x] == EMPTY_CELL) {
                 uint32_t neighbors = input->encodeNeighbors(x, y);
                 col_t prediction = lookup(neighbors);
+                //cout << "pred " << x << " " << y << " " << (int)prediction << " " << neighbors << endl;
                 if (prediction != EMPTY_CELL) {
                     input->grid[y][x] = prediction;
                     cntEmpty--;
@@ -6917,9 +6954,11 @@ public:
             R* layers[COLORS];
             for (int c = 0; c < COLORS; c++) {
                 if (colors & (1 << c)) {
+                    //cout << "layer " << c << " " << (colors & (1 << c)) << " " << height << endl;
                     layers[c] = memory.allocate<R>(height);
                     memset(layers[c], 0, sizeof(R) * height);
                 } else {
+                    //cout << "layer " << c << " " << (colors & (1 << c)) << " null" << endl;
                     layers[c] = NULL;
                 }
             }
@@ -6929,19 +6968,19 @@ public:
                 for (int x = 0; x < width; x++) {
                     col_t c = inp->decodeColor(inp->grid[y + 1][x + 1]);
                     //if ( y == 0 && x == 1)
-                        //cout << x << " " << y << " " << (xq) << " " << yq << " " << (int)inp->grid[y + 1][x + 1]
-                          //<< " " << (int)rules[yq][xq][inp->grid[y + 1][x + 1]] << " " << (int)c << endl;
+                    //    cout << x << " " << y << " " << (int)inp->grid[y + 1][x + 1]
+                      //    << " " << (int)c << endl;
                     layers[c][y] |= mask;
                     mask <<= 1;
                 }
             }
 
             res[pair].colors = colors;
-            cout << "test " << pair << " " << (int)inp->cols[0]  << (int)inp->cols[1]  << (int)inp->cols[2] <<endl;
+            /*cout << "test " << pair << " " << (int)inp->cols[0]  << (int)inp->cols[1]  << (int)inp->cols[2] <<endl;
             task->testInput[pair]->print();
             inp->print();
             task->testOutput[pair]->print();
-            res[pair].print();
+            res[pair].print();*/
         }
         return res;
     }
@@ -7879,6 +7918,13 @@ public:
         wasSolved(false) {
     }
 
+    virtual bool isSmall() const=0;
+
+    virtual std::string getOutputString(
+        const std::string* rulesSolution = NULL,
+        const std::string* automataSolution = NULL,
+        const std::string* pastSolution = NULL) const=0;
+
     virtual bool solve(
         int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20,
         const std::string* rulesSolution = NULL,
@@ -8107,6 +8153,16 @@ public:
         } else {
             testOutput = NULL;
         }
+    }
+
+    virtual bool isSmall() const {
+        return
+            (int)inputImages[0]->width <= 15 &&
+            (int)inputImages[0]->height <= 15 &&
+            (int)outputImages[0]->width <= 13 &&
+            (int)outputImages[0]->height <= 16 &&
+            (int)colorTables.count[inputImages[0]->colors] <= 6
+        ;
     }
 
     template<class T>TransformTempl<PAIRS, T>* addObject(Queue<TransformTempl<PAIRS, T> >* queue, TransformTempl<PAIRS, T> *obj) {
@@ -9124,7 +9180,7 @@ public:
         return arr;
     }
 
-    std::string getOutputString(
+    virtual std::string getOutputString(
         const std::string* rulesSolution = NULL,
         const std::string* automataSolution = NULL,
         const std::string* pastSolution = NULL) const {
@@ -9368,19 +9424,32 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
             try {
                 if (task->solveByRules()) {
                     rulesSolution = task->getOutputStringArray();
+                    task->wasSolved = true;
                     if (task->confirmSolution()) {
                         cout << "The rules solution was ok" << endl;
                         rulesConfirmed = true;
                     }
                 }
+                #ifdef USE_AUTOMATA
                 if (task->solveByAutomata()) {
                     automataSolution = task->getOutputStringArray();
+                    task->wasSolved = true;
                     if (task->confirmSolution()) {
                         cout << "The cellular automata solution was ok" << endl;
                         automataConfirmed = true;
                     }
                 }
-                task->solve(maxTime, rulesSolution, automataSolution);
+                #endif
+                task->bestOutputString = task->getOutputString(rulesSolution, automataSolution, pastSolution);
+
+                #ifdef SMALL_ONLY
+                    bool smallEnough = task->isSmall();
+                    if (smallEnough) {
+                        task->solve(maxTime, rulesSolution, automataSolution);
+                    }
+                #else
+                        task->solve(maxTime, rulesSolution, automataSolution);
+                #endif
             } catch(NeedFullPicture ex) {
                 cout << "Some outputs doesn't match, trying again for all inputs" << endl;
                 if (task->confirmSolution()) {
@@ -9665,7 +9734,7 @@ int main() {
         */
 
         //examples from https://www.kaggle.com/zaharch/arc-c-approach
-        testTask("training", "3bdb4ada"); //LATER: grid in grid
+        /*testTask("training", "3bdb4ada"); //LATER: grid in grid
         testTask("training", "63613498"); //HARD: color sharing between shapes
         testTask("training", "a5f85a15"); //modulo2 column
         testTask("training", "bda2d7a6"); //LATER: separate coloring harder case
@@ -9686,8 +9755,9 @@ int main() {
         testTask("training", "1e0a9b12"); //LATER: cells moving down
         testTask("training", "22eb0ac0"); //color to the left/right
         testTask("training", "25ff71a9"); //works - LATER: shapes moving one down
-
-        testTask("evaluation", "69889d6e"); //for cellular automata
+        */
+        //testTask("training", "28e73c20"); //spiral
+        //testTask("evaluation", "69889d6e"); //for cellular automata
 
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
@@ -9731,9 +9801,9 @@ int main() {
         testTask("training", "d406998b"); //ok
         testTask("evaluation", "332efdb3");*/ //ok
 
-        //solveDir("../ARC/data/training", 600);
-        //solveDir("../ARC/data/evaluation", 600);
-        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
+        solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200 - 1200);
 
         #ifdef RECIPE_STATS
             printRecipeStats();
