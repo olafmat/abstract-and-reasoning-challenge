@@ -6828,15 +6828,34 @@ public:
     col_t lookup(const uint32_t neighbors) const {
         const uint32_t mask = encodeMask(neighbors);
         uint32_t maskI = 15;
+        for (int i = 0; i < 6; i++) {
+            if ((mask & maskI) != 0) {
+                uint32_t maskJ = maskI << 4;
+                for (int j = i + 1; j < 7; j++) {
+                    if ((mask & maskJ) != 0) {
+                        uint32_t maskK = maskJ << 4;
+                        for (int k = j + 1; k < 8; k++) {
+                            if ((mask & maskK) != 0) {
+                                col_t c = lookup(neighbors, maskI | maskJ | maskK);
+                                if (c != EMPTY_CELL) {
+                                    return c;
+                                }
+                            }
+                            maskK <<= 4;
+                        }
+                    }
+                    maskJ <<= 4;
+                }
+            }
+            maskI <<= 4;
+        }
+        maskI = 15;
         for (int i = 0; i < 8; i++) {
             if ((mask & maskI) != 0) {
                 uint32_t maskJ = maskI << 4;
                 for (int j = i + 1; j < 8; j++) {
                     if ((mask & maskJ) != 0) {
                         col_t c = lookup(neighbors, maskI | maskJ);
-                        if (c < 0) {
-                            cout << "ERROR CELL " << i << " " << j << " " << c << endl;
-                        }
                         if (c != EMPTY_CELL) {
                             return c;
                         }
@@ -9816,7 +9835,7 @@ int main() {
         testTask("training", "d406998b"); //ok
         testTask("evaluation", "332efdb3");*/ //ok
 
-        //solveDir("../ARC/data/training", 600);
+        solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200 - 27*60);
 
