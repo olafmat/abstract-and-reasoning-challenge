@@ -7944,6 +7944,8 @@ public:
 
     virtual std::string* getOutputStringArray() const=0;
 
+    virtual void clearSolution()=0;
+
     virtual ~Task() {
     }
 };
@@ -8071,6 +8073,11 @@ public:
             }
         }
     }
+
+    virtual void clearSolution() {
+        foundSolution = NULL;
+    }
+
 
     virtual ~TaskParameterized() {
         #ifdef DEBUG
@@ -8905,6 +8912,7 @@ public:
         Image<R>* res = rulesModulo<PAIRS, R>(this, true);
         if (res != NULL) {
             foundSolution = res;
+            res[0].print();
             cout << "RulesModulo (true)" << endl;
             return true;
         } else {
@@ -8912,6 +8920,7 @@ public:
             if (res != NULL) {
                 foundSolution = res;
                 cout << "RulesModulo (false)" << endl;
+                res[0].print();
                 return true;
             }
         }
@@ -8927,6 +8936,7 @@ public:
         if (res != NULL) {
             foundSolution = res;
             cout << "CellularAutomata" << endl;
+            res[0].print();
             return true;
         }
         return false;
@@ -9070,7 +9080,7 @@ public:
     }
 
     virtual bool confirmSolution() const {
-        if (testOutput) {
+        if (foundSolution != NULL && testOutput) {
             bool ok = true;
             //cout << "cs " << testSize << " " << foundSolution << " " << testOutput << endl;
             for (int pair = 0; pair < testSize; pair++) {
@@ -9413,6 +9423,7 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
     cout << id << endl;
     rejectedConfirmed = false;
     rulesConfirmed = false;
+    automataConfirmed = false;
     Task * task = readTask(id, jsonStr, MIN_PAIRS, true);
     #ifdef SKIP_IDLE_PASS
     if (!knownData) {
@@ -9429,6 +9440,7 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
                         cout << "The rules solution was ok" << endl;
                         rulesConfirmed = true;
                     }
+                    task->clearSolution();
                 }
                 #ifdef USE_AUTOMATA
                 if (task->solveByAutomata()) {
@@ -9438,6 +9450,7 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
                         cout << "The cellular automata solution was ok" << endl;
                         automataConfirmed = true;
                     }
+                    task->clearSolution();
                 }
                 #endif
                 task->bestOutputString = task->getOutputString(rulesSolution, automataSolution, pastSolution);
@@ -9543,9 +9556,11 @@ std::string solveDir(std::string path, int64_t maxTime) {
         }
         if (level == 3) {
             confirmed++;
+            cout << "number of confirmed " << confirmed << endl;
         }
         task->printTaskStats(level);
 
+        cout << task->bestOutputString << endl;
         output += task->bestOutputString;
         delete task;
         memory.print();
@@ -9801,9 +9816,9 @@ int main() {
         testTask("training", "d406998b"); //ok
         testTask("evaluation", "332efdb3");*/ //ok
 
-        solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/training", 600);
         solveDir("../ARC/data/evaluation", 600);
-        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200 - 1200);
+        //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200 - 27*60);
 
         #ifdef RECIPE_STATS
             printRecipeStats();
