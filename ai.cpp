@@ -6770,9 +6770,15 @@ struct Place {
     col_t center;
 };
 
+struct Position {
+    int x;
+    int y;
+};
+
 template<int PAIRS, typename R> class CellularAutomata {
     TaskParameterized<PAIRS, R>* task;
 
+    uint16_t constColors;
     Place *lookupTable;
     int size;
 
@@ -6782,15 +6788,8 @@ template<int PAIRS, typename R> class CellularAutomata {
         return ~(n2 * 15);
     }
 public:
-    bool setTask(TaskParameterized<PAIRS, R>* task) {
+    void setTask(TaskParameterized<PAIRS, R>* task) {
         this->task = task;
-        for (int pair = 0; pair < task->inputSize; pair++) {
-            if (task->input[pair].width != task->output[pair].width ||
-                task->input[pair].height != task->output[pair].height) {
-                return false;
-            }
-        }
-        return true;
     }
 
     void learn() {
@@ -6805,7 +6804,7 @@ public:
         MemState memState = memory.save();
 
         int pos = 0;
-        const uint16_t constColors = task->getCommonColors();
+        this->constColors = task->getCommonColors();
         for (int pair = 0; pair < task->inputSize; pair++) {
             /*Image<R> *inputImg = task->inputImages[pair];
             Grid *input = memory.allocate<Grid>();
@@ -6843,11 +6842,6 @@ public:
     }
 
     void predict(Grid *input) {
-        struct Position {
-            int x;
-            int y;
-        };
-
         const int width = input->width;
         const int height = input->height;
         const int width2 = width + 2;
@@ -6899,6 +6893,63 @@ public:
                 }
             }
         }
+    }
+
+    Image<R>* predict() {
+        Image<R>* res = memory.allocate<Image<R> >(task->testSize);
+        for (int pair = 0; pair < task->testSize; pair++) {
+            Image<R> *inputImg = task->testInput[pair];
+            Grid *inp = memory.allocate<Grid>();
+            inp->setData(inputImg, constColors);
+            const int width = inp->width;
+            const int height = inp->height;
+
+            predict(inp);
+
+            res[pair].prepare(width, height);
+
+            uint16_t colors = 0;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    colors |= (1 << inp->decodeColor(inp->grid[y + 1][x + 1]));
+                }
+            }
+            R* layers[COLORS];
+            for (int c = 0; c < COLORS; c++) {
+                if (colors & (1 << c)) {
+                    layers[c] = memory.allocate<R>(height);
+                    memset(layers[c], 0, sizeof(R) * height);
+                } else {
+                    layers[c] = NULL;
+                }
+            }
+
+            for (int y = 0; y < height; y++) {
+                R mask = 1;
+                for (int x = 0; x < width; x++) {
+                    col_t c = inp->decodeColor(inp->grid[y + 1][x + 1]);
+                    //if ( y == 0 && x == 1)
+                        //cout << x << " " << y << " " << (xq) << " " << yq << " " << (int)inp->grid[y + 1][x + 1]
+                          //<< " " << (int)rules[yq][xq][inp->grid[y + 1][x + 1]] << " " << (int)c << endl;
+                    layers[c][y] |= mask;
+                    mask <<= 1;
+                }
+            }
+
+            res[pair].colors = colors;
+            cout << "test " << pair << " " << (int)inp->cols[0]  << (int)inp->cols[1]  << (int)inp->cols[2] <<endl;
+            task->testInput[pair]->print();
+            inp->print();
+            task->testOutput[pair]->print();
+            res[pair].print();
+        }
+        return res;
+    }
+
+    Image<R>* process(TaskParameterized<PAIRS, R>* task) {
+        setTask(task);
+        learn();
+        return predict();
     }
 };
 
@@ -7831,10 +7882,13 @@ public:
     virtual bool solve(
         int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20,
         const std::string* rulesSolution = NULL,
+        const std::string* automataSolution = NULL,
         const std::string* pastSolution = NULL
     )=0;
 
     virtual bool solveByRules()=0;
+
+    virtual bool solveByAutomata()=0;
 
     virtual bool confirmSolution() const=0;
 
@@ -8774,7 +8828,7 @@ public:
         #endif
     }
 
-    virtual bool solveByRules() {
+    bool isSameSize() {
         for (int pair = 0; pair < inputSize; pair++) {
             Image<R> *in = inputImages[pair];
             Image<R> *out = outputImages[pair];
@@ -8785,7 +8839,13 @@ public:
                 return false;
             }
         }
+        return true;
+    }
 
+    virtual bool solveByRules() {
+        if (!isSameSize()) {
+            return false;
+        }
         Image<R>* res = rulesModulo<PAIRS, R>(this, true);
         if (res != NULL) {
             foundSolution = res;
@@ -8802,8 +8862,23 @@ public:
         return false;
     }
 
+    virtual bool solveByAutomata() {
+        if (!isSameSize()) {
+            return false;
+        }
+        CellularAutomata<PAIRS, R> automata;
+        Image<R>* res = automata.process(this);
+        if (res != NULL) {
+            foundSolution = res;
+            cout << "CellularAutomata" << endl;
+            return true;
+        }
+        return false;
+    }
+
     virtual bool solve(int64_t maxTime = CLOCKS_PER_SEC * (int64_t)20,
         const std::string* rulesSolution = NULL,
+        const std::string* automataSolution = NULL,
         const std::string* pastSolution = NULL) {
         try {
             const int64_t maxMaxTime = CLOCKS_PER_SEC * (int64_t)1200;
@@ -8819,7 +8894,7 @@ public:
                 throw "bad time";
             }
 
-            this->bestOutputString = getOutputString(rulesSolution, pastSolution);
+            this->bestOutputString = getOutputString(rulesSolution, automataSolution, pastSolution);
 
             boolQueue = memory.allocate<Queue<TransformTempl<PAIRS, Bool> > >();
             numQueue = memory.allocate<Queue<TransformTempl<PAIRS, Num> > >();
@@ -8890,7 +8965,7 @@ public:
             foundSolution[pair].print();
         }
         this->wasSolved = true;
-        this->bestOutputString = getOutputString(rulesSolution, pastSolution);
+        this->bestOutputString = getOutputString(rulesSolution, automataSolution, pastSolution);
         return true;
     }
 
@@ -9051,30 +9126,38 @@ public:
 
     std::string getOutputString(
         const std::string* rulesSolution = NULL,
+        const std::string* automataSolution = NULL,
         const std::string* pastSolution = NULL) const {
         std::string res;
         for (int i = 0; i < testSize; i++) {
             res += id + "_";
             res += (char)('0' + i);
             res += ",";
-            bool was = false;
+            int was = 0;
             if (foundSolution) {
                 res += getOutputImageString(foundSolution[i]);
-                was = true;
+                was++;
             };
             if (pastSolution) {
                 if (was) {
                     res += " ";
                 }
                 res += pastSolution[i];
-                was = true;
+                was++;
             };
             if (rulesSolution) {
                 if (was) {
                     res += " ";
                 }
                 res += rulesSolution[i];
-                was = true;
+                was++;
+            };
+            if (automataSolution && was < 3) {
+                if (was) {
+                    res += " ";
+                }
+                res += automataSolution[i];
+                was++;
             };
             if (!was) {
                 res += "|0|";
@@ -9269,6 +9352,7 @@ Task* readTask(std::string id, std::string jsonStr, int maxTrainSize, bool loadS
 
 bool rejectedConfirmed;
 bool rulesConfirmed;
+bool automataConfirmed;
 Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData) {
     cout << id << endl;
     rejectedConfirmed = false;
@@ -9278,6 +9362,7 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
     if (!knownData) {
     #endif
         const std::string* rulesSolution = NULL;
+        const std::string* automataSolution = NULL;
         const std::string* pastSolution = NULL;
         try {
             try {
@@ -9288,7 +9373,14 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
                         rulesConfirmed = true;
                     }
                 }
-                task->solve(maxTime, rulesSolution);
+                if (task->solveByAutomata()) {
+                    automataSolution = task->getOutputStringArray();
+                    if (task->confirmSolution()) {
+                        cout << "The cellular automata solution was ok" << endl;
+                        automataConfirmed = true;
+                    }
+                }
+                task->solve(maxTime, rulesSolution, automataSolution);
             } catch(NeedFullPicture ex) {
                 cout << "Some outputs doesn't match, trying again for all inputs" << endl;
                 if (task->confirmSolution()) {
@@ -9301,13 +9393,16 @@ Task* solve(std::string id, std::string jsonStr, int64_t maxTime, bool knownData
                 memory.clear();
 
                 task = readTask(id, jsonStr, MAX_PAIRS, true);
-                task->solve(maxTime * 3L, rulesSolution, pastSolution);
+                task->solve(maxTime * 3L, rulesSolution, automataSolution, pastSolution);
             }
         } catch(char const *ex) {
             cerr << ex << endl;
         }
         if (rulesSolution != NULL) {
             delete[] rulesSolution;
+        }
+        if (automataSolution != NULL) {
+            delete[] automataSolution;
         }
         if (pastSolution != NULL) {
             delete[] pastSolution;
@@ -9356,26 +9451,31 @@ std::string solveDir(std::string path, int64_t maxTime) {
             break;
         }
         Task * task = solve(id, jsonStr, (end - cl) / ((int64_t) cntFiles + 3), knownData);
+        int level = 0;
         if (task->wasSolved) {
             solved++;
-            if (rulesConfirmed) {
-                confirmed++;
-                cout << "RULES SOLUTION CONFIRMED" << endl;
-                task->printTaskStats(3);
-            } else if (task->confirmSolution()) {
-                confirmed++;
-                cout << "CONFIRMED" << endl;
-                task->printTaskStats(3);
-            } else if (rejectedConfirmed) {
-                confirmed++;
+            level = 1;
+            if (rejectedConfirmed) {
+                level = 2;
                 cout << "REJECTED SOLUTION CONFIRMED" << endl;
-                task->printTaskStats(2);
-            } else {
-                task->printTaskStats(1);
             }
-        } else {
-            task->printTaskStats(0);
+            if (rulesConfirmed) {
+                level = 3;
+                cout << "RULES SOLUTION CONFIRMED" << endl;
+            }
+            if (automataConfirmed) {
+                level = 3;
+                cout << "AUTOMATA SOLUTION CONFIRMED" << endl;
+            }
+            if (task->confirmSolution()) {
+                level = 3;
+                cout << "CONFIRMED" << endl;
+            }
         }
+        if (level == 3) {
+            confirmed++;
+        }
+        task->printTaskStats(level);
 
         output += task->bestOutputString;
         delete task;
@@ -9565,7 +9665,7 @@ int main() {
         */
 
         //examples from https://www.kaggle.com/zaharch/arc-c-approach
-        /*testTask("training", "3bdb4ada"); //LATER: grid in grid
+        testTask("training", "3bdb4ada"); //LATER: grid in grid
         testTask("training", "63613498"); //HARD: color sharing between shapes
         testTask("training", "a5f85a15"); //modulo2 column
         testTask("training", "bda2d7a6"); //LATER: separate coloring harder case
@@ -9586,8 +9686,8 @@ int main() {
         testTask("training", "1e0a9b12"); //LATER: cells moving down
         testTask("training", "22eb0ac0"); //color to the left/right
         testTask("training", "25ff71a9"); //works - LATER: shapes moving one down
-        */
-        //testTask("evaluation", "69889d6e"); //for cellular automata
+
+        testTask("evaluation", "69889d6e"); //for cellular automata
 
         //testTask("evaluation", "f5c89df1");
         //testTask("training", "25ff71a9");
@@ -9631,8 +9731,8 @@ int main() {
         testTask("training", "d406998b"); //ok
         testTask("evaluation", "332efdb3");*/ //ok
 
-        solveDir("../ARC/data/training", 600);
-        solveDir("../ARC/data/evaluation", 600);
+        //solveDir("../ARC/data/training", 600);
+        //solveDir("../ARC/data/evaluation", 600);
         //solveDir("/kaggle/input/abstraction-and-reasoning-challenge/test", 3600 * 9 - 1200);
 
         #ifdef RECIPE_STATS
