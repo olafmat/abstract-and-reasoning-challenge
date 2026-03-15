@@ -1,4 +1,4 @@
-##2020 Abstraction and Reasoning Challenge (ARC)
+## 2020 Abstraction and Reasoning Challenge (ARC)
 Author: Olaf Matyja
 
 This was my submission for the [2020 Abstraction and Reasoning Challenge](https://www.kaggle.com/competitions/abstraction-and-reasoning-challenge) (ARC) competition.
