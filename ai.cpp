@@ -1,4 +1,17 @@
 //%%writefile main.cpp
+
+/**
+ * @author: Olaf Matyja
+ * This was my final submission for the 2020 Abstraction and Reasoning Challenge competition (ARC).
+ * https://www.kaggle.com/competitions/abstraction-and-reasoning-challenge
+ *
+ * It scored 25th out of 913 competitors (top 3%), earning a silver medal.
+ * The goal of the competition was to create an artificial intelligence capable of solving riddles similar to those on human IQ tests that it had never seen before.
+ *
+ * Note: The code had to be contained in a single file because that was the only way I could get Kaggle to run it.
+ * The code doesn't use the heap and performs many other optimizations to achieve the best possible speed..
+*/
+
 #include <vector>
 #include <set>
 #include <string>
